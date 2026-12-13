@@ -108,8 +108,8 @@ pub use objets::{
 pub use pdf::{HandoutNotes, HandoutOptions, HandoutPaper, PNG_HEIGHT, RasterFonts};
 pub use plan::{COLUMN_BREAK, OutlineEntry, outline_text, parse_outline};
 pub use quiz::{
-    ANSWER_COLORS, MAX_ANSWERS, MAX_RESULT_ITEMS, MIN_ANSWERS, Quiz, ResultItem, Results,
-    ResultsKind, answer_frames, timer_frame,
+    ANSWER_COLORS, AREA as QUIZ_AREA, MAX_ANSWERS, MAX_RESULT_ITEMS, MIN_ANSWERS, Quiz, ResultItem,
+    Results, ResultsKind, answer_frames, timer_frame,
 };
 pub use texte::{MISSING_COLOR, hex_color, parse_color, readable_on, text_lines};
 pub use theme::{Palette, Theme};

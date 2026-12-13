@@ -308,7 +308,7 @@ impl Slide {
     /// Les objets dessinés pour le quiz (prioritaire) ou les résultats de cette
     /// diapositive (vide sinon), dans un thème et un format donnés : les exports
     /// les ajoutent sous les objets de la diapositive. Ils occupent la zone
-    /// [`AREA`] sous le titre (disposition « Titre seul » conseillée).
+    /// [`crate::QUIZ_AREA`] sous le titre (disposition « Titre seul » conseillée).
     pub fn generated_objects(&self, palette: &Palette, aspect: Aspect) -> Vec<Object> {
         match (&self.quiz, &self.results) {
             (Some(q), _) => objets_quiz(&q.normalized(), palette, aspect),

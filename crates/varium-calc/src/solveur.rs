@@ -660,8 +660,13 @@ impl Workbook {
         self.invalidate();
     }
 
-    /// Le Solveur : voir le [module](self). Jamais de panique, quel que soit le
-    /// modèle ; un modèle incorrect donne [`SolverStatus::InvalidModel`].
+    /// Le Solveur : maximise, minimise ou amène à une valeur la cellule objectif
+    /// en changeant les cellules variables, sous contraintes. Le modèle est
+    /// sondé : linéaire, il est résolu exactement (simplexe en deux phases,
+    /// séparation et évaluation pour les entiers, rapport de sensibilité) ;
+    /// sinon par Nelder–Mead avec pénalités (optimum local). Jamais de panique,
+    /// quel que soit le modèle ; un modèle incorrect donne
+    /// [`SolverStatus::InvalidModel`].
     pub fn solve(&mut self, model: &SolverModel) -> SolverResult {
         let mut res = SolverResult {
             status: SolverStatus::InvalidModel,

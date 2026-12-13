@@ -49,7 +49,11 @@
 //! modèles prêts à l'emploi ([`templates`], [`Workbook::from_template`]),
 //! import de relevés bancaires ([`Workbook::import_bank_statement`]),
 //! plannings de Gantt ([`Workbook::make_gantt`]), conversions d'unités et de
-//! monnaies (`CONVERTIR`, `DEVISE`, [`RatesTable`]). Les libellés écrits et
+//! monnaies (`CONVERTIR`, `DEVISE`, [`RatesTable`]), Valeur cible et Solveur
+//! ([`Workbook::goal_seek`], [`Workbook::solve`]), prévisions
+//! (`PREVISION.LINEAIRE`, `TENDANCE`, `CROISSANCE`, `DROITEREG`,
+//! `PREVISION.ETS`, [`Workbook::forecast_sheet`]), anomalies et doublons
+//! ([`Workbook::detect_anomalies`], [`Workbook::find_duplicates`]). Les libellés écrits et
 //! les messages du moteur existent dans les six langues de l'interface
 //! ([`loc`], [`message_in`]).
 //!

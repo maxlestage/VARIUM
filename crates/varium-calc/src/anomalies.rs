@@ -298,7 +298,8 @@ impl Workbook {
         })
     }
 
-    /// Cherche les anomalies de la plage (voir le [module](self)), triées par
+    /// Cherche les anomalies de la plage (valeurs aberrantes, erreurs de virgule, sauts, dates
+    /// dans le désordre, fautes de frappe), triées par
     /// position. Rien n'est modifié ; jamais de panique.
     pub fn detect_anomalies(&self, sheet: usize, range: Range) -> Vec<Anomaly> {
         let Some(t) = self.tableau(sheet, range) else {
