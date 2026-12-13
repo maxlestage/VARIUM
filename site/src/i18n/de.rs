@@ -150,7 +150,7 @@ pub const TEXTES: Textes = Textes {
         },
         Item {
             titre: "Die Arbeitsmappe prüft sich selbst",
-            texte: "Vor dem Senden: Daten → Arbeitsmappe prüfen: Zellen mit Fehlern, als Text geschriebene Zahlen, vergessene Formeln in einer Spalte, doppelte Zeilen. Ein Klick springt zur Zelle, ein weiterer behebt alles: Die Zahl wird wieder eine Zahl, die Formel wird übernommen, das Duplikat verschwindet.",
+            texte: "Vor dem Senden: Daten → Arbeitsmappe prüfen: Zellen mit Fehlern, als Text geschriebene Zahlen, vergessene Formeln in einer Spalte, doppelte Zeilen. Ein Klick springt zur Zelle, ein weiterer behebt alles: Die Zahl wird wieder eine Zahl, die Formel wird übernommen, das Duplikat verschwindet. Und während Sie tippen, prüft sie sich selbst: Eine Wellenlinie unterstreicht die fragliche Zelle wie einen Rechtschreibfehler.",
         },
         Item {
             titre: "Die Präsentation prüft sich selbst",

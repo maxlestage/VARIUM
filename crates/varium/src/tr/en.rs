@@ -87,6 +87,7 @@ pub static T: &[(&str, &str)] = &[
     ("-> centré <-", "-> centred <-"),
     ("-> à droite ->", "-> right ->"),
     ("1 mot inconnu", "1 unknown word"),
+    ("1 point à vérifier", "1 thing to check"),
     ("1 remarque", "1 issue"),
     ("1 version", "1 version"),
     ("1. élément", "1. item"),
@@ -207,6 +208,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Apparence", "Appearance"),
     ("Apparence selon l'heure", "Appearance by time of day"),
+    (
+        "Après chaque modification, souligne les cellules à vérifier (erreurs, nombres en texte, formules différentes de leurs voisines…)",
+        "After each change, underlines the cells to check (errors, numbers stored as text, formulas that differ from their neighbours…)",
+    ),
     (
         "Après une panne, le document interrompu vous est proposé au lancement suivant.",
         "After a crash, the interrupted document is offered to you at the next launch.",
@@ -452,6 +457,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Cliquez pour insérer dans la cellule active. Les arguments se séparent par « ; ».",
         "Click to insert into the active cell. Arguments are separated by “;”.",
+    ),
+    (
+        "Cliquez sur la pastille de la barre d'état pour corriger.",
+        "Click the badge in the status bar to fix.",
     ),
     ("Code QR", "QR code"),
     ("Code QR…", "QR code…"),
@@ -707,6 +716,10 @@ pub static T: &[(&str, &str)] = &[
     ("Données", "Data"),
     ("Données : {range}", "Data: {range}"),
     ("Données : {source}", "Data: {source}"),
+    (
+        "Données → Relire le classeur… reste disponible à la demande.",
+        "Data → Review the workbook… is still available on demand.",
+    ),
     ("Dossier d'images de l'album", "Album image folder"),
     ("Dossier des images", "Folder for the images"),
     ("Double", "Double"),
@@ -1163,6 +1176,14 @@ pub static T: &[(&str, &str)] = &[
         "The field {champ} is not filled in.",
     ),
     (
+        "Le classeur se relit tout seul",
+        "The workbook proofreads itself",
+    ),
+    (
+        "Le classeur se relit tout seul : rien à signaler.",
+        "The workbook proofreads itself: nothing to report.",
+    ),
+    (
         "Le diaporama en une image animée, avec ses transitions : pour un message, un site ou un réseau social.",
         "The slide show as one animated image, with its transitions: for a message, a website or social media.",
     ),
@@ -1227,6 +1248,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Les N plus grandes valeurs", "Top N values"),
     ("Les N plus petites valeurs", "Bottom N values"),
+    (
+        "Les cellules concernées sont soulignées. Cliquez pour voir la liste et corriger.",
+        "The cells concerned are underlined. Click to see the list and fix.",
+    ),
     (
         "Les deux documents sont identiques.",
         "The two documents are identical.",
@@ -1753,6 +1778,10 @@ pub static T: &[(&str, &str)] = &[
     ("Rectangle arrondi", "Rounded rectangle"),
     ("Redémarrer après inactivité", "Restart after inactivity"),
     ("Rejouer en boucle", "Loop forever"),
+    (
+        "Relecture automatique en pause (très grand classeur)",
+        "Automatic proofreading paused (very large workbook)",
+    ),
     (
         "Relevé bancaire (CSV, OFX, QIF)",
         "Bank statement (CSV, OFX, QIF)",
@@ -2841,6 +2870,7 @@ pub static T: &[(&str, &str)] = &[
         "{n} transactions imported from “{name}”",
     ),
     ("{n} photo(s)", "{n} photo(s)"),
+    ("{n} points à vérifier", "{n} things to check"),
     ("{n} questions", "{n} questions"),
     (
         "{n} remarque(s) de révision (orthographe, espaces, majuscules…).",

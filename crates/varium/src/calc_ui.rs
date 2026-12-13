@@ -9,7 +9,7 @@ use crate::labels;
 use crate::tr::{n_, tr};
 use std::path::PathBuf;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Mutex};
 
 use egui::{Align2, Color32, FontId, Key, Pos2, Rect, RichText, Sense, Stroke, Vec2};
@@ -30,6 +30,11 @@ mod analyse;
 pub const STORAGE_KEY: &str = "varium.calc";
 /// Clé d'enregistrement des questions fréquentes (« Poser une question »).
 pub const QUESTIONS_KEY: &str = "varium.calc.questions";
+/// Clé d'enregistrement du réglage « Le classeur se relit tout seul ».
+pub const RELECTURE_KEY: &str = "varium.calc.relecture_discrete";
+/// Délai de calme après une modification avant la relecture discrète (secondes) :
+/// on ne souligne pas une cellule pendant qu'on est encore en train de taper.
+const RELECTURE_DELAI: f64 = 0.8;
 /// Nombre de questions fréquentes retenues.
 const MAX_QUESTIONS: usize = 12;
 const ROW_H: f32 = 24.0;
@@ -159,6 +164,8 @@ pub enum CalcAction {
     AskQuestion,
     /// « Relire le classeur » : contrôle avant envoi.
     Relire,
+    /// « Le classeur se relit tout seul » : relecture discrète (bascule).
+    RelectureDiscrete,
     /// Analyse rapide de la sélection (Ctrl+Q).
     QuickAnalysis,
     /// Mettre sous forme de tableau.
@@ -280,6 +287,8 @@ pub struct CalcApp {
     question: Option<QuestionDialog>,
     /// Fenêtre « Relire le classeur » (remarques relevées).
     relecture: Option<Vec<Remarque>>,
+    /// « Le classeur se relit tout seul » : pastille et soulignement ondulé.
+    discrete: RelectureDiscrete,
     /// Info-bulle « formule en clair » au survol des cellules.
     explain_formulas: bool,
     /// Heure de l'image en cours (secondes).
@@ -351,6 +360,12 @@ impl CalcApp {
             wizard: None,
             question: None,
             relecture: None,
+            discrete: RelectureDiscrete {
+                active: storage
+                    .and_then(|s| eframe::get_value::<bool>(s, RELECTURE_KEY))
+                    .unwrap_or(true),
+                ..RelectureDiscrete::default()
+            },
             explain_formulas: true,
             now: 0.0,
             templates_open: false,
@@ -373,6 +388,7 @@ impl CalcApp {
     pub fn save(&self, storage: &mut dyn eframe::Storage) {
         eframe::set_value(storage, STORAGE_KEY, &self.wb);
         eframe::set_value(storage, QUESTIONS_KEY, &self.questions);
+        eframe::set_value(storage, RELECTURE_KEY, &self.discrete.active);
     }
 
     pub fn title(&self) -> String {
@@ -654,6 +670,7 @@ impl CalcApp {
         let ctx = ui.ctx().clone();
         self.now = ctx.input(|i| i.time);
         self.handle_io(&ctx);
+        self.relecture_discrete(&ctx);
         // La touche Entrée qui valide une saisie ne doit pas aussi déplacer la sélection.
         let was_editing = self.edit.is_some();
         if self.sheet >= self.sheet_count() {
@@ -965,6 +982,16 @@ impl CalcApp {
             {
                 ui.close();
             }
+            if ui
+                .checkbox(
+                    &mut self.discrete.active,
+                    tr("Le classeur se relit tout seul"),
+                )
+                .on_hover_text(tr("Après chaque modification, souligne les cellules à vérifier (erreurs, nombres en texte, formules différentes de leurs voisines…)"))
+                .clicked()
+            {
+                ui.close();
+            }
             ui.separator();
             crate::tr::menu(ui);
         });
@@ -1175,6 +1202,7 @@ impl CalcApp {
                 self.cur = r.end;
             }
             A::ExplainFormulas => self.explain_formulas = !self.explain_formulas,
+            A::RelectureDiscrete => self.discrete.active = !self.discrete.active,
             A::NewFromTemplate => self.templates_open = true,
             A::Pivot => self.open_pivot(ctx),
             A::RefreshPivots => self.refresh_pivots(ctx),
@@ -1553,6 +1581,7 @@ impl CalcApp {
                 ui.separator();
             }
             ui.label(trf!("Nombre : {filled}", filled));
+            self.pastille_relecture(ui);
             // Cellule en erreur : l'explication en mots simples.
             if let Some(cause) = self.wb.error_cause(self.sheet, self.cur) {
                 ui.separator();
@@ -1894,6 +1923,30 @@ impl CalcApp {
                     }
                 }
             }
+            // « Le classeur se relit tout seul » : soulignement ondulé, comme un
+            // correcteur d'orthographe (pas sur un aperçu d'analyse rapide).
+            if self.discrete.active && self.qa_preview.is_none() {
+                for (&(feuille, at), &grave) in &self.discrete.cellules {
+                    if feuille != self.sheet
+                        || at.row >= rows
+                        || at.col >= cols
+                        || hidden.contains(&at.row)
+                    {
+                        continue;
+                    }
+                    let cr = cell_rect(at.row, at.col);
+                    let zone = area_of(at).intersect(clip);
+                    if !zone.intersects(cr) {
+                        continue;
+                    }
+                    let couleur = if grave {
+                        Color32::from_rgb(0xE0, 0x8A, 0x10)
+                    } else {
+                        Color32::from_rgb(0x4A, 0x8A, 0xD8)
+                    };
+                    vague(&painter.with_clip_rect(zone), cr, couleur, gp.k);
+                }
+            }
             // Séparation des volets figés
             let freeze = Stroke::new(1.5, line.gamma_multiply(2.0));
             if fr > 0 {
@@ -2185,6 +2238,32 @@ impl CalcApp {
                     None
                 }
             };
+            // « Le classeur se relit tout seul » : ce qui est signalé sous le pointeur.
+            let notes: Vec<(bool, String)> = if self.edit.is_none() && !resp.dragged() {
+                resp.hover_pos()
+                    .filter(|hp| filter_buttons.iter().all(|(b, _)| !b.contains(*hp)))
+                    .and_then(&to_cell)
+                    .map(|cell| self.notes_relecture(cell))
+                    .unwrap_or_default()
+            } else {
+                Vec::new()
+            };
+            // `sans_erreurs` : l'erreur de calcul est déjà expliquée au-dessus.
+            let afficher_notes = |ui: &mut egui::Ui, sans_erreurs: bool| {
+                for (erreur, n) in &notes {
+                    if !(sans_erreurs && *erreur) {
+                        ui.colored_label(Color32::from_rgb(0xC0, 0x78, 0x10), n);
+                    }
+                }
+                if !notes.is_empty() {
+                    ui.label(
+                        RichText::new(tr(
+                            "Cliquez sur la pastille de la barre d'état pour corriger.",
+                        ))
+                        .weak(),
+                    );
+                }
+            };
             // Formules en clair : explication au survol.
             if self.explain_formulas
                 && self.edit.is_none()
@@ -2206,6 +2285,12 @@ impl CalcApp {
                     if let Some(e) = &err {
                         ui.colored_label(Color32::from_rgb(0xD0, 0x30, 0x2A), error_text(e));
                     }
+                    afficher_notes(ui, err.is_some());
+                });
+            } else if !notes.is_empty() {
+                resp.clone().on_hover_ui_at_pointer(|ui| {
+                    ui.set_max_width(380.0);
+                    afficher_notes(ui, false);
                 });
             }
             // Clic sur un bouton de filtre : son menu, sans changer la sélection.
@@ -4876,6 +4961,161 @@ impl CalcApp {
 
 // ---------------------------------------------------------------- Relire le classeur
 
+/// « Le classeur se relit tout seul » : la relecture refaite discrètement après
+/// chaque modification (une fois la saisie calmée), dont le résultat s'affiche en
+/// pastille dans la barre d'état et en soulignement ondulé dans la grille.
+#[derive(Default)]
+struct RelectureDiscrete {
+    /// Réglage (Affichage → Le classeur se relit tout seul), activé par défaut.
+    active: bool,
+    /// Génération du classeur relue (voir `Workbook::generation`) ; 0 : jamais.
+    relue: u64,
+    /// Dernière génération vue, et depuis quand (pour attendre le calme).
+    vue: u64,
+    vue_le: f64,
+    /// Classeur trop grand : la relecture discrète se tait.
+    trop_grand: bool,
+    remarques: Vec<Remarque>,
+    /// Cellules à souligner : (feuille, cellule) → grave.
+    cellules: HashMap<(usize, CellRef), bool>,
+}
+
+/// Soulignement ondulé au bas d'une cellule, comme une faute d'orthographe.
+fn vague(p: &egui::Painter, cr: Rect, couleur: Color32, k: f32) {
+    let pas = (3.0 * k).max(2.0);
+    let haut = (1.6 * k).max(1.0);
+    let y = cr.bottom() - haut - 2.0;
+    let (debut, fin) = (cr.left() + 3.0, cr.right() - 3.0);
+    if fin <= debut {
+        return;
+    }
+    let mut points = Vec::new();
+    let mut x = debut;
+    let mut bas = true;
+    while x <= fin {
+        points.push(Pos2::new(x, if bas { y + haut } else { y - haut }));
+        x += pas;
+        bas = !bas;
+    }
+    p.add(egui::Shape::line(points, Stroke::new(1.2, couleur)));
+}
+
+impl CalcApp {
+    /// Relit le classeur en arrière-plan s'il a changé et que la saisie est calme.
+    fn relecture_discrete(&mut self, ctx: &egui::Context) {
+        let d = &mut self.discrete;
+        if !d.active {
+            if d.relue != 0 {
+                *d = RelectureDiscrete::default();
+            }
+            return;
+        }
+        let g = self.wb.generation();
+        if g == d.relue {
+            return;
+        }
+        if g != d.vue {
+            d.vue = g;
+            d.vue_le = self.now;
+        }
+        let attente = RELECTURE_DELAI - (self.now - d.vue_le);
+        if self.edit.is_some() || attente > 0.0 {
+            ctx.request_repaint_after(std::time::Duration::from_secs_f64(attente.max(0.1)));
+            return;
+        }
+        d.relue = g;
+        match self.wb.relecture_discrete() {
+            Some(remarques) => {
+                d.cellules = self
+                    .wb
+                    .cellules_signalees(&remarques)
+                    .into_iter()
+                    .map(|c| ((c.feuille, c.cellule), c.grave))
+                    .collect();
+                d.remarques = remarques;
+                d.trop_grand = false;
+            }
+            None => {
+                d.remarques.clear();
+                d.cellules.clear();
+                d.trop_grand = true;
+            }
+        }
+    }
+
+    /// Les remarques de la relecture discrète qui concernent cette cellule.
+    /// Chaque note dit si c'est une erreur de calcul (déjà expliquée par l'info-bulle
+    /// des formules en clair).
+    fn notes_relecture(&self, cell: CellRef) -> Vec<(bool, String)> {
+        let d = &self.discrete;
+        if !d.active || !d.cellules.contains_key(&(self.sheet, cell)) {
+            return Vec::new();
+        }
+        d.remarques
+            .iter()
+            .filter(|r| {
+                r.feuille() == self.sheet
+                    && match r {
+                        Remarque::LigneEnDouble { ligne, .. } => *ligne == cell.row,
+                        _ => r.cellule() == cell,
+                    }
+            })
+            .take(3)
+            .map(|r| {
+                (
+                    matches!(r, Remarque::Erreur { .. }),
+                    remarque_texte(&self.wb, r),
+                )
+            })
+            .collect()
+    }
+
+    /// Pastille de la barre d'état : « 2 points à vérifier », ou une coche discrète.
+    fn pastille_relecture(&mut self, ui: &mut egui::Ui) {
+        let d = &self.discrete;
+        if !d.active || d.relue == 0 {
+            return;
+        }
+        ui.separator();
+        if d.trop_grand {
+            ui.label(
+                RichText::new(tr("Relecture automatique en pause (très grand classeur)")).weak(),
+            )
+            .on_hover_text(tr(
+                "Données → Relire le classeur… reste disponible à la demande.",
+            ));
+            return;
+        }
+        let n = d.remarques.len();
+        if n == 0 {
+            ui.label(RichText::new("✔").color(Color32::from_rgb(40, 150, 70)))
+                .on_hover_text(tr("Le classeur se relit tout seul : rien à signaler."));
+            return;
+        }
+        let texte = if n == 1 {
+            tr("1 point à vérifier").to_string()
+        } else {
+            trf!("{n} points à vérifier", n)
+        };
+        let graves = d.remarques.iter().any(Remarque::grave);
+        let couleur = if graves {
+            Color32::from_rgb(0xE0, 0x8A, 0x10)
+        } else {
+            Color32::from_rgb(0x4A, 0x8A, 0xD8)
+        };
+        if ui
+            .add(egui::Button::new(RichText::new(format!("⚠ {texte}")).color(couleur)).small())
+            .on_hover_text(tr(
+                "Les cellules concernées sont soulignées. Cliquez pour voir la liste et corriger.",
+            ))
+            .clicked()
+        {
+            self.commit();
+            self.relecture = Some(self.wb.relire());
+        }
+    }
+}
+
 /// Texte d'une remarque de relecture, dans la langue de l'interface.
 fn remarque_texte(wb: &Workbook, r: &Remarque) -> String {
     let lieu = |feuille: usize, cellule: CellRef| {
@@ -7327,6 +7567,11 @@ pub fn native_menus(b: &mut crate::menubar::Builder) -> muda::Result<Vec<muda::S
                 A::ExplainFormulas,
                 None,
             ),
+            &b.item(
+                tr("Le classeur se relit tout seul"),
+                A::RelectureDiscrete,
+                None,
+            ),
         ],
     )?;
     let data = Submenu::with_items(
@@ -7635,6 +7880,13 @@ impl CalcApp {
             (
                 A::ExplainFormulas,
                 n_("Formules en clair (info-bulle)"),
+                affichage,
+                None,
+                false,
+            ),
+            (
+                A::RelectureDiscrete,
+                n_("Le classeur se relit tout seul"),
                 affichage,
                 None,
                 false,

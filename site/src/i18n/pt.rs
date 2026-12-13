@@ -150,7 +150,7 @@ pub const TEXTES: Textes = Textes {
         },
         Item {
             titre: "A pasta revê-se sozinha",
-            texte: "Antes de enviar, Dados → Rever a pasta: células com erro, números escritos como texto, fórmulas esquecidas numa coluna, linhas duplicadas. Um clique leva à célula, outro corrige tudo: o número volta a ser número, a fórmula é copiada, o duplicado desaparece.",
+            texte: "Antes de enviar, Dados → Rever a pasta: células com erro, números escritos como texto, fórmulas esquecidas numa coluna, linhas duplicadas. Um clique leva à célula, outro corrige tudo: o número volta a ser número, a fórmula é copiada, o duplicado desaparece. E enquanto escreve, revê-se sozinha: uma linha ondulada sublinha a célula duvidosa, como um erro de ortografia.",
         },
         Item {
             titre: "A apresentação revê-se sozinha",

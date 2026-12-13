@@ -90,6 +90,7 @@ pub static T: &[(&str, &str)] = &[
     ("-> centré <-", "-> zentriert <-"),
     ("-> à droite ->", "-> rechts ->"),
     ("1 mot inconnu", "1 unbekanntes Wort"),
+    ("1 point à vérifier", "1 Punkt zu prüfen"),
     ("1 remarque", "1 Hinweis"),
     ("1 version", "1 Version"),
     ("1. élément", "1. Element"),
@@ -216,6 +217,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Apparence", "Erscheinungsbild"),
     ("Apparence selon l'heure", "Erscheinungsbild nach Tageszeit"),
+    (
+        "Après chaque modification, souligne les cellules à vérifier (erreurs, nombres en texte, formules différentes de leurs voisines…)",
+        "Unterstreicht nach jeder Änderung die zu prüfenden Zellen (Fehler, Zahlen als Text, Formeln, die von ihren Nachbarn abweichen…)",
+    ),
     (
         "Après une panne, le document interrompu vous est proposé au lancement suivant.",
         "Nach einem Absturz wird Ihnen das unterbrochene Dokument beim nächsten Start angeboten.",
@@ -470,6 +475,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Cliquez pour insérer dans la cellule active. Les arguments se séparent par « ; ».",
         "Klicken, um in die aktive Zelle einzufügen. Argumente werden durch „;“ getrennt.",
+    ),
+    (
+        "Cliquez sur la pastille de la barre d'état pour corriger.",
+        "Zum Korrigieren auf das Abzeichen in der Statusleiste klicken.",
     ),
     ("Code QR", "QR-Code"),
     ("Code QR…", "QR-Code…"),
@@ -731,6 +740,10 @@ pub static T: &[(&str, &str)] = &[
     ("Données", "Daten"),
     ("Données : {range}", "Daten: {range}"),
     ("Données : {source}", "Daten: {source}"),
+    (
+        "Données → Relire le classeur… reste disponible à la demande.",
+        "Daten → Arbeitsmappe prüfen… bleibt auf Wunsch verfügbar.",
+    ),
     ("Dossier d'images de l'album", "Bilderordner des Albums"),
     ("Dossier des images", "Ordner für die Bilder"),
     ("Double", "Doppelt"),
@@ -1202,6 +1215,14 @@ pub static T: &[(&str, &str)] = &[
         "Das Feld {champ} ist nicht ausgefüllt.",
     ),
     (
+        "Le classeur se relit tout seul",
+        "Die Arbeitsmappe prüft sich selbst",
+    ),
+    (
+        "Le classeur se relit tout seul : rien à signaler.",
+        "Die Arbeitsmappe prüft sich selbst: nichts zu melden.",
+    ),
+    (
         "Le diaporama en une image animée, avec ses transitions : pour un message, un site ou un réseau social.",
         "Die Präsentation als ein animiertes Bild mit ihren Übergängen: für eine Nachricht, eine Website oder soziale Netzwerke.",
     ),
@@ -1266,6 +1287,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Les N plus grandes valeurs", "Die N größten Werte"),
     ("Les N plus petites valeurs", "Die N kleinsten Werte"),
+    (
+        "Les cellules concernées sont soulignées. Cliquez pour voir la liste et corriger.",
+        "Die betroffenen Zellen sind unterstrichen. Klicken, um die Liste zu sehen und zu korrigieren.",
+    ),
     (
         "Les deux documents sont identiques.",
         "Die beiden Dokumente sind identisch.",
@@ -1807,6 +1832,10 @@ pub static T: &[(&str, &str)] = &[
         "Nach Inaktivität neu starten",
     ),
     ("Rejouer en boucle", "Endlos wiederholen"),
+    (
+        "Relecture automatique en pause (très grand classeur)",
+        "Automatische Prüfung pausiert (sehr große Arbeitsmappe)",
+    ),
     (
         "Relevé bancaire (CSV, OFX, QIF)",
         "Kontoauszug (CSV, OFX, QIF)",
@@ -2934,6 +2963,7 @@ pub static T: &[(&str, &str)] = &[
         "{n} Buchungen aus „{name}“ importiert",
     ),
     ("{n} photo(s)", "{n} Foto(s)"),
+    ("{n} points à vérifier", "{n} Punkte zu prüfen"),
     ("{n} questions", "{n} Fragen"),
     (
         "{n} remarque(s) de révision (orthographe, espaces, majuscules…).",

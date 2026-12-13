@@ -24,6 +24,21 @@ use crate::workbook::Workbook;
 /// Nombre maximal de remarques rendues (au-delà, la liste ne serait plus lisible).
 pub const MAX_REMARQUES: usize = 500;
 
+/// « Le classeur se relit tout seul » : au-delà de ce nombre de cellules remplies,
+/// la relecture discrète (après chaque modification) se tait pour ne pas ralentir
+/// la saisie ; « Relire le classeur… » reste disponible à la demande.
+pub const SEUIL_RELECTURE_DISCRETE: usize = 50_000;
+
+/// Une cellule à souligner dans la grille (relecture discrète).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct CelluleSignalee {
+    pub feuille: usize,
+    pub cellule: CellRef,
+    /// Vrai pour un point grave (voir [`Remarque::grave`]) : souligné en orange ;
+    /// sinon un simple conseil, souligné en gris.
+    pub grave: bool,
+}
+
 /// Ce que la relecture a trouvé, avec la feuille et la cellule concernées.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Remarque {
@@ -275,6 +290,56 @@ impl Workbook {
             }
         }
         sortie.truncate(MAX_REMARQUES);
+        sortie
+    }
+
+    /// Relecture discrète, faite en arrière-plan après une modification : la même
+    /// que [`Workbook::relire`], sauf sur un très grand classeur (plus de
+    /// [`SEUIL_RELECTURE_DISCRETE`] cellules remplies) où elle rend `None` pour ne
+    /// pas freiner la saisie.
+    pub fn relecture_discrete(&self) -> Option<Vec<Remarque>> {
+        let remplies: usize = self
+            .sheets
+            .iter()
+            .map(|f| f.cells().filter(|(_, c)| !c.input.is_empty()).count())
+            .sum();
+        (remplies <= SEUIL_RELECTURE_DISCRETE).then(|| self.relire())
+    }
+
+    /// Les cellules à souligner pour ces remarques : la cellule concernée, ou toutes
+    /// les cellules remplies d'une ligne en double. Une cellule signalée à la fois
+    /// comme grave et comme conseil n'apparaît qu'une fois, comme grave. Triées par
+    /// feuille puis position.
+    pub fn cellules_signalees(&self, remarques: &[Remarque]) -> Vec<CelluleSignalee> {
+        let mut vues: HashMap<(usize, CellRef), bool> = HashMap::new();
+        let mut noter = |feuille: usize, cellule: CellRef, grave: bool| {
+            let g = vues.entry((feuille, cellule)).or_insert(grave);
+            *g |= grave;
+        };
+        for r in remarques {
+            match r {
+                Remarque::LigneEnDouble { feuille, ligne, .. } => {
+                    let Some(f) = self.sheets.get(*feuille) else {
+                        continue;
+                    };
+                    for (at, cell) in f.cells() {
+                        if at.row == *ligne && !cell.input.is_empty() {
+                            noter(*feuille, at, false);
+                        }
+                    }
+                }
+                _ => noter(r.feuille(), r.cellule(), r.grave()),
+            }
+        }
+        let mut sortie: Vec<CelluleSignalee> = vues
+            .into_iter()
+            .map(|((feuille, cellule), grave)| CelluleSignalee {
+                feuille,
+                cellule,
+                grave,
+            })
+            .collect();
+        sortie.sort_unstable_by_key(|c| (c.feuille, c.cellule));
         sortie
     }
 
@@ -641,5 +706,103 @@ mod tests {
             premiere: 0,
         };
         assert_eq!(wb.corriger_tout(&[fantome]), 0);
+    }
+
+    #[test]
+    fn la_generation_change_a_chaque_modification() {
+        let mut wb = classeur(&[&["1", "=A1*2"]]);
+        let g1 = wb.generation();
+        assert_eq!(wb.generation(), g1, "sans modification, même génération");
+        wb.set_input(0, CellRef::new(0, 0), "5");
+        let g2 = wb.generation();
+        assert_ne!(g1, g2);
+        // Un classeur cloné (annulation) garde la génération de son calcul.
+        let copie = wb.clone();
+        assert_eq!(copie.generation(), g2);
+    }
+
+    #[test]
+    fn cellules_signalees_par_la_relecture_discrete() {
+        let wb = classeur(&[
+            &["Produit", "Prix", "Taxe"],
+            &["Stylo", "2", "=B2*0,2"],
+            &["Cahier", "'3", "=B3*0,2"],
+            &["Règle", "1", "=B4*0,2"],
+            &["Règle", "1", "=B5*0,2"],
+            &["Gomme", "1", "=1/0"],
+        ]);
+        let remarques = wb.relecture_discrete().expect("petit classeur : relu");
+        let cellules = wb.cellules_signalees(&remarques);
+        let at = |nom: &str| CellRef::parse(nom).unwrap();
+        let grave = |nom: &str| {
+            cellules
+                .iter()
+                .find(|c| c.feuille == 0 && c.cellule == at(nom))
+                .map(|c| c.grave)
+        };
+        assert_eq!(grave("B3"), Some(true), "nombre écrit comme du texte");
+        assert_eq!(grave("C6"), Some(true), "division par zéro");
+        assert_eq!(
+            grave("A1"),
+            None,
+            "les cellules saines ne sont pas soulignées"
+        );
+        // Pas de doublon dans la liste, et elle est triée.
+        let mut triees = cellules.clone();
+        triees.sort_unstable_by_key(|c| (c.feuille, c.cellule));
+        triees.dedup_by_key(|c| (c.feuille, c.cellule));
+        assert_eq!(triees, cellules);
+    }
+
+    #[test]
+    fn ligne_en_double_soulignee_en_entier_comme_conseil() {
+        let wb = classeur(&[&["Nom", "Ville"], &["Ana", "Lyon"], &["Ana", "Lyon"]]);
+        let remarques = wb.relire();
+        let cellules = wb.cellules_signalees(&remarques);
+        assert_eq!(
+            cellules,
+            vec![
+                CelluleSignalee {
+                    feuille: 0,
+                    cellule: CellRef::new(2, 0),
+                    grave: false
+                },
+                CelluleSignalee {
+                    feuille: 0,
+                    cellule: CellRef::new(2, 1),
+                    grave: false
+                },
+            ]
+        );
+        // Une remarque grave sur la même cellule l'emporte sur le conseil.
+        let mut avec_erreur = remarques.clone();
+        avec_erreur.push(Remarque::NombreEnTexte {
+            feuille: 0,
+            cellule: CellRef::new(2, 1),
+        });
+        let c = wb.cellules_signalees(&avec_erreur);
+        assert_eq!(c.len(), 2);
+        assert!(c[1].grave && !c[0].grave);
+        // Feuille disparue : ignorée sans paniquer.
+        let fantome = [Remarque::LigneEnDouble {
+            feuille: 9,
+            ligne: 1,
+            premiere: 0,
+        }];
+        assert!(wb.cellules_signalees(&fantome).is_empty());
+    }
+
+    #[test]
+    fn la_relecture_discrete_se_tait_sur_un_tres_grand_classeur() {
+        let mut wb = Workbook::new();
+        let cote = (SEUIL_RELECTURE_DISCRETE as f64).sqrt() as u32 + 2;
+        for r in 0..cote {
+            for c in 0..cote {
+                wb.set_input(0, CellRef::new(r, c), "1");
+            }
+        }
+        assert!(wb.relecture_discrete().is_none());
+        // « Relire le classeur… » à la demande fonctionne toujours.
+        let _ = wb.relire();
     }
 }

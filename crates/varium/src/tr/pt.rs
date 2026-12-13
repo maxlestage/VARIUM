@@ -87,6 +87,7 @@ pub static T: &[(&str, &str)] = &[
     ("-> centré <-", "-> centrado <-"),
     ("-> à droite ->", "-> à direita ->"),
     ("1 mot inconnu", "1 palavra desconhecida"),
+    ("1 point à vérifier", "1 ponto a verificar"),
     ("1 remarque", "1 observação"),
     ("1 version", "1 versão"),
     ("1. élément", "1. elemento"),
@@ -219,6 +220,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Apparence", "Aparência"),
     ("Apparence selon l'heure", "Aparência conforme a hora"),
+    (
+        "Après chaque modification, souligne les cellules à vérifier (erreurs, nombres en texte, formules différentes de leurs voisines…)",
+        "Após cada alteração, sublinha as células a verificar (erros, números como texto, fórmulas diferentes das vizinhas…)",
+    ),
     (
         "Après une panne, le document interrompu vous est proposé au lancement suivant.",
         "Após uma falha, o documento interrompido é-lhe proposto no arranque seguinte.",
@@ -482,6 +487,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Cliquez pour insérer dans la cellule active. Les arguments se séparent par « ; ».",
         "Clique para inserir na célula ativa. Os argumentos separam-se com «;».",
+    ),
+    (
+        "Cliquez sur la pastille de la barre d'état pour corriger.",
+        "Clique no selo da barra de estado para corrigir.",
     ),
     ("Code QR", "Código QR"),
     ("Code QR…", "Código QR…"),
@@ -749,6 +758,10 @@ pub static T: &[(&str, &str)] = &[
     ("Données", "Dados"),
     ("Données : {range}", "Dados: {range}"),
     ("Données : {source}", "Dados: {source}"),
+    (
+        "Données → Relire le classeur… reste disponible à la demande.",
+        "Dados → Rever a pasta… continua disponível a pedido.",
+    ),
     ("Dossier d'images de l'album", "Pasta de imagens do álbum"),
     ("Dossier des images", "Pasta das imagens"),
     ("Double", "Duplo"),
@@ -1220,6 +1233,14 @@ pub static T: &[(&str, &str)] = &[
         "O campo {champ} não está preenchido.",
     ),
     (
+        "Le classeur se relit tout seul",
+        "A pasta de trabalho revisa-se sozinha",
+    ),
+    (
+        "Le classeur se relit tout seul : rien à signaler.",
+        "A pasta de trabalho revisa-se sozinha: nada a assinalar.",
+    ),
+    (
         "Le diaporama en une image animée, avec ses transitions : pour un message, un site ou un réseau social.",
         "A apresentação numa imagem animada, com as suas transições: para uma mensagem, um site ou uma rede social.",
     ),
@@ -1284,6 +1305,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Les N plus grandes valeurs", "Os N valores maiores"),
     ("Les N plus petites valeurs", "Os N valores menores"),
+    (
+        "Les cellules concernées sont soulignées. Cliquez pour voir la liste et corriger.",
+        "As células em causa estão sublinhadas. Clique para ver a lista e corrigir.",
+    ),
     (
         "Les deux documents sont identiques.",
         "Os dois documentos são idênticos.",
@@ -1822,6 +1847,10 @@ pub static T: &[(&str, &str)] = &[
     ("Rectangle arrondi", "Retângulo arredondado"),
     ("Redémarrer après inactivité", "Recomeçar após inatividade"),
     ("Rejouer en boucle", "Repetir em ciclo"),
+    (
+        "Relecture automatique en pause (très grand classeur)",
+        "Revisão automática em pausa (pasta muito grande)",
+    ),
     (
         "Relevé bancaire (CSV, OFX, QIF)",
         "Extrato bancário (CSV, OFX, QIF)",
@@ -2940,6 +2969,7 @@ pub static T: &[(&str, &str)] = &[
         "{n} movimentos importados de «{name}»",
     ),
     ("{n} photo(s)", "{n} fotografia(s)"),
+    ("{n} points à vérifier", "{n} pontos a verificar"),
     ("{n} questions", "{n} perguntas"),
     (
         "{n} remarque(s) de révision (orthographe, espaces, majuscules…).",
