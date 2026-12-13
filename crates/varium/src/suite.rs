@@ -1570,6 +1570,8 @@ impl Suite {
         let lignes = self.shortcut_lines(ctx);
         let titre = self.aide_title();
         let ecran = ctx.content_rect();
+        // Rien ne bouge pendant que ⌘ est tenue : on garde des images (apparition).
+        ctx.request_repaint_after(std::time::Duration::from_millis(100));
         egui::Area::new(egui::Id::unique("suite-raccourcis-tenus"))
             .order(egui::Order::Foreground)
             .pivot(egui::Align2::CENTER_TOP)
@@ -1591,6 +1593,7 @@ impl Suite {
                         );
                     });
             });
+        eprintln!("DEBUG overlay {} lignes={} ", ctx.input(|i| i.time), lignes.len());
     }
 
     /// La palette et l'aide-mémoire, par-dessus le module.
