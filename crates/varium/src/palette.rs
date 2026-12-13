@@ -69,6 +69,10 @@ pub enum Cmd {
     OpenAny,
     OpenRecent(Module, String),
     Convert(Conversion),
+    /// Interface tactile (mode tablette) : activer ou désactiver.
+    Tactile,
+    /// « Dessiner avec le stylet uniquement ».
+    StyletSeul,
 }
 
 /// Une commande de la palette.
