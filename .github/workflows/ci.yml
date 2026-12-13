@@ -71,9 +71,14 @@ jobs:
         with:
           key: ios
       - run: cargo clippy -p varium --target aarch64-apple-ios -- -D warnings
+      # Un avertissement de clippy fait échouer le job, mais l'app est quand même
+      # construite et lancée : les captures du simulateur restent disponibles.
       - name: Construire Varium.app (simulateur)
+        id: construire
+        if: success() || failure()
         run: VARIUM_BUILD=${{ github.run_number }} packaging/ios/build.sh simulateur
       - name: Lancer sur un iPad simulé, captures d'écran
+        if: (success() || failure()) && steps.construire.outcome == 'success'
         timeout-minutes: 30
         run: packaging/ios/simulateur.sh dist/ios/Varium.app captures
       - uses: actions/upload-artifact@v4

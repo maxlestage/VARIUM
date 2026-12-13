@@ -491,7 +491,7 @@ fn quantifier(rgb: &[u8], w: usize, h: usize, n: usize, tramage: bool) -> (Vec<[
     let exacte = !tramage || hist.len() <= n;
     // Table de la couleur la plus proche (15 bits).
     let mut cache: Vec<u16> = vec![u16::MAX; 1 << 15];
-    let mut proche = |r: i32, g: i32, b: i32, cache: &mut Vec<u16>| -> u8 {
+    let proche = |r: i32, g: i32, b: i32, cache: &mut Vec<u16>| -> u8 {
         let k = (((r.clamp(0, 255) >> 3) << 10) | ((g.clamp(0, 255) >> 3) << 5) | (b.clamp(0, 255) >> 3))
             as usize;
         if cache[k] != u16::MAX {
@@ -916,6 +916,17 @@ mod tests {
             })
             .unwrap();
         assert!(gif.starts_with(b"GIF89a") && gif.ends_with(b";"));
+        if let Ok(chemin) = std::env::var("VARIUM_GIF_TEST") {
+            let o2 = GifOptions {
+                animation: AnimationOptions {
+                    height: 270,
+                    ..o.animation
+                },
+                ..o
+            };
+            let g = Deck::sample().to_gif(&polices(), &o2, &mut |_| true).unwrap();
+            std::fs::write(chemin, &g).unwrap();
+        }
         assert!(appels.windows(2).all(|w| w[0] <= w[1]));
         assert!((appels.last().unwrap() - 1.0).abs() < 1e-6);
         // Le GIF se relit avec le décodeur du paquet `image` s'il est présent ;

@@ -1596,7 +1596,7 @@ impl SlidesApp {
             let mut dedans = ui.new_child(egui::UiBuilder::new().max_rect(rect));
             dedans.set_clip_rect(rect.intersect(ui.clip_rect()));
             render_slide(
-                &mut dedans,
+                &dedans,
                 vue,
                 &self.deck,
                 self.current,

@@ -1193,7 +1193,7 @@ impl Suite {
                 }
                 let current = tr::choice();
                 let label = current.map_or(tr("Automatique"), |l| l.native());
-                ui.menu_button(format!("🌐 {label}"), |ui| Self::menu_langue(ui))
+                ui.menu_button(format!("🌐 {label}"), Self::menu_langue)
                     .response
                     .on_hover_text(tr("Langue de l'interface"));
                 let nom = match self.apparence_appliquee {
