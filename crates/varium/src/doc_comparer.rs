@@ -119,8 +119,7 @@ impl VariumApp {
                 self.prendre_version(varium_core::versions::Motif::Avant, "Comparer avec…");
                 self.history.cut = true;
                 self.source = c.resultat.critic.clone();
-                let n = self.source.chars().count();
-                self.sel = (0, 0.min(n));
+                self.sel = (0, 0);
                 self.pending_sel = Some(self.sel);
                 self.prefs.inspector = Inspector::Suivi;
                 self.prefs.fields_panel = true;

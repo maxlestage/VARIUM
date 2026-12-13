@@ -107,6 +107,14 @@ Règles : pas de version web, jamais de push sur master, `.varium.json` toujours
 - [ ] Varium par défaut pour ses fichiers sous Windows et macOS (extensions propres plutôt que `.json`)
 - [ ] Présentation : poignées de redimensionnement des objets tournés
 - [ ] Idée : « Le document se relit » — lecture à voix haute avec mise en évidence et dictée vocale (reconnaissance du système) pour écrire sans clavier
+- [x] Classeur : Valeur cible et Solveur (contraintes, entiers, rapport de sensibilité, garder ou restaurer ; `solveur.rs`, Données → Valeur cible… / Solveur…)
+- [x] Classeur : feuille de prévision avec aperçu (`feuille_prevision.rs`, Données → Feuille de prévision…) et fonctions PREVISION.LINEAIRE, TENDANCE, CROISSANCE, DROITEREG, PREVISION.ETS
+- [x] Classeur : anomalies expliquées et doublons, « Supprimer les doublons » annulable (`anomalies.rs`, Données → Anomalies et doublons…)
+- [x] Présentation : export en GIF animé (réglages, progression, annulation ; Fichier → Exporter → GIF animé…)
+- [x] Présentation : diapositives Quiz et Résultats (réponses, minuteur, révélation pendant le diaporama, barres ou nuage de mots ; Insertion → Quiz / Résultats)
+- [x] Documents : Comparer avec… (résumé, modifications suivies, PDF de comparaison ; `comparer.rs`)
+- [x] Documents : publipostage « un fichier par destinataire » en ZIP (PDF, DOCX, ODT ; nom des fichiers à champs, lignes incomplètes signalées)
+- [x] Documents : numérotation des titres, légendes et renvois (Insertion → Légende… / Renvoi…, clic dans la vue page ; `renvois.rs`)
 
 ## 12. iPad (iPadOS natif)
 - [x] Compilation pour iOS : fonctions d'eframe par plateforme (presse-papiers arboard, Wayland, X11 et rfd seulement sur le bureau), `sys-locale` sur iOS — « Varium sur iPad »

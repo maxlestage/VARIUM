@@ -129,8 +129,11 @@ pub(super) struct Prevision {
     /// 0 : automatique, 1 : aucune, m : imposée.
     saison: usize,
     /// Aperçu calculé et les réglages qui l'ont donné.
-    apercu: Option<(String, usize, f64, usize, Result<ForecastReport, String>)>,
+    apercu: Option<Apercu>,
 }
+
+/// L'aperçu d'une prévision : (plage, horizon, confiance, saison) et son résultat.
+type Apercu = (String, usize, f64, usize, Result<ForecastReport, String>);
 
 // ---------------------------------------------------------------- Anomalies
 
@@ -1025,4 +1028,93 @@ fn dessiner_prevision(ui: &egui::Ui, r: Rect, rep: &ForecastReport) {
     };
     ligne(&|row| row.value, bleu);
     ligne(&|row| row.forecast, orange);
+}
+
+// Les tests restent à la fin du fichier (clippy : items_after_test_module).
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn app(lignes: &[&[&str]]) -> CalcApp {
+        let mut a = CalcApp::new(None);
+        a.wb = varium_calc::Workbook::new();
+        for (r, l) in lignes.iter().enumerate() {
+            for (c, v) in l.iter().enumerate() {
+                a.wb.set_input(0, CellRef::new(r as u32, c as u32), v);
+            }
+        }
+        a
+    }
+
+    #[test]
+    fn supprimer_les_doublons_dans_la_plage() {
+        let mut a = app(&[
+            &["Ville", "Pays", "", "garder"],
+            &["Lyon", "France", "", "1"],
+            &["Paris", "France", "", "2"],
+            &["Lyon", "France", "", "3"],
+            &["Nice", "France", "", "4"],
+            &["Paris", "France", "", "5"],
+        ]);
+        let plage = Range::new(CellRef::new(0, 0), CellRef::new(5, 1));
+        let g = a.wb.find_duplicates(0, plage, &[], false);
+        assert_eq!(a.supprimer_doublons(0, plage, &g), 2);
+        let col = |a: &CalcApp, c: u32| -> Vec<String> {
+            (0..6)
+                .map(|r| a.wb.display(0, CellRef::new(r, c)))
+                .collect()
+        };
+        assert_eq!(col(&a, 0), ["Ville", "Lyon", "Paris", "Nice", "", ""]);
+        // Hors de la plage, rien ne bouge.
+        assert_eq!(col(&a, 3), ["garder", "1", "2", "3", "4", "5"]);
+        // Annulable.
+        a.undo_once();
+        assert_eq!(
+            col(&a, 0),
+            ["Ville", "Lyon", "Paris", "Lyon", "Nice", "Paris"]
+        );
+    }
+
+    #[test]
+    fn modele_du_solveur() {
+        let mut a = app(&[&["2", "3", "=A1+B1"]]);
+        let mut d = Solveur {
+            objectif: "C1".into(),
+            but: 0,
+            valeur: "0".into(),
+            variables: "A1; B1".into(),
+            contraintes: vec![
+                Contrainte {
+                    cellules: "A1:B1".into(),
+                    genre: ConstraintKind::LessEq,
+                    second: "4".into(),
+                },
+                Contrainte {
+                    cellules: "A1".into(),
+                    genre: ConstraintKind::Integer,
+                    second: String::new(),
+                },
+            ],
+            non_negatif: true,
+            methode: SolverMethod::Auto,
+            erreur: None,
+            resultat: None,
+            feuille: 0,
+            pile: 0,
+        };
+        let m = a.modele_solveur(&d).unwrap();
+        assert_eq!(m.variables.len(), 2);
+        assert_eq!(m.constraints.len(), 2);
+        assert_eq!(m.constraints[0].rhs, ConstraintRhs::Number(4.0));
+        let r = a.wb.solve(&m);
+        assert!(r.is_success(), "{}", r.message());
+        assert!((r.objective - 8.0).abs() < 1e-6);
+        d.variables = "B".into();
+        assert!(a.modele_solveur(&d).is_err());
+        d.variables = "A1:B1".into();
+        d.contraintes[0].second = "x".into();
+        assert!(a.modele_solveur(&d).is_err());
+        assert_eq!(nombre(f64::INFINITY), "∞");
+        assert_eq!(plages("A1:A3, C2").map(|v| v.len()), Some(2));
+    }
 }

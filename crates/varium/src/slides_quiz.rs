@@ -554,3 +554,37 @@ pub(super) struct TacheGif {
     annule: AtomicBool,
     resultat: Mutex<Option<Result<Vec<u8>, AnimationError>>>,
 }
+
+// Les tests restent à la fin du fichier (clippy : items_after_test_module).
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn quiz_revele_et_minuteur_pendant_le_diaporama() {
+        let mut deck = Deck::new();
+        let mut q = Quiz::new(["Paris", "Lyon", "Nice"], Some(0));
+        q.timer = 30;
+        deck.slides = vec![Slide::new_quiz("Capitale ?", q)];
+        assert!(a_reveler(&deck.slides[0]));
+        let fige = objets_generes(&deck, 0, None);
+        // Trois réponses et le minuteur.
+        assert_eq!(fige.len(), 4);
+        assert_eq!(fige[3].text, "**30 s**");
+        let show = QuizShow {
+            revealed: true,
+            remaining: Some(12),
+        };
+        let vivant = objets_generes(&deck, 0, Some(show));
+        assert_eq!(vivant[3].text, "**12 s**");
+        // La bonne réponse est entourée, les autres pâlissent.
+        assert!(vivant[0].stroke.is_some() && fige[0].stroke.is_none());
+        assert_ne!(vivant[1].fill, fige[1].fill);
+        // Une diapositive ordinaire n'a rien de plus.
+        deck.slides.push(Slide::new(Layout::TitleContent));
+        assert!(objets_generes(&deck, 1, None).is_empty());
+        assert!(!a_reveler(&deck.slides[1]));
+        assert_eq!(secondes(0.6), "0,6");
+        assert_eq!(secondes(3.0), "3");
+    }
+}
