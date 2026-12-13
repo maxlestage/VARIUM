@@ -25,6 +25,8 @@ use crate::templates;
 mod detection;
 #[path = "doc_ecriture.rs"]
 mod ecriture;
+#[path = "doc_comparer.rs"]
+mod comparer;
 #[path = "doc_envoi.rs"]
 mod envoi;
 #[path = "doc_formulaire.rs"]
@@ -37,6 +39,10 @@ mod import;
 mod mise_en_forme;
 #[path = "doc_modeles.rs"]
 mod modeles;
+#[path = "doc_publipostage.rs"]
+mod publipostage;
+#[path = "doc_renvois.rs"]
+mod renvois;
 #[path = "doc_revision.rs"]
 mod revision;
 #[path = "doc_voix.rs"]
@@ -131,6 +137,12 @@ pub enum Act {
     /// « Lire à voix haute » (Pause / Reprendre pendant la lecture).
     LireVoix,
     ArreterVoix,
+    /// « Comparer avec… » un autre document.
+    CompareWith,
+    /// « Légende… » numérotée (figure, tableau, équation).
+    InsertCaption,
+    /// « Renvoi… » à une légende ou à un titre.
+    InsertCrossRef,
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -329,6 +341,12 @@ enum Dialog {
     Decouper(Box<modeles::Decoupe>),
     /// « Nouveau depuis un modèle » : les questions une à une.
     Assistant(Box<modeles::Assistant>),
+    /// « Comparer avec… » : le résumé des différences.
+    Comparer(Box<comparer::Comparaison>),
+    /// « Légende… ».
+    Legende(renvois::Legende),
+    /// « Renvoi… ».
+    Renvoi(renvois::Renvoi),
     /// Modifications non enregistrées : que faire avant de continuer ?
     Confirm(Pending),
     /// Une sauvegarde de secours existe (arrêt brutal ?) : la restaurer ?
@@ -435,6 +453,8 @@ pub struct VariumApp {
     outils: ecriture::Outils,
     /// Badge « champs possibles » et lecture à voix haute.
     etat: revision::Etat,
+    /// Publipostage « un fichier par destinataire » (ZIP).
+    publipostage: publipostage::Publipostage,
 }
 
 fn today() -> String {
@@ -508,6 +528,7 @@ impl VariumApp {
             objectif: None,
             outils: ecriture::Outils::default(),
             etat: revision::Etat::default(),
+            publipostage: publipostage::Publipostage::default(),
         };
         app.restore(app.history.current.clone());
         app.saved = app.snapshot();
@@ -1102,6 +1123,9 @@ impl VariumApp {
             Act::DecouperModele => self.ouvrir_decoupe(),
             Act::LireVoix => self.lire_voix(ctx),
             Act::ArreterVoix => self.etat.voix.arreter(),
+            Act::CompareWith => self.io.open(ctx, OpenKind::Compare),
+            Act::InsertCaption => self.ouvrir_legende(),
+            Act::InsertCrossRef => self.ouvrir_renvoi(),
         }
     }
 
@@ -1192,6 +1216,7 @@ impl VariumApp {
                     ),
                     Ok(sheet) => {
                         let n = sheet.rows.len();
+                        self.publipostage.modele = publipostage::modele_par_defaut(&sheet.headers);
                         self.merge = Some(MergeState {
                             file: name.clone(),
                             sheet,
@@ -1206,6 +1231,12 @@ impl VariumApp {
                     }
                     Err(e) => self.notify(ctx, e, true),
                 },
+                Event::Opened {
+                    kind: OpenKind::Compare,
+                    name,
+                    content,
+                    ..
+                } => self.ouvrir_comparaison(ctx, &name, &content),
                 Event::Opened {
                     kind: OpenKind::Document,
                     name,
@@ -1374,6 +1405,7 @@ impl VariumApp {
             ui.separator();
             self.item(ui, tr("Historique des versions…"), Act::History);
             self.item(ui, tr("Marquer cette version…"), Act::MarkVersion);
+            self.item(ui, tr("Comparer avec…"), Act::CompareWith);
             ui.separator();
             self.item(ui, tr("Publipostage…"), Act::Merge);
             ui.separator();
@@ -1486,6 +1518,9 @@ impl VariumApp {
             self.item(ui, tr("Tableau…"), Act::InsertTable);
             self.item(ui, tr("Saut de page"), Act::InsertPageBreak);
             self.item(ui, tr("Ligne horizontale"), Act::InsertRule);
+            ui.separator();
+            self.item(ui, tr("Légende…"), Act::InsertCaption);
+            self.item(ui, tr("Renvoi…"), Act::InsertCrossRef);
             ui.menu_button(tr("Formule"), |ui| {
                 self.item(ui, tr("En ligne  $…$"), Act::InsertMath(false));
                 self.item(ui, tr("Centrée  $$…$$"), Act::InsertMath(true));
@@ -3280,6 +3315,7 @@ impl VariumApp {
 
     fn dialogs(&mut self, ctx: &egui::Context) {
         self.signature_fenetre(ctx);
+        self.publipostage_tick(ctx);
         let Some(mut dialog) = self.dialog.take() else {
             return;
         };
@@ -3545,6 +3581,9 @@ impl VariumApp {
                 Dialog::Commentaire(texte) => keep = self.commentaire_dialogue(ui, texte),
                 Dialog::Decouper(d) => keep = self.decoupe_dialogue(ui, d),
                 Dialog::Assistant(a) => keep = self.assistant_dialogue(ui, a),
+                Dialog::Comparer(c) => keep = self.comparer_dialogue(ui, c),
+                Dialog::Legende(l) => keep = self.legende_dialogue(ui, l),
+                Dialog::Renvoi(r) => keep = self.renvoi_dialogue(ui, r),
                 Dialog::About => {
                     ui.heading("Varium");
                     ui.label(RichText::new(tr("Un document. Toutes ses possibilités.")).italics());
@@ -3752,6 +3791,7 @@ impl VariumApp {
                 });
             }
         }
+        self.publipostage_zip_ui(ui);
         if ui.button(tr("Fermer")).clicked() {
             keep = false;
         }
@@ -4244,6 +4284,28 @@ fn page_form(ui: &mut egui::Ui, p: &mut PageSetup, id: &str) {
             ui.checkbox(&mut p.typographie, tr("Automatique (selon la langue)"))
                     .on_hover_text(tr("« guillemets », apostrophe ’, points de suspension …, espaces fines avant ; : ! ?"));
             ui.end_row();
+            ui.label(tr("Numérotation des titres"));
+            let niveaux = varium_core::renvois::niveaux(&p.numerotation);
+            egui::ComboBox::from_id_salt((id, "numerotation"))
+                .selected_text(match niveaux {
+                    0 => tr("Aucune"),
+                    1 => "1",
+                    2 => "1.1",
+                    _ => "1.1.1",
+                })
+                .show_ui(ui, |ui| {
+                    for (v, l) in [("", tr("Aucune")), ("1", "1"), ("1.1", "1.1"), ("1.1.1", "1.1.1")] {
+                        if ui
+                            .selectable_label(varium_core::renvois::niveaux(v) == niveaux, l)
+                            .clicked()
+                        {
+                            p.numerotation = v.to_string();
+                        }
+                    }
+                })
+                .response
+                .on_hover_text(tr("Titres numérotés 1, 1.1, 1.1.1… ; les renvois {@sec:nom} suivent"));
+            ui.end_row();
         });
 }
 
@@ -4629,6 +4691,26 @@ const SYNTAX: &[(&str, &str)] = &[
         "{==texte==}{>>remarque<<}",
         n_("commentaire sur un passage (absent des exports)"),
     ),
+    (
+        n_("Plan du site {#fig:plan}"),
+        n_("légende numérotée « Figure 1 : Plan du site » ({#tab:…} pour un tableau)"),
+    ),
+    (
+        "$$ E = mc^2 $$ {#eq:e}",
+        n_("équation numérotée « (1) »"),
+    ),
+    (
+        n_("# Introduction {#sec:intro}"),
+        n_("titre repérable (numérotation des titres : Document → Mise en page)"),
+    ),
+    (
+        "{@fig:plan}  {@Fig:plan}",
+        n_("renvoi : « figure 1 », « Figure 1 » en début de phrase (lien)"),
+    ),
+    (
+        "{@fig:plan|page}  |num  |titre",
+        n_("renvoi au numéro de page, au numéro seul ou au titre"),
+    ),
 ];
 
 fn act_label(a: Act) -> &'static str {
@@ -4721,6 +4803,7 @@ pub fn native_menus(b: &mut crate::menubar::Builder) -> muda::Result<Vec<muda::S
                 Some("Cmd+Shift+H"),
             ),
             &b.item(tr("Marquer cette version…"), Act::MarkVersion, None),
+            &b.item(tr("Comparer avec…"), Act::CompareWith, None),
             &sep(),
             &b.item(tr("Imprimer…"), Act::Print, Some("Cmd+P")),
         ],
@@ -4765,6 +4848,9 @@ pub fn native_menus(b: &mut crate::menubar::Builder) -> muda::Result<Vec<muda::S
             &b.item(tr("Ligne horizontale"), Act::InsertRule, None),
             &b.item(tr("Formule"), Act::InsertMath(false), None),
             &b.item(tr("Code QR…"), Act::InsertQr, None),
+            &sep(),
+            &b.item(tr("Légende…"), Act::InsertCaption, None),
+            &b.item(tr("Renvoi…"), Act::InsertCrossRef, None),
         ],
     )?;
     let format = Submenu::with_items(
@@ -5021,8 +5107,14 @@ impl VariumApp {
             (Act::LireVoix, n_("Lire à voix haute"), outils),
             (Act::ArreterVoix, n_("Arrêter la lecture"), outils),
         ];
+        let renvois: [(Act, &'static str, &'static str); 3] = [
+            (Act::CompareWith, n_("Comparer avec…"), fichier),
+            (Act::InsertCaption, n_("Légende…"), insertion),
+            (Act::InsertCrossRef, n_("Renvoi…"), insertion),
+        ];
         list.into_iter()
             .chain(revision)
+            .chain(renvois)
             .map(|(a, l, g)| (a, l, g, shortcut_for(a)))
             .collect()
     }

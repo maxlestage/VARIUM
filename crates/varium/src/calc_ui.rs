@@ -23,6 +23,10 @@ use varium_calc::{
 
 use crate::io::{Event, Io, OpenKind};
 
+// Valeur cible, Solveur, prévision, anomalies (sous-module, fichier voisin).
+#[path = "calc_analyse.rs"]
+mod analyse;
+
 pub const STORAGE_KEY: &str = "varium.calc";
 /// Clé d'enregistrement des questions fréquentes (« Poser une question »).
 pub const QUESTIONS_KEY: &str = "varium.calc.questions";
@@ -181,6 +185,14 @@ pub enum CalcAction {
     WrapText,
     /// Hauteur des lignes ajustée au contenu.
     AutoFitRows,
+    /// « Valeur cible… » : changer une cellule pour qu'une formule donne un résultat.
+    GoalSeek,
+    /// « Solveur… » : optimiser sous contraintes.
+    Solver,
+    /// « Feuille de prévision… ».
+    ForecastSheet,
+    /// « Anomalies et doublons… ».
+    Anomalies,
 }
 
 impl CalcAction {
@@ -286,6 +298,16 @@ pub struct CalcApp {
     rates_dialog: Option<RatesDialog>,
     /// Ligne dont on change la hauteur en glissant son bord.
     dragging_row: Option<u32>,
+    /// Boîte « Valeur cible ».
+    valeur_cible: Option<analyse::ValeurCible>,
+    /// Boîte « Solveur ».
+    solveur: Option<analyse::Solveur>,
+    /// Boîte « Feuille de prévision ».
+    prevision: Option<analyse::Prevision>,
+    /// Fenêtre « Anomalies et doublons ».
+    anomalies: Option<analyse::Anomalies>,
+    /// Faire défiler la grille jusqu'à la cellule active à la prochaine image.
+    voir_cellule: bool,
 }
 
 impl CalcApp {
@@ -340,6 +362,11 @@ impl CalcApp {
             rules_dialog: None,
             rates_dialog: None,
             dragging_row: None,
+            valeur_cible: None,
+            solveur: None,
+            prevision: None,
+            anomalies: None,
+            voir_cellule: false,
         }
     }
 
@@ -737,7 +764,8 @@ impl CalcApp {
             || self.filter_popup.is_some()
             || self.pivot.is_some()
             || self.rules_dialog.is_some()
-            || self.rates_dialog.is_some();
+            || self.rates_dialog.is_some()
+            || self.analyse_ouverte();
         if !was_editing && !dialogs {
             self.keys(&ctx);
         }
@@ -752,6 +780,7 @@ impl CalcApp {
         self.pivot_ui(&ctx);
         self.rules_ui(&ctx);
         self.rates_ui(&ctx);
+        self.analyse_ui(&ctx);
         let picked = self
             .bank_inbox
             .lock()
@@ -1007,6 +1036,11 @@ impl CalcApp {
             );
             self.entry(ui, tr("Planning de Gantt"), A::Gantt);
             ui.separator();
+            self.entry(ui, tr("Valeur cible…"), A::GoalSeek);
+            self.entry(ui, tr("Solveur…"), A::Solver);
+            self.entry(ui, tr("Feuille de prévision…"), A::ForecastSheet);
+            self.entry(ui, tr("Anomalies et doublons…"), A::Anomalies);
+            ui.separator();
             self.entry(ui, tr("Importer un relevé bancaire…"), A::ImportBank);
             self.entry(ui, tr("Règles de catégories…"), A::BankRules);
             self.entry(ui, tr("Taux de change…"), A::ExchangeRates);
@@ -1176,6 +1210,10 @@ impl CalcApp {
             A::ExchangeRates => self.rates_dialog = Some(RatesDialog::new(&self.wb.rates)),
             A::WrapText => self.toggle_wrap(ctx),
             A::AutoFitRows => self.fit_selected_rows(ctx),
+            A::GoalSeek => self.ouvrir_valeur_cible(),
+            A::Solver => self.ouvrir_solveur(),
+            A::ForecastSheet => self.ouvrir_prevision(),
+            A::Anomalies => self.ouvrir_anomalies(),
         }
     }
 
@@ -2306,11 +2344,13 @@ impl CalcApp {
             }
 
             // Garder la cellule active visible, à droite et sous les volets figés.
-            if ui.input(|i| {
-                i.events
-                    .iter()
-                    .any(|e| matches!(e, egui::Event::Key { pressed: true, .. }))
-            }) {
+            if std::mem::take(&mut self.voir_cellule)
+                || ui.input(|i| {
+                    i.events
+                        .iter()
+                        .any(|e| matches!(e, egui::Event::Key { pressed: true, .. }))
+                })
+            {
                 let (x0, x1) = if self.cur.col < fc {
                     (left + band_x, left + band_x + 1.0)
                 } else {
@@ -7218,6 +7258,11 @@ pub fn native_menus(b: &mut crate::menubar::Builder) -> muda::Result<Vec<muda::S
             ),
             &b.item(tr("Planning de Gantt"), A::Gantt, None),
             &sep(),
+            &b.item(tr("Valeur cible…"), A::GoalSeek, None),
+            &b.item(tr("Solveur…"), A::Solver, None),
+            &b.item(tr("Feuille de prévision…"), A::ForecastSheet, None),
+            &b.item(tr("Anomalies et doublons…"), A::Anomalies, None),
+            &sep(),
             &b.item(tr("Importer un relevé bancaire…"), A::ImportBank, None),
             &b.item(tr("Règles de catégories…"), A::BankRules, None),
             &b.item(tr("Taux de change…"), A::ExchangeRates, None),
@@ -7556,6 +7601,22 @@ impl CalcApp {
                 false,
             ),
             (A::Gantt, n_("Planning de Gantt"), donnees, None, false),
+            (A::GoalSeek, n_("Valeur cible…"), donnees, None, false),
+            (A::Solver, n_("Solveur…"), donnees, None, false),
+            (
+                A::ForecastSheet,
+                n_("Feuille de prévision…"),
+                donnees,
+                None,
+                false,
+            ),
+            (
+                A::Anomalies,
+                n_("Anomalies et doublons…"),
+                donnees,
+                None,
+                false,
+            ),
             (
                 A::BankRules,
                 n_("Règles de catégories…"),

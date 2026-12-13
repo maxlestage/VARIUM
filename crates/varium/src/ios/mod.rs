@@ -56,6 +56,26 @@ pub fn options(options: &mut eframe::NativeOptions) {
     let dossier = fichiers::dossier_donnees();
     let _ = std::fs::create_dir_all(&dossier);
     options.persistence_path = Some(dossier.join("interface.ron"));
+    options.wgpu_options.wgpu_setup = configuration_wgpu();
+}
+
+/// Le GPU : on demande exactement les limites que l'appareil annonce, au lieu des
+/// limites par défaut de WebGPU. Le GPU Metal du simulateur (et certains iPad
+/// anciens) n'offre que 15 variables entre étages de shader quand les limites par
+/// défaut en exigent 16 : la création du périphérique échouait et l'app se fermait.
+fn configuration_wgpu() -> eframe::egui_wgpu::WgpuSetup {
+    use eframe::egui_wgpu::{WgpuSetup, WgpuSetupCreateNew};
+    use eframe::wgpu;
+    WgpuSetup::CreateNew(WgpuSetupCreateNew {
+        device_descriptor: std::sync::Arc::new(|adapter: &wgpu::Adapter| {
+            wgpu::DeviceDescriptor {
+                label: Some("Varium (iPadOS)"),
+                required_limits: adapter.limits(),
+                ..Default::default()
+            }
+        }),
+        ..WgpuSetupCreateNew::without_display_handle()
+    })
 }
 
 /// Exécute `f` sur le fil principal : tout de suite si l'on y est, sinon plus

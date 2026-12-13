@@ -25,6 +25,11 @@ use varium_slides::{
 
 use crate::io::{Event, Io, OpenKind};
 
+// Quiz, résultats et GIF animé (sous-module, fichier voisin).
+#[path = "slides_quiz.rs"]
+mod quiz;
+use quiz::QuizShow;
+
 pub const STORAGE_KEY: &str = "varium.slides";
 
 /// Fenêtre du public en mode présentateur.
@@ -80,6 +85,12 @@ pub enum SlideAction {
     PhotoAlbum,
     /// « Mode kiosque… » : diaporama en boucle, sans commandes.
     Kiosk,
+    /// « GIF animé… » : le diaporama en image animée.
+    ExportGif,
+    /// Nouvelle diapositive de quiz.
+    InsertQuiz,
+    /// Nouvelle diapositive de résultats (barres ou nuage de mots).
+    InsertResults,
 }
 
 pub struct SlidesApp {
@@ -156,6 +167,12 @@ pub struct SlidesApp {
     inspecteur: bool,
     /// Barre tactile du diaporama à l'image précédente (ses appuis n'avancent pas).
     barre_diaporama: Option<Rect>,
+    /// Fenêtre « GIF animé » (et l'export en cours).
+    gif: Option<quiz::GifDialog>,
+    /// Diaporama : diapositive dont le quiz montre la bonne réponse.
+    quiz_revele: Option<usize>,
+    /// Réponses collées dans l'éditeur des résultats.
+    resultats_texte: String,
 }
 
 /// Clé d'enregistrement des réglages du mode kiosque.
@@ -305,6 +322,8 @@ enum Nav {
     Stop,
     /// Aller à la diapositive (position à partir de 0).
     Goto(usize),
+    /// Montrer ou cacher la bonne réponse du quiz (touche R).
+    Reveal,
 }
 
 /// Textures des images de la présentation, par identifiant de média.
@@ -416,6 +435,9 @@ impl SlidesApp {
             canvas_pan: Vec2::ZERO,
             inspecteur: false,
             barre_diaporama: None,
+            gif: None,
+            quiz_revele: None,
+            resultats_texte: String::new(),
         }
     }
 
@@ -701,6 +723,7 @@ impl SlidesApp {
     fn start(&mut self, ctx: &egui::Context, from: usize) {
         let now = ctx.input(|i| i.time);
         self.presenting = Some((from.min(self.deck.slides.len().saturating_sub(1)), now));
+        self.quiz_revele = None;
         self.black = false;
         self.drag = None;
         self.tools = ShowTools::default();
@@ -711,6 +734,7 @@ impl SlidesApp {
     fn start_presenter(&mut self, ctx: &egui::Context, from: usize) {
         let now = ctx.input(|i| i.time);
         self.presenting = Some((from.min(self.deck.slides.len().saturating_sub(1)), now));
+        self.quiz_revele = None;
         self.presenter = Some(Presenter {
             started: now,
             paused: None,
@@ -1015,6 +1039,7 @@ impl SlidesApp {
                     "",
                     A::ExportImages,
                 );
+                self.entry(ui, true, tr("GIF animé…"), "", A::ExportGif);
             });
         });
         ui.menu_button(tr("Édition"), |ui| {
@@ -1053,6 +1078,9 @@ impl SlidesApp {
         ui.menu_button(tr("Insertion"), |ui| {
             self.entry(ui, true, tr("🖼 Image…"), "", A::InsertImage);
             self.entry(ui, true, tr("Code QR…"), "", A::InsertQr);
+            ui.separator();
+            self.entry(ui, true, tr("Quiz"), "", A::InsertQuiz);
+            self.entry(ui, true, tr("Résultats"), "", A::InsertResults);
             ui.separator();
             for kind in ObjectKind::SHAPES {
                 self.entry(ui, true, &shape_label(kind), "", A::InsertShape(kind));
@@ -1245,6 +1273,9 @@ impl SlidesApp {
             A::ShareSlide => self.qr_dialog = Some((self.qr_url.clone(), true)),
             A::PhotoAlbum => self.pick_album_folder(ctx),
             A::Kiosk => self.kiosk_dialog = true,
+            A::ExportGif => self.ouvrir_gif(),
+            A::InsertQuiz => self.inserer_quiz(ctx),
+            A::InsertResults => self.inserer_resultats(ctx),
         }
     }
 
@@ -1900,6 +1931,7 @@ impl SlidesApp {
                         .weak(),
                     );
                 }
+                self.quiz_inspector(ui, i, now);
 
                 ui.separator();
                 ui.label(RichText::new(tr("Présentation")).strong());
@@ -2233,6 +2265,9 @@ impl SlidesApp {
             if inp.key_pressed(Key::B) || inp.key_pressed(Key::Period) {
                 v.push(Nav::Black);
             }
+            if inp.key_pressed(Key::R) {
+                v.push(Nav::Reveal);
+            }
             if inp.key_pressed(Key::Escape) {
                 v.push(Nav::Stop);
             }
@@ -2256,6 +2291,24 @@ impl SlidesApp {
                 self.black = !self.black;
                 return true;
             }
+            Nav::Reveal => {
+                if self.deck.slides.get(i).is_some_and(|s| s.quiz.is_some()) {
+                    self.quiz_revele = if self.quiz_revele == Some(i) {
+                        None
+                    } else {
+                        Some(i)
+                    };
+                }
+                return true;
+            }
+            // Un quiz révèle d'abord sa bonne réponse (clic, appui, espace…).
+            Nav::Next
+                if self.quiz_revele != Some(i)
+                    && self.deck.slides.get(i).is_some_and(quiz::a_reveler) =>
+            {
+                self.quiz_revele = Some(i);
+                return true;
+            }
             Nav::Next if i + 1 >= n => {
                 if end_after_last {
                     self.stop(ctx);
@@ -2274,6 +2327,7 @@ impl SlidesApp {
         };
         if target != i {
             self.black = false;
+            self.quiz_revele = None;
             self.presenting = Some((target, now));
             self.tools.zoom = None;
             self.tools.drawing = false;
@@ -2327,6 +2381,7 @@ impl SlidesApp {
         let n = self.deck.slides.len();
         let zoom = self.zoom_for(i);
         let mut goto = None;
+        let etat_quiz = self.etat_quiz(&ctx);
         egui::CentralPanel::default()
             .frame(egui::Frame::NONE.fill(Color32::BLACK))
             .show(ui, |ui| {
@@ -2339,6 +2394,7 @@ impl SlidesApp {
                     self.black,
                     &mut self.textures,
                     zoom,
+                    etat_quiz,
                 );
                 if !self.black {
                     self.tools_paint(ui, display_rect(base, zoom), i);
@@ -2667,9 +2723,18 @@ impl SlidesApp {
                 ui.painter()
                     .rect_filled(r, 0.0, rgb(self.deck.slide_palette(i).background));
                 {
+                    let etat_quiz = self.etat_quiz(&ctx);
                     let ui = &mut ui.new_child(egui::UiBuilder::new().max_rect(r));
                     ui.set_clip_rect(r);
-                    render_slide(ui, shown, &self.deck, i, &values, &mut self.textures);
+                    render_slide_avec(
+                        ui,
+                        shown,
+                        &self.deck,
+                        i,
+                        &values,
+                        &mut self.textures,
+                        etat_quiz,
+                    );
                     self.tools_paint(ui, shown, i);
                 }
                 if self.black {
@@ -2716,6 +2781,7 @@ impl SlidesApp {
         let Some((i, since)) = self.presenting else {
             return navs;
         };
+        let etat_quiz = self.etat_quiz(&ctx);
         egui::CentralPanel::default()
             .frame(egui::Frame::NONE.fill(Color32::BLACK))
             .show(ui, |ui| {
@@ -2730,6 +2796,7 @@ impl SlidesApp {
                     self.black,
                     &mut self.textures,
                     zoom,
+                    etat_quiz,
                 );
                 if !self.black {
                     let base = fit_rect(screen, self.deck.aspect.ratio());
@@ -3166,6 +3233,7 @@ impl SlidesApp {
         self.qr_window(ctx);
         self.album_window(ctx);
         self.kiosk_window(ctx);
+        self.gif_window(ctx);
     }
 
     /// Après une répétition : garder le minutage ?
@@ -3875,19 +3943,7 @@ impl SlidesApp {
     /// « Exporter en images » : une image PNG par diapositive (1920 × 1080 en
     /// 16:9) dans le dossier choisi.
     fn export_images(&mut self, ctx: &egui::Context) {
-        let polices: Vec<Option<Arc<egui::FontData>>> = ctx.fonts(|f| {
-            [
-                "liberation-sans",
-                "liberation-sans-b",
-                "liberation-serif",
-                "liberation-serif-b",
-                "liberation-serif-i",
-                "liberation-serif-bi",
-            ]
-            .iter()
-            .map(|n| f.definitions().font_data.get(*n).cloned())
-            .collect()
-        });
+        let polices = polices_raster(ctx);
         let mut deck = self.deck.clone();
         deck.prune_media();
         let stem = self.stem();
@@ -3899,20 +3955,7 @@ impl SlidesApp {
                 let Some(dossier) = dialog.pick_folder().await else {
                     return;
                 };
-                let octets = |k: usize| -> &[u8] {
-                    polices
-                        .get(k)
-                        .and_then(|p| p.as_ref())
-                        .map_or(&[][..], |p| (*p.font).as_ref())
-                };
-                let fonts = RasterFonts {
-                    sans: octets(0),
-                    sans_bold: octets(1),
-                    serif: octets(2),
-                    serif_bold: octets(3),
-                    serif_italic: octets(4),
-                    serif_bold_italic: octets(5),
-                };
+                let fonts = raster_fonts(&polices);
                 let images = deck.to_png_images(&fonts, varium_slides::PNG_HEIGHT);
                 let mut erreur = None;
                 for (i, png) in images.iter().enumerate() {
@@ -4063,6 +4106,41 @@ impl SlidesApp {
 /// La « Merci ! / Questions ? » de clôture, dans la langue de l'interface.
 /// Les images PNG et JPEG d'un dossier (sans les sous-dossiers), au plus
 /// [`varium_slides::MAX_ALBUM_IMAGES`], chacune d'au plus 20 Mo.
+/// Les polices du rendu en images (export PNG et GIF), prises dans egui.
+fn polices_raster(ctx: &egui::Context) -> Vec<Option<Arc<egui::FontData>>> {
+    ctx.fonts(|f| {
+        [
+            "liberation-sans",
+            "liberation-sans-b",
+            "liberation-serif",
+            "liberation-serif-b",
+            "liberation-serif-i",
+            "liberation-serif-bi",
+        ]
+        .iter()
+        .map(|n| f.definitions().font_data.get(*n).cloned())
+        .collect()
+    })
+}
+
+/// Les polices de [`polices_raster`] pour le moteur.
+fn raster_fonts(polices: &[Option<Arc<egui::FontData>>]) -> RasterFonts<'_> {
+    let octets = |k: usize| -> &[u8] {
+        polices
+            .get(k)
+            .and_then(|p| p.as_ref())
+            .map_or(&[][..], |p| (*p.font).as_ref())
+    };
+    RasterFonts {
+        sans: octets(0),
+        sans_bold: octets(1),
+        serif: octets(2),
+        serif_bold: octets(3),
+        serif_italic: octets(4),
+        serif_bold_italic: octets(5),
+    }
+}
+
 fn read_album_folder(dir: &std::path::Path) -> Vec<AlbumImage> {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return Vec::new();
@@ -4474,6 +4552,7 @@ fn show_slide(
     black: bool,
     textures: &mut Textures,
     zoom: Option<(f32, f32)>,
+    quiz: Option<QuizShow>,
 ) {
     ui.painter().rect_filled(screen, 0.0, Color32::BLACK);
     if black {
@@ -4499,7 +4578,7 @@ fn show_slide(
         _ => {}
     }
     let rect = display_rect(rect, zoom);
-    render_slide(ui, rect, deck, i, &values, textures);
+    render_slide_avec(ui, rect, deck, i, &values, textures, quiz);
     if tr != Transition::Aucune && t < 1.0 {
         ui.painter().rect_filled(
             screen,
@@ -5196,6 +5275,20 @@ pub fn render_slide(
     values: &Values,
     textures: &mut Textures,
 ) {
+    render_slide_avec(ui, rect, deck, i, values, textures, None);
+}
+
+/// [`render_slide`] avec l'état d'un quiz pendant le diaporama (bonne réponse
+/// révélée, minuteur).
+fn render_slide_avec(
+    ui: &egui::Ui,
+    rect: Rect,
+    deck: &Deck,
+    i: usize,
+    values: &Values,
+    textures: &mut Textures,
+    quiz: Option<QuizShow>,
+) {
     let Some(slide) = deck.slides.get(i) else {
         return;
     };
@@ -5298,8 +5391,10 @@ pub fn render_slide(
             );
         }
     }
-    // Images et formes, au-dessus du texte, dans leur ordre.
-    for o in &slide.objects {
+    // Images et formes, au-dessus du texte, dans leur ordre ; dessous, les
+    // réponses d'un quiz ou les barres des résultats (comme dans les exports).
+    let generes = quiz::objets_generes(deck, i, quiz);
+    for o in generes.iter().chain(&slide.objects) {
         draw_object(ui, rect, deck, o, &pal, values, textures);
     }
     // Pied de page et numéro, aux places que le moteur leur donne dans les exports.
@@ -5359,6 +5454,7 @@ pub fn native_menus(b: &mut crate::menubar::Builder) -> muda::Result<Vec<muda::S
                 A::ExportImages,
                 None,
             ),
+            &b.item(tr("GIF animé…"), A::ExportGif, None),
         ],
     )?;
     let file = Submenu::with_items(
@@ -5412,6 +5508,9 @@ pub fn native_menus(b: &mut crate::menubar::Builder) -> muda::Result<Vec<muda::S
         &[
             &b.item(tr("🖼 Image…"), A::InsertImage, Some("Cmd+Shift+I")),
             &b.item(tr("Code QR…"), A::InsertQr, None),
+            &sep(),
+            &b.item(tr("Quiz"), A::InsertQuiz, None),
+            &b.item(tr("Résultats"), A::InsertResults, None),
             &sep(),
         ],
     )?;
@@ -5736,6 +5835,9 @@ impl SlidesApp {
                 false,
             ),
             (A::Kiosk, n_("Mode kiosque…"), diaporama, None, false),
+            (A::ExportGif, n_("GIF animé…"), fichier, None, false),
+            (A::InsertQuiz, n_("Quiz"), insertion, None, false),
+            (A::InsertResults, n_("Résultats"), insertion, None, false),
         ]
     }
 

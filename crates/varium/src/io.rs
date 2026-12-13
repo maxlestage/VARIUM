@@ -18,6 +18,8 @@ pub enum OpenKind {
     Workbook,
     /// Une présentation (`.varium-slides.json`).
     Deck,
+    /// Un document à comparer au document ouvert (« Comparer avec… »).
+    Compare,
 }
 
 pub enum Event {
@@ -68,6 +70,12 @@ impl Io {
                 )
                 .add_filter(tr("Word (.docx)"), &["docx"])
                 .add_filter(tr("OpenDocument texte (.odt)"), &["odt"]),
+            OpenKind::Compare => rfd::AsyncFileDialog::new()
+                .set_title(tr("Comparer avec…"))
+                .add_filter(
+                    tr("Documents (Varium, Word, OpenDocument, texte)"),
+                    OPEN_EXTENSIONS,
+                ),
             OpenKind::Data => rfd::AsyncFileDialog::new()
                 .set_title(tr("Choisir les données du publipostage"))
                 .add_filter(tr("Tableau CSV"), DATA_EXTENSIONS),
@@ -217,7 +225,8 @@ fn decode(kind: OpenKind, name: String, path: Option<PathBuf>, bytes: Vec<u8>) -
     // Documents Word et OpenDocument (archives ZIP) : de même, importés par le module.
     let zip = bytes.starts_with(b"PK\x03\x04");
     if (kind == OpenKind::Deck && (zip || is_zip_deck(&name)))
-        || (kind == OpenKind::Document && (zip || is_office_text(&name)))
+        || (matches!(kind, OpenKind::Document | OpenKind::Compare)
+            && (zip || is_office_text(&name)))
     {
         return Event::Opened {
             kind,
