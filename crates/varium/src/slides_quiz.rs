@@ -212,6 +212,8 @@ impl SlidesApp {
                     egui::DragValue::new(&mut q2.timer)
                         .range(0..=3600)
                         .speed(1.0)
+                        .custom_formatter(|v, _| secondes(v))
+                        .custom_parser(|t| t.replace(',', ".").parse().ok())
                         .suffix(" s"),
                 );
                 if q2.timer == 0 {
@@ -254,29 +256,26 @@ impl SlidesApp {
             ui.selectable_value(&mut r2.kind, ResultsKind::WordCloud, tr("Nuage de mots"));
         });
         let mut retirer = None;
-        egui::Grid::new(("slides-resultats", i))
-            .num_columns(3)
-            .spacing([6.0, 4.0])
-            .show(ui, |ui| {
-                for (k, it) in r2.items.iter_mut().enumerate() {
-                    let largeur = (ui.available_width() - 110.0).clamp(80.0, 220.0);
-                    ui.add(
-                        egui::TextEdit::singleline(&mut it.label)
-                            .desired_width(largeur)
-                            .hint_text(tr("Libellé")),
-                    );
-                    ui.add(
-                        egui::DragValue::new(&mut it.count)
-                            .range(0.0..=1e9)
-                            .speed(1.0)
-                            .max_decimals(1),
-                    );
-                    if ui.button("✕").clicked() {
-                        retirer = Some(k);
-                    }
-                    ui.end_row();
+        // Libellé, nombre et ✕ sur une ligne, à la largeur de l'inspecteur.
+        let largeur = (ui.available_width() - 130.0).max(80.0);
+        for (k, it) in r2.items.iter_mut().enumerate() {
+            ui.horizontal(|ui| {
+                ui.add(
+                    egui::TextEdit::singleline(&mut it.label)
+                        .desired_width(largeur)
+                        .hint_text(tr("Libellé")),
+                );
+                ui.add(
+                    egui::DragValue::new(&mut it.count)
+                        .range(0.0..=1e9)
+                        .speed(1.0)
+                        .max_decimals(1),
+                );
+                if ui.button("✕").clicked() {
+                    retirer = Some(k);
                 }
             });
+        }
         if let Some(k) = retirer {
             r2.items.remove(k);
             r2.highlight = match r2.highlight {
@@ -400,7 +399,7 @@ impl SlidesApp {
         let mut annuler = false;
         let minutage = self.deck.total_duration().is_some();
         let duree = self.deck.animation_duration(&d.options.animation);
-        crate::tactile::fenetre_haute(egui::Window::new(tr("GIF animé")), ctx, 600.0)
+        crate::tactile::fenetre_haute(egui::Window::new(tr("GIF animé")), ctx, 780.0)
             .id(egui::Id::unique("slides-gif"))
             .open(&mut open)
             .default_width(380.0)
@@ -416,15 +415,11 @@ impl SlidesApp {
                         .spacing([10.0, 6.0])
                         .show(ui, |ui| {
                             ui.label(tr("Hauteur"));
-                            ui.horizontal_wrapped(|ui| {
+                            ui.horizontal(|ui| {
                                 for h in [240, 360, 480, 720] {
                                     ui.selectable_value(&mut o.animation.height, h, format!("{h}"));
                                 }
-                                ui.add(
-                                    egui::DragValue::new(&mut o.animation.height)
-                                        .range(120..=1080)
-                                        .suffix(" px"),
-                                );
+                                ui.label(RichText::new("px").weak());
                             });
                             ui.end_row();
                             ui.label(tr("Durée d'une diapositive"));
@@ -433,6 +428,8 @@ impl SlidesApp {
                                 egui::DragValue::new(&mut o.animation.slide_secs)
                                     .range(0.5..=60.0)
                                     .speed(0.1)
+                                    .custom_formatter(|v, _| secondes(v))
+                                    .custom_parser(|t| t.replace(',', ".").parse().ok())
                                     .suffix(" s"),
                             );
                             ui.end_row();
@@ -450,6 +447,8 @@ impl SlidesApp {
                                 egui::DragValue::new(&mut o.animation.transition_secs)
                                     .range(0.0..=3.0)
                                     .speed(0.05)
+                                    .custom_formatter(|v, _| secondes(v))
+                                    .custom_parser(|t| t.replace(',', ".").parse().ok())
                                     .suffix(" s"),
                             );
                             ui.end_row();
@@ -533,6 +532,13 @@ impl SlidesApp {
         });
         tache
     }
+}
+
+/// Une durée à la française : `0,6`, `3`.
+fn secondes(v: f64) -> String {
+    let t = format!("{:.2}", v);
+    let t = t.trim_end_matches('0').trim_end_matches('.');
+    t.replace('.', ",")
 }
 
 /// Fenêtre « GIF animé ».

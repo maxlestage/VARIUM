@@ -5395,12 +5395,16 @@ fn chart_data(wb: &Workbook, sheet: usize, r: Range) -> ChartData {
     // ou nombres à pas régulier sous un titre, devant au moins deux séries).
     let chronologie = || {
         let v: Vec<f64> = (first_row..=r.end.row)
-            .map_while(|row| match wb.value(sheet, CellRef::new(row, r.start.col)) {
-                Value::Number(x) if x.is_finite() => Some(x),
-                _ => None,
-            })
+            .map_while(
+                |row| match wb.value(sheet, CellRef::new(row, r.start.col)) {
+                    Value::Number(x) if x.is_finite() => Some(x),
+                    _ => None,
+                },
+            )
             .collect();
-        let dates = wb.format(sheet, CellRef::new(first_row, r.start.col)).number
+        let dates = wb
+            .format(sheet, CellRef::new(first_row, r.start.col))
+            .number
             == NumberFormat::Date;
         let pas = v.get(1).zip(v.first()).map(|(b, a)| b - a);
         v.len() >= 3
@@ -7820,7 +7824,10 @@ mod tests {
     fn graphique_d_une_feuille_de_prevision() {
         // La chronologie (1, 2, 3…) sert d'étiquettes, pas de série.
         let mut wb = Workbook::new();
-        for (i, v) in [10, 12, 14, 13, 15, 17, 16, 18, 20, 19, 21, 23].iter().enumerate() {
+        for (i, v) in [10, 12, 14, 13, 15, 17, 16, 18, 20, 19, 21, 23]
+            .iter()
+            .enumerate()
+        {
             wb.set_input(0, CellRef::new(i as u32, 0), &v.to_string());
         }
         let r = Range::new(CellRef::new(0, 0), CellRef::new(11, 0));
@@ -7829,7 +7836,12 @@ mod tests {
             .unwrap();
         let (s, t) = (rep.sheet.unwrap(), rep.table.unwrap());
         let d = chart_data(&wb, s, t);
-        assert_eq!(d.series.len(), 4, "{:?}", d.series.iter().map(|s| &s.0).collect::<Vec<_>>());
+        assert_eq!(
+            d.series.len(),
+            4,
+            "{:?}",
+            d.series.iter().map(|s| &s.0).collect::<Vec<_>>()
+        );
         assert_eq!(d.labels.first().map(String::as_str), Some("1"));
         // Un tableau de nombres sans titre garde toutes ses colonnes en séries.
         let mut wb = Workbook::new();
