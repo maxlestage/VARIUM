@@ -150,7 +150,7 @@ pub const TEXTES: Textes = Textes {
         },
         Item {
             titre: "The workbook proofreads itself",
-            texte: "Before sending, Data → Review the workbook: cells in error, numbers written as text, forgotten formulas in a column, duplicate rows. One click goes to the cell.",
+            texte: "Before sending, Data → Review the workbook: cells in error, numbers written as text, forgotten formulas in a column, duplicate rows. One click goes to the cell, another fixes everything: the number becomes a number again, the formula is copied down, the duplicate disappears.",
         },
         Item {
             titre: "The slideshow proofreads itself",

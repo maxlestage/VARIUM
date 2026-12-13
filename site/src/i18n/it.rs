@@ -150,7 +150,7 @@ pub const TEXTES: Textes = Textes {
         },
         Item {
             titre: "La cartella si rilegge",
-            texte: "Prima di inviare, Dati → Rivedi la cartella: celle con errori, numeri scritti come testo, formule dimenticate in una colonna, righe duplicate. Un clic porta alla cella.",
+            texte: "Prima di inviare, Dati → Rivedi la cartella: celle con errori, numeri scritti come testo, formule dimenticate in una colonna, righe duplicate. Un clic porta alla cella, un altro corregge tutto: il numero torna numero, la formula viene ricopiata, il duplicato sparisce.",
         },
         Item {
             titre: "La presentazione si rilegge",

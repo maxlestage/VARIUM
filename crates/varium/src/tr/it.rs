@@ -600,6 +600,11 @@ pub static T: &[(&str, &str)] = &[
         "Correction automatique pendant la frappe",
         "Correzione automatica durante la digitazione",
     ),
+    (
+        "Corrige tout ce qui peut l'être d'un coup. Les erreurs de calcul restent à vérifier à la main. Ctrl+Z annule.",
+        "Corregge in una volta tutto ciò che si può correggere. Gli errori di calcolo vanno controllati a mano. Ctrl+Z annulla.",
+    ),
+    ("Corriger", "Correggi"),
     ("Corriger : « {v} »", "Correggi: «{v}»"),
     ("Couleur", "Colore"),
     ("Couleur auto", "Colore automatico"),
@@ -1846,6 +1851,7 @@ pub static T: &[(&str, &str)] = &[
     ("Remplacement du document", "Sostituzione del documento"),
     ("Remplacer", "Sostituisci"),
     ("Remplacer par", "Sostituisci con"),
+    ("Remplacer par {formule}", "Sostituisci con {formule}"),
     ("Remplacer…", "Sostituisci…"),
     ("Remplir comme un formulaire", "Compila come un modulo"),
     ("Remplissage instantané", "Anteprima suggerimenti"),
@@ -1900,6 +1906,10 @@ pub static T: &[(&str, &str)] = &[
         "Torna alla vista abituale",
     ),
     ("Rien", "Niente"),
+    (
+        "Rien n'a été changé : la cellule a été modifiée depuis la relecture, ou la ligne est utilisée par des formules.",
+        "Nulla è stato modificato: la cella è cambiata dopo la revisione oppure la riga è usata da formule.",
+    ),
     ("Rien à lire ici", "Niente da leggere qui"),
     (
         "Rien à proposer : ni date, ni montant, ni e-mail, ni téléphone, ni nom répété.",
@@ -2030,6 +2040,10 @@ pub static T: &[(&str, &str)] = &[
     ("Suppression", "Eliminazione"),
     ("Supprimer", "Elimina"),
     ("Supprimer ce modèle", "Elimina questo modello"),
+    (
+        "Supprimer cette ligne (gardée si des formules l'utilisent).",
+        "Elimina questa riga (conservata se usata da formule).",
+    ),
     ("Supprimer l'objet", "Elimina l'oggetto"),
     ("Supprimer la colonne", "Elimina la colonna"),
     ("Supprimer la diapositive", "Elimina la diapositiva"),
@@ -2197,6 +2211,10 @@ pub static T: &[(&str, &str)] = &[
         "Retinatura (sfumature più morbide)",
     ),
     ("Trame de fond des champs", "Sfondo dei campi"),
+    (
+        "Transformer en vrai nombre.",
+        "Trasforma in un vero numero.",
+    ),
     ("Transition", "Transizione"),
     ("Transitions", "Transizioni"),
     (
@@ -2892,6 +2910,10 @@ pub static T: &[(&str, &str)] = &[
         "{n} correzione/i applicata/e",
     ),
     (
+        "{n} correction(s) faite(s) — Ctrl+Z pour annuler.",
+        "{n} correzione/i fatta/e — Ctrl+Z per annullare.",
+    ),
+    (
         "{n} destinataire(s) chargé(s) depuis « {name} »",
         "{n} destinatario/i caricato/i da «{name}»",
     ),
@@ -3224,6 +3246,7 @@ pub static T: &[(&str, &str)] = &[
     ("✨ 1 champ possible", "✨ 1 campo possibile"),
     ("✨ Embellir", "✨ Designer"),
     ("✨ Embellir…", "✨ Designer…"),
+    ("✨ Tout corriger ({n})", "✨ Correggi tutto ({n})"),
     ("✨ {n} champs possibles", "✨ {n} campi possibili"),
     ("➕ Diapositive", "➕ Diapositiva"),
     ("⤓ Saut de page", "⤓ Interruzione di pagina"),

@@ -585,6 +585,11 @@ pub static T: &[(&str, &str)] = &[
         "Correction automatique pendant la frappe",
         "Correção automática ao digitar",
     ),
+    (
+        "Corrige tout ce qui peut l'être d'un coup. Les erreurs de calcul restent à vérifier à la main. Ctrl+Z annule.",
+        "Corrige de uma vez tudo o que pode ser corrigido. Os erros de cálculo devem ser verificados à mão. Ctrl+Z desfaz.",
+    ),
+    ("Corriger", "Corrigir"),
     ("Corriger : « {v} »", "Corrigir: «{v}»"),
     ("Couleur", "Cor"),
     ("Couleur auto", "Cor automática"),
@@ -1834,6 +1839,7 @@ pub static T: &[(&str, &str)] = &[
     ("Remplacement du document", "Substituição do documento"),
     ("Remplacer", "Substituir"),
     ("Remplacer par", "Substituir por"),
+    ("Remplacer par {formule}", "Substituir por {formule}"),
     ("Remplacer…", "Substituir…"),
     (
         "Remplir comme un formulaire",
@@ -1885,6 +1891,10 @@ pub static T: &[(&str, &str)] = &[
     ("Revenir au texte (Échap)", "Voltar ao texto (Esc)"),
     ("Revenir à l'affichage habituel", "Voltar à vista habitual"),
     ("Rien", "Nada"),
+    (
+        "Rien n'a été changé : la cellule a été modifiée depuis la relecture, ou la ligne est utilisée par des formules.",
+        "Nada foi alterado: a célula foi modificada depois da revisão ou a linha é usada por fórmulas.",
+    ),
     ("Rien à lire ici", "Nada para ler aqui"),
     (
         "Rien à proposer : ni date, ni montant, ni e-mail, ni téléphone, ni nom répété.",
@@ -2015,6 +2025,10 @@ pub static T: &[(&str, &str)] = &[
     ("Suppression", "Supressão"),
     ("Supprimer", "Eliminar"),
     ("Supprimer ce modèle", "Eliminar este modelo"),
+    (
+        "Supprimer cette ligne (gardée si des formules l'utilisent).",
+        "Excluir esta linha (mantida se fórmulas a usarem).",
+    ),
     ("Supprimer l'objet", "Eliminar o objeto"),
     ("Supprimer la colonne", "Eliminar a coluna"),
     ("Supprimer la diapositive", "Eliminar o diapositivo"),
@@ -2182,6 +2196,10 @@ pub static T: &[(&str, &str)] = &[
         "Pontilhado (gradientes mais suaves)",
     ),
     ("Trame de fond des champs", "Sombreado dos campos"),
+    (
+        "Transformer en vrai nombre.",
+        "Transformar em número de verdade.",
+    ),
     ("Transition", "Transição"),
     ("Transitions", "Transições"),
     (
@@ -2868,6 +2886,10 @@ pub static T: &[(&str, &str)] = &[
         "{n} correção(ões) aplicada(s)",
     ),
     (
+        "{n} correction(s) faite(s) — Ctrl+Z pour annuler.",
+        "{n} correção(ões) feita(s) — Ctrl+Z para desfazer.",
+    ),
+    (
         "{n} destinataire(s) chargé(s) depuis « {name} »",
         "{n} destinatário(s) carregado(s) de «{name}»",
     ),
@@ -3209,6 +3231,7 @@ pub static T: &[(&str, &str)] = &[
     ("✨ 1 champ possible", "✨ 1 campo possível"),
     ("✨ Embellir", "✨ Estruturador"),
     ("✨ Embellir…", "✨ Estruturador…"),
+    ("✨ Tout corriger ({n})", "✨ Corrigir tudo ({n})"),
     ("✨ {n} champs possibles", "✨ {n} campos possíveis"),
     ("➕ Diapositive", "➕ Diapositivo"),
     ("⤓ Saut de page", "⤓ Quebra de página"),

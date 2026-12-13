@@ -573,6 +573,11 @@ pub static T: &[(&str, &str)] = &[
         "Correction automatique pendant la frappe",
         "AutoKorrektur während der Eingabe",
     ),
+    (
+        "Corrige tout ce qui peut l'être d'un coup. Les erreurs de calcul restent à vérifier à la main. Ctrl+Z annule.",
+        "Behebt alles Behebbare auf einmal. Rechenfehler müssen weiterhin von Hand geprüft werden. Strg+Z macht rückgängig.",
+    ),
+    ("Corriger", "Beheben"),
     ("Corriger : « {v} »", "Korrigieren: „{v}“"),
     ("Couleur", "Farbe"),
     ("Couleur auto", "Automatische Farbe"),
@@ -1819,6 +1824,7 @@ pub static T: &[(&str, &str)] = &[
     ("Remplacement du document", "Dokument ersetzt"),
     ("Remplacer", "Ersetzen"),
     ("Remplacer par", "Ersetzen durch"),
+    ("Remplacer par {formule}", "Ersetzen durch {formule}"),
     ("Remplacer…", "Ersetzen…"),
     ("Remplir comme un formulaire", "Wie ein Formular ausfüllen"),
     ("Remplissage instantané", "Blitzvorschau"),
@@ -1873,6 +1879,10 @@ pub static T: &[(&str, &str)] = &[
         "Zur gewohnten Ansicht zurück",
     ),
     ("Rien", "Nichts"),
+    (
+        "Rien n'a été changé : la cellule a été modifiée depuis la relecture, ou la ligne est utilisée par des formules.",
+        "Nichts geändert: Die Zelle wurde seit der Prüfung bearbeitet oder die Zeile wird von Formeln verwendet.",
+    ),
     ("Rien à lire ici", "Hier gibt es nichts vorzulesen"),
     (
         "Rien à proposer : ni date, ni montant, ni e-mail, ni téléphone, ni nom répété.",
@@ -2003,6 +2013,10 @@ pub static T: &[(&str, &str)] = &[
     ("Suppression", "Löschung"),
     ("Supprimer", "Löschen"),
     ("Supprimer ce modèle", "Diese Vorlage löschen"),
+    (
+        "Supprimer cette ligne (gardée si des formules l'utilisent).",
+        "Diese Zeile löschen (bleibt erhalten, wenn Formeln sie verwenden).",
+    ),
     ("Supprimer l'objet", "Objekt löschen"),
     ("Supprimer la colonne", "Spalte löschen"),
     ("Supprimer la diapositive", "Folie löschen"),
@@ -2170,6 +2184,10 @@ pub static T: &[(&str, &str)] = &[
         "Dithering (weichere Verläufe)",
     ),
     ("Trame de fond des champs", "Feldschattierungen"),
+    (
+        "Transformer en vrai nombre.",
+        "In eine echte Zahl umwandeln.",
+    ),
     ("Transition", "Übergang"),
     ("Transitions", "Übergänge"),
     (
@@ -2865,6 +2883,10 @@ pub static T: &[(&str, &str)] = &[
         "{n} Korrektur(en) angewendet",
     ),
     (
+        "{n} correction(s) faite(s) — Ctrl+Z pour annuler.",
+        "{n} Korrektur(en) vorgenommen — Strg+Z zum Rückgängigmachen.",
+    ),
+    (
         "{n} destinataire(s) chargé(s) depuis « {name} »",
         "{n} Empfänger aus „{name}“ geladen",
     ),
@@ -3203,6 +3225,7 @@ pub static T: &[(&str, &str)] = &[
     ("✨ 1 champ possible", "✨ 1 mögliches Feld"),
     ("✨ Embellir", "✨ Designer"),
     ("✨ Embellir…", "✨ Designer…"),
+    ("✨ Tout corriger ({n})", "✨ Alles beheben ({n})"),
     ("✨ {n} champs possibles", "✨ {n} mögliche Felder"),
     ("➕ Diapositive", "➕ Folie"),
     ("⤓ Saut de page", "⤓ Seitenumbruch"),
