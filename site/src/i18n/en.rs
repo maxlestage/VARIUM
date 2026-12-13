@@ -153,6 +153,10 @@ pub const TEXTES: Textes = Textes {
             texte: "Before sending, Data → Review the workbook: cells in error, numbers written as text, forgotten formulas in a column, duplicate rows. One click goes to the cell.",
         },
         Item {
+            titre: "The slideshow proofreads itself",
+            texte: "Before presenting, Slide → Review slideshow: empty slides, overflowing text, missing images, fields without a value, spelling mistakes and forgotten notes. One click takes you to the slide.",
+        },
+        Item {
             titre: "Version history",
             texte: "Every save keeps a version of the document; compare them, differences highlighted, and go back in one click.",
         },

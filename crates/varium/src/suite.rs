@@ -1778,6 +1778,24 @@ impl eframe::App for Suite {
                     }
                 }
                 Module::Presentation => {
+                    if self.slides.relecture_demandee() {
+                        // « Relire le diaporama » : l'orthographe passe par le
+                        // dictionnaire du module Documents, dans la langue de l'interface.
+                        let lang = crate::tr::lang();
+                        match self.doc.orthographe_prete(lang, &ctx) {
+                            None => self.slides.relecture_en_attente(),
+                            Some(pret) => {
+                                let doc = &mut self.doc;
+                                self.slides.relire(pret, &mut |t| {
+                                    if pret {
+                                        doc.fautes(t, lang, &ctx)
+                                    } else {
+                                        Vec::new()
+                                    }
+                                });
+                            }
+                        }
+                    }
                     self.slides.ui(ui);
                     let t = self.slides.title();
                     if t != self.last_title {

@@ -197,7 +197,7 @@ pub(crate) fn polycopie(deck: &Deck, o: HandoutOptions) -> Vec<u8> {
                 (cx, sy, sw, sh, (nx, sy, (cx + cw - nx).max(0.0), sh))
             };
             let echelle = sw / dw;
-            let contenu = page(r, s, &nums, dw, dh);
+            let contenu = page(r, s, &nums, dw, dh, &mut Vec::new());
             let _ = writeln!(
                 out,
                 "q {} 0 0 {} {} {} cm 0 0 {} {} re W n",

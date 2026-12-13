@@ -427,7 +427,7 @@ impl Deck {
         let total = rendus.len().max(1);
         let mut out = Vec::with_capacity(rendus.len());
         for (k, (r, sl)) in rendus.iter().zip(slides.iter()).enumerate() {
-            let flux = page(r, sl, &nums, pw, ph);
+            let flux = page(r, sl, &nums, pw, ph, &mut Vec::new());
             let rgb = match Pixmap::new(width, height) {
                 Some(mut pixmap) => {
                     pixmap.fill(tiny_skia::Color::WHITE);

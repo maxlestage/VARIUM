@@ -83,6 +83,7 @@ mod pdf;
 mod plan;
 mod pptx;
 mod quiz;
+mod relecture;
 mod texte;
 mod theme;
 mod xml;
@@ -111,6 +112,7 @@ pub use quiz::{
     ANSWER_COLORS, AREA as QUIZ_AREA, MAX_ANSWERS, MAX_RESULT_ITEMS, MIN_ANSWERS, Quiz, ResultItem,
     Results, ResultsKind, answer_frames, timer_frame,
 };
+pub use relecture::{ECHELLE_LISIBLE, MAX_REMARQUES, MOTS_MAX, Remarque, Zone};
 pub use texte::{MISSING_COLOR, hex_color, parse_color, readable_on, text_lines};
 pub use theme::{Palette, Theme};
 

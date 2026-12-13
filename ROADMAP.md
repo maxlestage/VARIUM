@@ -102,7 +102,9 @@ Règles : pas de version web, jamais de push sur master, `.varium.json` toujours
 - [ ] Idée : « Prêt à envoyer » étendu au courriel — préparer l'objet et le corps du message depuis le titre et le premier paragraphe, ouvrir le client de messagerie avec le PDF à joindre
 - [x] « Le classeur se relit » — contrôle avant envoi du Classeur (`relecture.rs`, Données → Relire le classeur… : erreurs, nombres en texte, formules incohérentes, valeurs tapées, lignes en double)
 - [ ] Idée : « Corriger en un clic » dans Relire le classeur — convertir les nombres en texte, recopier la formule attendue, supprimer les lignes en double, avec annulation
-- [ ] Idée : « Le diaporama se relit » — contrôle avant présentation (diapositives vides, texte qui déborde, images manquantes, notes oubliées, fautes)
+- [x] « Le diaporama se relit » — contrôle avant présentation (`varium-slides/src/relecture.rs`, Diapositive → Relire le diaporama… : diapositives vides, texte coupé ou trop réduit mesuré comme dans le PDF, images introuvables, objets hors champ, champs sans valeur, réponses de quiz vides, fautes d'orthographe, titres absents ou en double, murs de texte, notes oubliées ; « Supprimer » et « Ramener » en un clic, avec annulation) — « Relire le diaporama »
+- [ ] Idée : « Répétition générale » — après « Relire le diaporama », lancer un diaporama d'essai qui s'arrête sur chaque diapositive signalée, affiche la remarque en surimpression et propose de corriger sans quitter la projection
+- [ ] Idée : « Lisible du fond de la salle » — simuler la vue depuis le dernier rang (taille de salle, distance, écran) et signaler chaque texte trop petit ou trop peu contrasté pour cette distance
 - [ ] Tableau croisé : déplacer la sortie quand on insère des lignes ; vrai `table:data-pilot-table` en ODS
 - [ ] Mise en page : crénage, ligatures, césure ; polices CJK
 - [ ] Varium par défaut pour ses fichiers sous Windows et macOS (extensions propres plutôt que `.json`)

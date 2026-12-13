@@ -153,6 +153,10 @@ pub const TEXTES: Textes = Textes {
             texte: "Antes de enviar, Datos → Revisar el libro: celdas con error, números escritos como texto, fórmulas olvidadas en una columna, filas duplicadas. Un clic lleva a la celda.",
         },
         Item {
+            titre: "La presentación se revisa sola",
+            texte: "Antes de presentar, Diapositiva → Revisar la presentación: diapositivas vacías, texto que desborda, imágenes perdidas, campos sin valor, faltas de ortografía y notas olvidadas. Un clic lleva a la diapositiva.",
+        },
+        Item {
             titre: "Historial de versiones",
             texte: "Cada guardado conserva una versión del documento; compárelas, con las diferencias resaltadas, y vuelva atrás con un clic.",
         },
