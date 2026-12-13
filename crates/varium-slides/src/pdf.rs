@@ -18,6 +18,7 @@ use crate::geometrie::{
 };
 use crate::metriques::LARGEURS;
 use crate::objets::{Gradient, Object, ObjectKind, arrow_head, format_image, jpeg_composantes};
+use crate::relecture::Zone;
 use crate::texte::MISSING_COLOR;
 use crate::{Deck, Layout, Palette, Rendu, Slide, body_size, subtitle_size, title_size};
 
@@ -956,7 +957,17 @@ fn ellipse_xy(cx: f32, cy: f32, r: (f32, f32), k: (f32, f32)) -> String {
     )
 }
 
+/// Ce que la mise en page a dû faire d'une zone de texte : la taille finale du
+/// texte rapportée à sa taille prévue (1 : rien n'a été réduit) et `coupe` si le
+/// texte ne tient toujours pas, même réduit (la fin n'est pas dessinée).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Ajustement {
+    pub echelle: f32,
+    pub coupe: bool,
+}
+
 /// Compose une zone, réduit le texte jusqu'à ce qu'il tienne, puis le dessine.
+/// Renvoie l'ajustement fait (`None` pour une zone vide).
 #[allow(clippy::too_many_arguments)]
 fn zone(
     out: &mut String,
@@ -967,9 +978,9 @@ fn zone(
     ancre: Anchor,
     pw: f32,
     ph: f32,
-) {
+) -> Option<Ajustement> {
     if paras.is_empty() {
-        return;
+        return None;
     }
     let (x, y, w, h) = f.scaled(pw, ph);
     let mut taille = if taille.is_finite() {
@@ -977,6 +988,7 @@ fn zone(
     } else {
         12.0
     };
+    let prevue = taille;
     let composer = |taille: f32| {
         let mut c = Compo {
             hab,
@@ -1006,6 +1018,10 @@ fn zone(
             dessiner(out, p, x, y + dy, ph);
         }
     }
+    Some(Ajustement {
+        echelle: taille / prevue,
+        coupe: haut > h + 0.5,
+    })
 }
 
 /// Une ligne isolée (pied de page, numéro), centrée verticalement dans `f`.
@@ -1415,7 +1431,15 @@ fn images_pdf(deck: &Deck, premier: usize) -> (Vec<Vec<u8>>, BTreeMap<String, us
     (objs, nums)
 }
 
-fn page(r: &Rendu, s: &Slide, images: &BTreeMap<String, usize>, pw: f32, ph: f32) -> String {
+/// Le contenu d'une page ; `mesures` reçoit l'ajustement de chaque zone de texte.
+fn page(
+    r: &Rendu,
+    s: &Slide,
+    images: &BTreeMap<String, usize>,
+    pw: f32,
+    ph: f32,
+    mesures: &mut Vec<(Zone, Ajustement)>,
+) -> String {
     let pal = r.palette;
     let b = &r.boxes;
     let mut out = String::new();
@@ -1455,7 +1479,9 @@ fn page(r: &Rendu, s: &Slide, images: &BTreeMap<String, usize>, pw: f32, ph: f32
             citation: false,
         };
         let t = title_size(s.layout) * ph;
-        zone(&mut out, &r.title, f, t, &hab, b.title_anchor, pw, ph);
+        if let Some(a) = zone(&mut out, &r.title, f, t, &hab, b.title_anchor, pw, ph) {
+            mesures.push((Zone::Titre, a));
+        }
     }
     if let Some(f) = b.subtitle {
         let citation = s.layout == Layout::Quote;
@@ -1475,7 +1501,9 @@ fn page(r: &Rendu, s: &Slide, images: &BTreeMap<String, usize>, pw: f32, ph: f32
             titre: true,
             citation: false,
         };
-        zone(&mut out, &r.subtitle, f, t, &hab, b.subtitle_anchor, pw, ph);
+        if let Some(a) = zone(&mut out, &r.subtitle, f, t, &hab, b.subtitle_anchor, pw, ph) {
+            mesures.push((Zone::SousTitre, a));
+        }
     }
     let citation = s.layout == Layout::Quote;
     let hab = Habillage {
@@ -1496,9 +1524,14 @@ fn page(r: &Rendu, s: &Slide, images: &BTreeMap<String, usize>, pw: f32, ph: f32
         citation,
     };
     let t = body_size(s.layout) * ph;
-    for (f, paras) in [(b.body, &r.body), (b.body2, &r.body2)] {
-        if let Some(f) = f {
-            zone(&mut out, paras, f, t, &hab, b.body_anchor, pw, ph);
+    for (z, f, paras) in [
+        (Zone::Contenu, b.body, &r.body),
+        (Zone::Colonne2, b.body2, &r.body2),
+    ] {
+        if let Some(f) = f
+            && let Some(a) = zone(&mut out, paras, f, t, &hab, b.body_anchor, pw, ph)
+        {
+            mesures.push((z, a));
         }
     }
     for ((o, texte), qr) in s.objects.iter().zip(&r.objets).zip(&r.qrs) {
@@ -1567,9 +1600,28 @@ pub(crate) fn pdf(deck: &Deck) -> Vec<u8> {
     let pages: Vec<(f32, f32, String)> = rendus
         .iter()
         .zip(slides.iter())
-        .map(|(r, s)| (pw, ph, page(r, s, &nums, pw, ph)))
+        .map(|(r, s)| (pw, ph, page(r, s, &nums, pw, ph, &mut Vec::new())))
         .collect();
     assembler(deck, &pages, images, &nums)
+}
+
+/// L'ajustement de chaque zone de texte de chaque diapositive, tel que le PDF
+/// (et l'ajustement automatique d'Impress) le ferait ; une liste par diapositive.
+pub(crate) fn ajustements(deck: &Deck) -> Vec<Vec<(Zone, Ajustement)>> {
+    let pw = LARGEUR_PAGE;
+    let ph = hauteur_diapo(deck);
+    let rendus = deck.rendus();
+    let slides = deck.exported();
+    let images = BTreeMap::new();
+    rendus
+        .iter()
+        .zip(slides.iter())
+        .map(|(r, s)| {
+            let mut mesures = Vec::new();
+            page(r, s, &images, pw, ph, &mut mesures);
+            mesures
+        })
+        .collect()
 }
 
 /// Hauteur d'une diapositive en points (largeur 720 pt).

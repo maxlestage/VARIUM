@@ -153,6 +153,10 @@ pub const TEXTES: Textes = Textes {
             texte: "Avant d'envoyer, Données → Relire le classeur\u{a0}: cellules en erreur, nombres écrits comme du texte, formules oubliées dans une colonne, lignes en double. Un clic mène à la cellule.",
         },
         Item {
+            titre: "Le diaporama se relit",
+            texte: "Avant de présenter, Diapositive → Relire le diaporama\u{a0}: diapositives vides, texte qui déborde, images introuvables, champs sans valeur, fautes d'orthographe et notes oubliées. Un clic mène à la diapositive.",
+        },
+        Item {
             titre: "Historique des versions",
             texte: "Chaque enregistrement garde une version du document\u{a0}; comparez-les, différences surlignées, et revenez en arrière d'un clic.",
         },

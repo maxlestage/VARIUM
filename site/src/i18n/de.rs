@@ -153,6 +153,10 @@ pub const TEXTES: Textes = Textes {
             texte: "Vor dem Senden: Daten → Arbeitsmappe prüfen: Zellen mit Fehlern, als Text geschriebene Zahlen, vergessene Formeln in einer Spalte, doppelte Zeilen. Ein Klick springt zur Zelle.",
         },
         Item {
+            titre: "Die Präsentation prüft sich selbst",
+            texte: "Vor dem Vortrag: Folie → Präsentation prüfen: leere Folien, überlaufender Text, fehlende Bilder, Felder ohne Wert, Rechtschreibfehler und vergessene Notizen. Ein Klick springt zur Folie.",
+        },
+        Item {
             titre: "Versionsverlauf",
             texte: "Jedes Speichern bewahrt eine Version des Dokuments; vergleichen Sie sie mit hervorgehobenen Unterschieden und gehen Sie mit einem Klick zurück.",
         },

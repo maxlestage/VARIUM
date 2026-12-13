@@ -91,6 +91,8 @@ pub enum SlideAction {
     InsertQuiz,
     /// Nouvelle diapositive de résultats (barres ou nuage de mots).
     InsertResults,
+    /// « Relire le diaporama… » : contrôle avant de présenter.
+    Review,
 }
 
 pub struct SlidesApp {
@@ -160,6 +162,11 @@ pub struct SlidesApp {
     kiosk_dialog: bool,
     /// Mode kiosque en cours.
     kiosk: Option<Kiosk>,
+    /// Fenêtre « Relire le diaporama » ouverte, avec ses remarques.
+    relecture: Option<Relecture>,
+    /// Une relecture est à (re)faire : la suite la lance avec le correcteur
+    /// orthographique du module Documents (voir [`SlidesApp::relire`]).
+    relecture_demande: bool,
     /// Zoom de la diapositive dans l'éditeur (pincement), et son décalage.
     canvas_zoom: f32,
     canvas_pan: Vec2,
@@ -431,6 +438,8 @@ impl SlidesApp {
                 .unwrap_or_default(),
             kiosk_dialog: false,
             kiosk: None,
+            relecture: None,
+            relecture_demande: false,
             canvas_zoom: 1.0,
             canvas_pan: Vec2::ZERO,
             inspecteur: false,
@@ -1105,6 +1114,7 @@ impl SlidesApp {
             ui.separator();
             self.entry(ui, true, tr("✨ Embellir…"), "", A::Beautify);
             self.entry(ui, true, tr("Harmoniser la présentation"), "", A::Harmonize);
+            self.entry(ui, true, tr("Relire le diaporama…"), "", A::Review);
             ui.separator();
             let plan = if self.outline_view {
                 tr("Mode diapositives")
@@ -1276,6 +1286,7 @@ impl SlidesApp {
             A::ExportGif => self.ouvrir_gif(),
             A::InsertQuiz => self.inserer_quiz(ctx),
             A::InsertResults => self.inserer_resultats(ctx),
+            A::Review => self.relecture_demande = true,
         }
     }
 
@@ -3234,6 +3245,7 @@ impl SlidesApp {
         self.album_window(ctx);
         self.kiosk_window(ctx);
         self.gif_window(ctx);
+        self.relecture_window(ctx);
     }
 
     /// Après une répétition : garder le minutage ?
@@ -5534,6 +5546,7 @@ pub fn native_menus(b: &mut crate::menubar::Builder) -> muda::Result<Vec<muda::S
             &sep(),
             &b.item(tr("✨ Embellir…"), A::Beautify, None),
             &b.item(tr("Harmoniser la présentation"), A::Harmonize, None),
+            &b.item(tr("Relire le diaporama…"), A::Review, None),
             &sep(),
             &b.item(tr("Mode plan"), A::OutlineView, None),
         ],
@@ -5813,6 +5826,13 @@ impl SlidesApp {
                 false,
             ),
             (
+                A::Review,
+                n_("Relire le diaporama…"),
+                diapositive,
+                None,
+                true,
+            ),
+            (
                 A::OutlineView,
                 n_("Mode plan"),
                 n_("Affichage"),
@@ -5876,6 +5896,262 @@ impl SlidesApp {
     pub fn draw_thumbnail(&mut self, ui: &egui::Ui, rect: Rect, deck: &Deck) {
         let values = deck.values();
         render_slide(ui, rect, deck, 0, &values, &mut self.textures);
+    }
+}
+
+// ---------------------------------------------------------------- Relire le diaporama
+
+/// Résultat de « Relire le diaporama ».
+struct Relecture {
+    remarques: Vec<varium_slides::Remarque>,
+    /// Orthographe vérifiée (`Some(true)`), sans dictionnaire (`Some(false)`), ou
+    /// dictionnaire en cours de chargement (`None`).
+    orthographe: Option<bool>,
+}
+
+/// Une correction proposée dans la fenêtre de relecture.
+enum CorrectionRelecture {
+    /// Supprimer la diapositive vide.
+    SupprimerVide(usize),
+    /// Ramener l'objet sur la diapositive.
+    Ramener(usize, usize),
+}
+
+/// Nom d'une zone de texte, dans la langue de l'interface.
+fn zone_texte(z: varium_slides::Zone) -> &'static str {
+    use varium_slides::Zone;
+    match z {
+        Zone::Titre => tr("le titre"),
+        Zone::SousTitre => tr("le sous-titre"),
+        Zone::Contenu => tr("le contenu"),
+        Zone::Colonne2 => tr("la seconde colonne"),
+    }
+}
+
+/// Texte d'une remarque de relecture, dans la langue de l'interface.
+fn remarque_diapo_texte(r: &varium_slides::Remarque) -> String {
+    use varium_slides::Remarque as R;
+    let lieu = match r.diapo() {
+        Some(i) => trf!("Diapositive {n}", n = i + 1),
+        None => tr("Pied de page").to_string(),
+    };
+    let quoi = match r {
+        R::Vide { .. } => tr("elle est vide.").to_string(),
+        R::TexteCoupe { zone, .. } => trf!(
+            "{zone} ne tient pas, même réduit : la fin sera cachée.",
+            zone = zone_texte(*zone)
+        ),
+        R::TexteReduit { zone, pourcent, .. } => trf!(
+            "{zone} est réduit à {pourcent} % pour tenir : difficile à lire au fond de la salle.",
+            zone = zone_texte(*zone),
+            pourcent
+        ),
+        R::ImageManquante { objet, .. } => trf!(
+            "l'image n° {n} est introuvable, elle ne s'affichera pas.",
+            n = objet + 1
+        ),
+        R::HorsDiapositive { objet, .. } => trf!(
+            "l'objet n° {n} est hors de la diapositive, personne ne le verra.",
+            n = objet + 1
+        ),
+        R::ChampVide { nom, .. } => trf!("le champ « {nom} » n'a pas de valeur.", nom),
+        R::ReponseVide { reponse, .. } => {
+            trf!("la réponse n° {n} du quiz est vide.", n = reponse + 1)
+        }
+        R::Faute { mot, .. } => trf!("« {mot} » est peut-être mal orthographié.", mot),
+        R::SansTitre { .. } => {
+            tr("pas de titre : le public ne saura pas de quoi elle parle.").to_string()
+        }
+        R::TitreEnDouble { premiere, .. } => {
+            trf!("même titre que la diapositive {n}.", n = premiere + 1)
+        }
+        R::MurDeTexte { mots, .. } => trf!(
+            "{mots} mots : trop pour être lus pendant que vous parlez.",
+            mots
+        ),
+        R::SansNotes { .. } => {
+            tr("pas de notes de l'orateur, contrairement aux autres.").to_string()
+        }
+    };
+    trf!("{lieu} : {quoi}", lieu, quoi)
+}
+
+impl SlidesApp {
+    /// Une relecture attend-elle d'être faite (voir [`SlidesApp::relire`]) ?
+    pub fn relecture_demandee(&self) -> bool {
+        self.relecture_demande
+    }
+
+    /// Le dictionnaire se charge : la fenêtre montre déjà le reste, l'orthographe
+    /// suivra (la relecture reste demandée).
+    pub fn relecture_en_attente(&mut self) {
+        if !matches!(&self.relecture, Some(r) if r.orthographe.is_none()) {
+            self.relecture = Some(Relecture {
+                remarques: self.deck.relire(),
+                orthographe: None,
+            });
+        }
+    }
+
+    /// Relit la présentation ; `fautes` rend les mots mal orthographiés d'un texte
+    /// (`orthographe` : faux s'il n'y a pas de dictionnaire).
+    pub fn relire(
+        &mut self,
+        orthographe: bool,
+        fautes: &mut dyn FnMut(&str) -> Vec<std::ops::Range<usize>>,
+    ) {
+        self.relecture = Some(Relecture {
+            remarques: self.deck.relire_avec(fautes),
+            orthographe: Some(orthographe),
+        });
+        self.relecture_demande = false;
+    }
+
+    /// Fenêtre « Relire le diaporama ».
+    fn relecture_window(&mut self, ctx: &egui::Context) {
+        let Some(rel) = self.relecture.take() else {
+            return;
+        };
+        let mut ouvert = true;
+        let mut aller: Option<(usize, Option<usize>)> = None;
+        let mut corriger: Option<CorrectionRelecture> = None;
+        let mut relancer = false;
+        crate::tactile::fenetre(egui::Window::new(tr("Relire le diaporama")), ctx)
+            .id(egui::Id::unique("slides-relecture"))
+            .open(&mut ouvert)
+            .default_width(540.0)
+            .resizable(true)
+            .show(ctx, |ui| {
+                let graves = rel.remarques.iter().filter(|r| r.grave()).count();
+                if rel.remarques.is_empty() {
+                    ui.label(
+                        RichText::new(tr("✔ Rien à signaler : le diaporama est prêt."))
+                            .color(Color32::from_rgb(40, 150, 70)),
+                    );
+                } else {
+                    ui.label(tr(
+                        "Avant de présenter, voici ce que votre public pourrait remarquer. Cliquez sur une ligne pour aller à la diapositive.",
+                    ));
+                    ui.label(
+                        RichText::new(trf!(
+                            "{graves} à corriger, {conseils} conseil(s).",
+                            graves,
+                            conseils = rel.remarques.len() - graves
+                        ))
+                        .weak(),
+                    );
+                    if rel.remarques.len() >= varium_slides::MAX_REMARQUES {
+                        ui.label(RichText::new(tr("La liste est tronquée : corrigez, puis relisez.")).weak());
+                    }
+                    ui.separator();
+                    egui::ScrollArea::vertical().max_height(340.0).show(ui, |ui| {
+                        use varium_slides::Remarque as R;
+                        for r in &rel.remarques {
+                            let (icone, couleur) = if r.grave() {
+                                ("⚠", Color32::from_rgb(200, 120, 20))
+                            } else {
+                                ("ℹ", Color32::GRAY)
+                            };
+                            ui.horizontal_wrapped(|ui| {
+                                ui.label(RichText::new(icone).color(couleur));
+                                if ui.link(remarque_diapo_texte(r)).clicked()
+                                    && let Some(d) = r.diapo()
+                                {
+                                    let objet = match r {
+                                        R::ImageManquante { objet, .. }
+                                        | R::HorsDiapositive { objet, .. } => Some(*objet),
+                                        _ => None,
+                                    };
+                                    aller = Some((d, objet));
+                                }
+                                let correction = match r {
+                                    R::Vide { diapo } if self.deck.slides.len() > 1 => Some((
+                                        tr("Supprimer"),
+                                        CorrectionRelecture::SupprimerVide(*diapo),
+                                    )),
+                                    R::HorsDiapositive { diapo, objet } => Some((
+                                        tr("Ramener"),
+                                        CorrectionRelecture::Ramener(*diapo, *objet),
+                                    )),
+                                    _ => None,
+                                };
+                                if let Some((libelle, c)) = correction
+                                    && ui.small_button(libelle).clicked()
+                                {
+                                    corriger = Some(c);
+                                }
+                            });
+                        }
+                    });
+                }
+                ui.add_space(4.0);
+                match rel.orthographe {
+                    Some(true) => {}
+                    Some(false) => {
+                        ui.label(
+                            RichText::new(tr(
+                                "Orthographe non vérifiée : installez un dictionnaire dans Documents → Révision.",
+                            ))
+                            .small()
+                            .weak(),
+                        );
+                    }
+                    None => {
+                        ui.horizontal(|ui| {
+                            ui.spinner();
+                            ui.label(RichText::new(tr("Chargement du dictionnaire…")).small().weak());
+                        });
+                    }
+                }
+                ui.add_space(4.0);
+                if ui.button(tr("Relire à nouveau")).clicked() {
+                    relancer = true;
+                }
+            });
+        if let Some((d, objet)) = aller
+            && d < self.deck.slides.len()
+        {
+            self.current = d;
+            self.outline_view = false;
+            self.selected = objet
+                .filter(|&k| k < self.deck.slides[d].objects.len())
+                .map(|k| (d, k));
+        }
+        if let Some(c) = corriger {
+            let now = ctx.input(|i| i.time);
+            match c {
+                CorrectionRelecture::SupprimerVide(d) => {
+                    if d < self.deck.slides.len() && self.deck.slides.len() > 1 {
+                        self.snapshot(now, false);
+                        self.deck.remove(d);
+                        self.current = self.current.min(self.deck.slides.len() - 1);
+                        self.selected = None;
+                    }
+                }
+                CorrectionRelecture::Ramener(d, k) => {
+                    if let Some(o) = self.deck.slides.get(d).and_then(|s| s.objects.get(k)) {
+                        let mut f = o.frame;
+                        f.w = f.w.clamp(0.02, 1.0);
+                        f.h = f.h.clamp(0.02, 1.0);
+                        f.x = f.x.clamp(0.0, 1.0 - f.w);
+                        f.y = f.y.clamp(0.0, 1.0 - f.h);
+                        self.snapshot(now, false);
+                        self.deck.slides[d].objects[k].frame = f;
+                        self.current = d;
+                        self.selected = Some((d, k));
+                    }
+                }
+            }
+            relancer = true;
+        }
+        if ouvert {
+            self.relecture = Some(rel);
+            if relancer {
+                self.relecture_demande = true;
+            }
+        } else {
+            self.relecture_demande = false;
+        }
     }
 }
 

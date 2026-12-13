@@ -153,6 +153,10 @@ pub const TEXTES: Textes = Textes {
             texte: "Prima di inviare, Dati → Rivedi la cartella: celle con errori, numeri scritti come testo, formule dimenticate in una colonna, righe duplicate. Un clic porta alla cella.",
         },
         Item {
+            titre: "La presentazione si rilegge",
+            texte: "Prima di presentare, Diapositiva → Rivedi la presentazione: diapositive vuote, testo che trabocca, immagini mancanti, campi senza valore, errori di ortografia e note dimenticate. Un clic porta alla diapositiva.",
+        },
+        Item {
             titre: "Cronologia delle versioni",
             texte: "Ogni salvataggio conserva una versione del documento; confrontatele, con le differenze evidenziate, e tornate indietro con un clic.",
         },

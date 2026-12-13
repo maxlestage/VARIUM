@@ -153,6 +153,10 @@ pub const TEXTES: Textes = Textes {
             texte: "Antes de enviar, Dados → Rever a pasta: células com erro, números escritos como texto, fórmulas esquecidas numa coluna, linhas duplicadas. Um clique leva à célula.",
         },
         Item {
+            titre: "A apresentação revê-se sozinha",
+            texte: "Antes de apresentar, Diapositivo → Rever a apresentação: diapositivos vazios, texto que transborda, imagens em falta, campos sem valor, erros ortográficos e notas esquecidas. Um clique leva ao diapositivo.",
+        },
+        Item {
             titre: "Histórico de versões",
             texte: "Cada gravação guarda uma versão do documento; compare-as, com as diferenças realçadas, e volte atrás com um clique.",
         },

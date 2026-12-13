@@ -698,6 +698,37 @@ impl VariumApp {
         self.is_dirty()
     }
 
+    /// Le correcteur orthographique de `lang`, pour les autres modules : `Some(true)`
+    /// s'il est prêt, `None` pendant son chargement (lancé ici au besoin, et relevé
+    /// même quand le module Documents n'est pas affiché), `Some(false)` s'il n'y a
+    /// pas de dictionnaire utilisable pour cette langue.
+    pub fn orthographe_prete(
+        &mut self,
+        lang: varium_core::Lang,
+        ctx: &egui::Context,
+    ) -> Option<bool> {
+        self.dicos.poll(ctx);
+        match self.dicos.etat(lang) {
+            dico::Etat::Pret => Some(true),
+            dico::Etat::Installe | dico::Etat::Chargement => {
+                self.dicos.dict(lang, ctx);
+                None
+            }
+            dico::Etat::Absent | dico::Etat::Erreur(_) => Some(false),
+        }
+    }
+
+    /// Les mots fautifs de `src` (en octets) selon le dictionnaire de `lang` et le
+    /// dictionnaire personnel ; vide si le dictionnaire n'est pas prêt.
+    pub fn fautes(
+        &mut self,
+        src: &str,
+        lang: varium_core::Lang,
+        ctx: &egui::Context,
+    ) -> Vec<std::ops::Range<usize>> {
+        self.dicos.misspelled(src, lang, ctx).unwrap_or_default()
+    }
+
     /// Force la remise à jour du titre de la fenêtre (retour depuis un autre module).
     pub fn refresh_window_title(&mut self) {
         self.last_window_title.clear();

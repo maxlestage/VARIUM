@@ -341,6 +341,10 @@ pub static T: &[(&str, &str)] = &[
         "Avant d'envoyer, voici ce que votre destinataire pourrait remarquer. Cliquez sur une ligne pour aller à la cellule.",
         "Vor dem Senden: Das könnte Ihrem Empfänger auffallen. Klicken Sie auf eine Zeile, um zur Zelle zu springen.",
     ),
+    (
+        "Avant de présenter, voici ce que votre public pourrait remarquer. Cliquez sur une ligne pour aller à la diapositive.",
+        "Vor dem Vortrag: Das könnte Ihrem Publikum auffallen. Klicken Sie auf eine Zeile, um zur Folie zu gehen.",
+    ),
     ("Avant une modification", "Vor einer Änderung"),
     ("Avant une restauration", "Vor einer Wiederherstellung"),
     ("Avant « {op} »", "Vor „{op}“"),
@@ -664,6 +668,7 @@ pub static T: &[(&str, &str)] = &[
     ("Diapositive de résultats", "Ergebnisfolie"),
     ("Diapositive précédente", "Vorherige Folie"),
     ("Diapositive suivante", "Nächste Folie"),
+    ("Diapositive {n}", "Folie {n}"),
     ("Diapositive « Partager »", "Folie „Teilen“"),
     ("Diapositive « Partager »…", "Folie „Teilen“…"),
     ("Diapositives par page", "Folien pro Seite"),
@@ -1567,6 +1572,10 @@ pub static T: &[(&str, &str)] = &[
         "Rechtschreibung: Varium prüft die Wörter mit einem Hunspell-Wörterbuch, dem Format von LibreOffice. Es verwendet die bereits auf dem Computer installierten (LibreOffice, Systemwörterbücher); andernfalls bietet Prüfen → Rechtschreibung an, das Wörterbuch der Sprache aus den LibreOffice-Wörterbüchern herunterzuladen (jeweils mit angezeigter freier Lizenz) oder eines zu importieren (.aff und .dic oder .oxt-Erweiterung). Unbekannte Wörter werden rot gewellt unterstrichen; ein Rechtsklick bietet Korrekturen, „Zum Wörterbuch hinzufügen“ (Benutzerwörterbuch, für alle Dokumente) oder „Ignorieren“ (für dieses Dokument).",
     ),
     (
+        "Orthographe non vérifiée : installez un dictionnaire dans Documents → Révision.",
+        "Rechtschreibung nicht geprüft: Wörterbuch unter Dokumente → Überprüfen installieren.",
+    ),
+    (
         "Ou collez les réponses reçues (une par ligne), puis comptez :",
         "Oder fügen Sie die erhaltenen Antworten ein (eine pro Zeile) und zählen Sie:",
     ),
@@ -1767,6 +1776,7 @@ pub static T: &[(&str, &str)] = &[
     ("Raccourcis clavier — {module}", "Tastenkürzel — {module}"),
     ("Radial", "Radial"),
     ("Rallumer l'écran (B)", "Bildschirm wieder einschalten (B)"),
+    ("Ramener", "Zurückholen"),
     ("Rapport de sensibilité", "Sensitivitätsbericht"),
     ("Recherche", "Nachschlagen"),
     ("Rechercher", "Suchen"),
@@ -1798,6 +1808,8 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Relire le classeur", "Arbeitsmappe prüfen"),
     ("Relire le classeur…", "Arbeitsmappe prüfen…"),
+    ("Relire le diaporama", "Präsentation prüfen"),
+    ("Relire le diaporama…", "Präsentation prüfen…"),
     ("Relire à nouveau", "Erneut prüfen"),
     (
         "Remettre les valeurs d'origine des cellules variables",
@@ -2385,6 +2397,7 @@ pub static T: &[(&str, &str)] = &[
         "délai dépassé (connexion trop lente ?)",
         "Zeitüberschreitung (Verbindung zu langsam?)",
     ),
+    ("elle est vide.", "sie ist leer."),
     ("en pourcentage", "in Prozent"),
     ("entier", "ganzzahlig"),
     ("entre", "zwischen"),
@@ -2433,6 +2446,14 @@ pub static T: &[(&str, &str)] = &[
     ("italien", "Italienisch"),
     ("l'année de {a}", "das Jahr von {a}"),
     (
+        "l'image n° {n} est introuvable, elle ne s'affichera pas.",
+        "Bild Nr. {n} fehlt und wird nicht angezeigt.",
+    ),
+    (
+        "l'objet n° {n} est hors de la diapositive, personne ne le verra.",
+        "Objekt Nr. {n} liegt außerhalb der Folie, niemand wird es sehen.",
+    ),
+    (
         "la date de l'année {a}, mois {b}, jour {c}",
         "das Datum für Jahr {a}, Monat {b}, Tag {c}",
     ),
@@ -2442,8 +2463,18 @@ pub static T: &[(&str, &str)] = &[
         "das heutige Datum, automatisch",
     ),
     ("la page", "die Seite"),
+    (
+        "la réponse n° {n} du quiz est vide.",
+        "Quizantwort Nr. {n} ist leer.",
+    ),
+    ("la seconde colonne", "die zweite Spalte"),
     ("la sélection", "Auswahl"),
     ("la version précédente", "der vorherigen Version"),
+    (
+        "le champ « {nom} » n'a pas de valeur.",
+        "das Feld „{nom}“ hat keinen Wert.",
+    ),
+    ("le contenu", "der Inhalt"),
     ("le contraire de {a}", "das Gegenteil von {a}"),
     ("le dernier caractère de {a}", "das letzte Zeichen von {a}"),
     ("le document", "das Dokument"),
@@ -2459,6 +2490,7 @@ pub static T: &[(&str, &str)] = &[
         "le serveur a répondu {statut}",
         "der Server antwortete {statut}",
     ),
+    ("le sous-titre", "der Untertitel"),
     ("le titre", "den Titel"),
     ("lecture {t}", "Lesezeit {t}"),
     ("les 10 premiers", "Top 10"),
@@ -2505,6 +2537,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("médiane", "Median"),
     ("médiane de {all}", "Median von {all}"),
+    (
+        "même titre que la diapositive {n}.",
+        "gleicher Titel wie Folie {n}.",
+    ),
     ("n puis Entrée", "n, dann Eingabe"),
     ("ne contient pas", "enthält nicht"),
     ("nom@exemple.fr", "name@beispiel.de"),
@@ -2534,7 +2570,15 @@ pub static T: &[(&str, &str)] = &[
     ("par défaut", "Standard"),
     ("paragraphe", "Paragraf"),
     ("partie entière de {a}", "ganzzahliger Teil von {a}"),
+    (
+        "pas de notes de l'orateur, contrairement aux autres.",
+        "keine Sprechernotizen, anders als die übrigen.",
+    ),
     ("pas de suggestion", "kein Vorschlag"),
+    (
+        "pas de titre : le public ne saura pas de quoi elle parle.",
+        "kein Titel: das Publikum weiß nicht, worum es geht.",
+    ),
     ("plage invalide", "ungültiger Bereich"),
     ("plus grande valeur de {all}", "größter Wert von {all}"),
     ("plus petite valeur de {all}", "kleinster Wert von {all}"),
@@ -2759,6 +2803,10 @@ pub static T: &[(&str, &str)] = &[
         "{from} à {to} (feuille {sheet})",
         "{from} bis {to} (Blatt {sheet})",
     ),
+    (
+        "{graves} à corriger, {conseils} conseil(s).",
+        "{graves} zu beheben, {conseils} Tipp(s).",
+    ),
     ("{h} h {m}", "{h} h {m}"),
     ("{i} sur {n}", "{i} von {n}"),
     ("{k} ligne(s) ignorée(s)", "{k} Zeile(n) übersprungen"),
@@ -2779,8 +2827,13 @@ pub static T: &[(&str, &str)] = &[
         "{lieu} : valeur tapée à la main au milieu de formules (attendu : {formule}).",
         "{lieu}: Von Hand getippter Wert zwischen Formeln (erwartet: {formule}).",
     ),
+    ("{lieu} : {quoi}", "{lieu}: {quoi}"),
     ("{list} et {last}", "{list} und {last}"),
     ("{mots} / {obj} mots", "{mots} / {obj} Wörter"),
+    (
+        "{mots} mots : trop pour être lus pendant que vous parlez.",
+        "{mots} Wörter: zu viele, um sie beim Zuhören zu lesen.",
+    ),
     ("{name} de {all}", "{name} von {all}"),
     (
         "{name} — Varium Classeur",
@@ -2884,6 +2937,14 @@ pub static T: &[(&str, &str)] = &[
         "{words} Wörter, {chars} Zeichen",
     ),
     ("{x} %", "{x} %"),
+    (
+        "{zone} est réduit à {pourcent} % pour tenir : difficile à lire au fond de la salle.",
+        "{zone} wird auf {pourcent} % verkleinert: hinten im Saal schwer lesbar.",
+    ),
+    (
+        "{zone} ne tient pas, même réduit : la fin sera cachée.",
+        "{zone} passt selbst verkleinert nicht: das Ende wird ausgeblendet.",
+    ),
     ("{{= q * prix}}", "{{= menge * preis}}"),
     (
         "{{= quantite * prix}} calcule un montant directement dans le texte, et le recalcule à chaque modification.",
@@ -2921,6 +2982,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "« {from} » renommé en « {to} » partout",
         "„{from}“ überall in „{to}“ umbenannt",
+    ),
+    (
+        "« {mot} » est peut-être mal orthographié.",
+        "„{mot}“ ist vielleicht falsch geschrieben.",
     ),
     (
         "« {name} » : ce format ne s'ouvre pas encore ; enregistrez-le en .docx ou en .odt depuis Word, LibreOffice ou Pages",
@@ -3114,6 +3179,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "✔ Rien à signaler : le classeur est prêt.",
         "✔ Nichts zu beanstanden: Die Arbeitsmappe ist bereit.",
+    ),
+    (
+        "✔ Rien à signaler : le diaporama est prêt.",
+        "✔ Nichts zu beanstanden: die Präsentation ist bereit.",
     ),
     (
         "✔ Rien à signaler : le document est prêt.",

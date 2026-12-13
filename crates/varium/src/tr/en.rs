@@ -323,6 +323,10 @@ pub static T: &[(&str, &str)] = &[
         "Avant d'envoyer, voici ce que votre destinataire pourrait remarquer. Cliquez sur une ligne pour aller à la cellule.",
         "Before sending, here is what your recipient might notice. Click a line to go to the cell.",
     ),
+    (
+        "Avant de présenter, voici ce que votre public pourrait remarquer. Cliquez sur une ligne pour aller à la diapositive.",
+        "Before presenting, here is what your audience might notice. Click a line to go to the slide.",
+    ),
     ("Avant une modification", "Before a change"),
     ("Avant une restauration", "Before a restore"),
     ("Avant « {op} »", "Before “{op}”"),
@@ -640,6 +644,7 @@ pub static T: &[(&str, &str)] = &[
     ("Diapositive de résultats", "Results slide"),
     ("Diapositive précédente", "Previous slide"),
     ("Diapositive suivante", "Next slide"),
+    ("Diapositive {n}", "Slide {n}"),
     ("Diapositive « Partager »", "“Share” slide"),
     ("Diapositive « Partager »…", "“Share” slide…"),
     ("Diapositives par page", "Slides per page"),
@@ -1522,6 +1527,10 @@ pub static T: &[(&str, &str)] = &[
         "Spelling: Varium checks words with a Hunspell dictionary, the LibreOffice format. It uses those already installed on the computer (LibreOffice, system dictionaries); otherwise, Review → Spelling offers to download the one for the language from the LibreOffice dictionaries (each with its free licence, shown) or to import one (.aff and .dic, or .oxt extension). Unknown words are underlined with a red wavy line; a right-click offers corrections, “Add to Dictionary” (personal dictionary, for all documents) or “Ignore” (for this document).",
     ),
     (
+        "Orthographe non vérifiée : installez un dictionnaire dans Documents → Révision.",
+        "Spelling not checked: install a dictionary in Documents → Review.",
+    ),
+    (
         "Ou collez les réponses reçues (une par ligne), puis comptez :",
         "Or paste the answers received (one per line), then count:",
     ),
@@ -1716,6 +1725,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Radial", "Radial"),
     ("Rallumer l'écran (B)", "Turn the screen back on (B)"),
+    ("Ramener", "Bring back"),
     ("Rapport de sensibilité", "Sensitivity report"),
     ("Recherche", "Lookup"),
     ("Rechercher", "Find"),
@@ -1744,6 +1754,8 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Relire le classeur", "Review the workbook"),
     ("Relire le classeur…", "Review the workbook…"),
+    ("Relire le diaporama", "Review slideshow"),
+    ("Relire le diaporama…", "Review slideshow…"),
     ("Relire à nouveau", "Review again"),
     (
         "Remettre les valeurs d'origine des cellules variables",
@@ -2307,6 +2319,7 @@ pub static T: &[(&str, &str)] = &[
         "délai dépassé (connexion trop lente ?)",
         "timed out (connection too slow?)",
     ),
+    ("elle est vide.", "it is empty."),
     ("en pourcentage", "as a percentage"),
     ("entier", "integer"),
     ("entre", "between"),
@@ -2355,6 +2368,14 @@ pub static T: &[(&str, &str)] = &[
     ("italien", "Italian"),
     ("l'année de {a}", "the year of {a}"),
     (
+        "l'image n° {n} est introuvable, elle ne s'affichera pas.",
+        "image no. {n} is missing and will not be shown.",
+    ),
+    (
+        "l'objet n° {n} est hors de la diapositive, personne ne le verra.",
+        "object no. {n} is outside the slide, nobody will see it.",
+    ),
+    (
         "la date de l'année {a}, mois {b}, jour {c}",
         "the date for year {a}, month {b}, day {c}",
     ),
@@ -2364,8 +2385,18 @@ pub static T: &[(&str, &str)] = &[
         "today's date, automatically",
     ),
     ("la page", "the page"),
+    (
+        "la réponse n° {n} du quiz est vide.",
+        "quiz answer no. {n} is empty.",
+    ),
+    ("la seconde colonne", "the second column"),
     ("la sélection", "selection"),
     ("la version précédente", "the previous version"),
+    (
+        "le champ « {nom} » n'a pas de valeur.",
+        "the field “{nom}” has no value.",
+    ),
+    ("le contenu", "the content"),
     ("le contraire de {a}", "the opposite of {a}"),
     ("le dernier caractère de {a}", "the last character of {a}"),
     ("le document", "the document"),
@@ -2381,6 +2412,7 @@ pub static T: &[(&str, &str)] = &[
         "le serveur a répondu {statut}",
         "the server answered {statut}",
     ),
+    ("le sous-titre", "the subtitle"),
     ("le titre", "the title"),
     ("lecture {t}", "reading {t}"),
     ("les 10 premiers", "top 10"),
@@ -2424,6 +2456,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("médiane", "median"),
     ("médiane de {all}", "median of {all}"),
+    (
+        "même titre que la diapositive {n}.",
+        "same title as slide {n}.",
+    ),
     ("n puis Entrée", "n then Enter"),
     ("ne contient pas", "does not contain"),
     ("nom@exemple.fr", "name@example.com"),
@@ -2453,7 +2489,15 @@ pub static T: &[(&str, &str)] = &[
     ("par défaut", "default"),
     ("paragraphe", "section sign"),
     ("partie entière de {a}", "integer part of {a}"),
+    (
+        "pas de notes de l'orateur, contrairement aux autres.",
+        "no speaker notes, unlike the others.",
+    ),
     ("pas de suggestion", "no suggestions"),
+    (
+        "pas de titre : le public ne saura pas de quoi elle parle.",
+        "no title: the audience will not know what it is about.",
+    ),
     ("plage invalide", "invalid range"),
     ("plus grande valeur de {all}", "largest value of {all}"),
     ("plus petite valeur de {all}", "smallest value of {all}"),
@@ -2669,6 +2713,10 @@ pub static T: &[(&str, &str)] = &[
         "{from} à {to} (feuille {sheet})",
         "{from} to {to} (sheet {sheet})",
     ),
+    (
+        "{graves} à corriger, {conseils} conseil(s).",
+        "{graves} to fix, {conseils} tip(s).",
+    ),
     ("{h} h {m}", "{h} h {m}"),
     ("{i} sur {n}", "{i} of {n}"),
     ("{k} ligne(s) ignorée(s)", "{k} row(s) skipped"),
@@ -2689,8 +2737,13 @@ pub static T: &[(&str, &str)] = &[
         "{lieu} : valeur tapée à la main au milieu de formules (attendu : {formule}).",
         "{lieu}: value typed by hand among formulas (expected: {formule}).",
     ),
+    ("{lieu} : {quoi}", "{lieu}: {quoi}"),
     ("{list} et {last}", "{list} and {last}"),
     ("{mots} / {obj} mots", "{mots} / {obj} words"),
+    (
+        "{mots} mots : trop pour être lus pendant que vous parlez.",
+        "{mots} words: too many to be read while you speak.",
+    ),
     ("{name} de {all}", "{name} of {all}"),
     ("{name} — Varium Classeur", "{name} — Varium Spreadsheet"),
     (
@@ -2794,6 +2847,14 @@ pub static T: &[(&str, &str)] = &[
         "{words} words, {chars} characters",
     ),
     ("{x} %", "{x} %"),
+    (
+        "{zone} est réduit à {pourcent} % pour tenir : difficile à lire au fond de la salle.",
+        "{zone} is shrunk to {pourcent}% to fit: hard to read from the back of the room.",
+    ),
+    (
+        "{zone} ne tient pas, même réduit : la fin sera cachée.",
+        "{zone} does not fit, even shrunk: the end will be hidden.",
+    ),
     ("{{= q * prix}}", "{{= qty * price}}"),
     (
         "{{= quantite * prix}} calcule un montant directement dans le texte, et le recalcule à chaque modification.",
@@ -2831,6 +2892,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "« {from} » renommé en « {to} » partout",
         "“{from}” renamed to “{to}” everywhere",
+    ),
+    (
+        "« {mot} » est peut-être mal orthographié.",
+        "“{mot}” may be misspelled.",
     ),
     (
         "« {name} » : ce format ne s'ouvre pas encore ; enregistrez-le en .docx ou en .odt depuis Word, LibreOffice ou Pages",
@@ -3018,6 +3083,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "✔ Rien à signaler : le classeur est prêt.",
         "✔ Nothing to report: the workbook is ready.",
+    ),
+    (
+        "✔ Rien à signaler : le diaporama est prêt.",
+        "✔ Nothing to report: the slideshow is ready.",
     ),
     (
         "✔ Rien à signaler : le document est prêt.",
