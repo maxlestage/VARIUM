@@ -1662,6 +1662,19 @@ impl Suite {
 
 impl eframe::App for Suite {
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
+        // La racine d'egui couvre tout l'écran ; la zone sûre (hors barre d'état,
+        // encoche, barre d'accueil et clavier virtuel) est `content_rect`. La suite
+        // est posée dedans, le reste reçoit le fond des panneaux.
+        let zone = ui.ctx().content_rect();
+        let mut zone_sure;
+        let ui: &mut egui::Ui = if zone != ui.max_rect() && zone.is_positive() {
+            let fond = ui.visuals().panel_fill;
+            ui.painter().rect_filled(ui.max_rect(), 0.0, fond);
+            zone_sure = ui.new_child(egui::UiBuilder::new().max_rect(zone));
+            &mut zone_sure
+        } else {
+            ui
+        };
         let ctx = ui.ctx().clone();
         #[cfg(target_os = "macos")]
         {

@@ -38,7 +38,7 @@ pub fn relever(mtm: MainThreadMarker, ctx: &egui::Context, raw: &egui::RawInput)
         // rotation, Split View ou Stage Manager) : sans nouvelle image, la barre du
         // haut resterait sous la barre d'état.
         if change {
-            log::warn!(
+            log::debug!(
                 "marges sûres (points UIKit) : haut {} gauche {} bas {} droite {} ; fenêtre {:?}",
                 m.top,
                 m.left,
