@@ -121,7 +121,8 @@ pub struct Suite {
     aide: AideMemoire,
     apparence: Apparence,
     zoom_interface: f32,
-    apparence_appliquee: Option<(Apparence, f32)>,
+    /// Thème, zoom, mode tablette et fenêtre étroite appliqués au style d'egui.
+    apparence_appliquee: Option<(Apparence, f32, bool, bool)>,
     /// « Apparence selon l'heure ».
     soir: apparence::Soir,
     /// Un thème par module (sinon celui de la suite pour tous).
@@ -148,6 +149,19 @@ pub struct Suite {
     prev_focus: Option<egui::Id>,
     /// Dernière bascule de la palette ou de l'aide-mémoire (barre native et clavier).
     last_toggle: f64,
+    /// Mode tablette : gestes triés avant chaque image.
+    defileur: crate::tactile::Defileur,
+    /// Marges sûres données par egui-winit (avant celles de la plateforme).
+    marges_base: egui::epaint::MarginF32,
+    /// Délai avant la prochaine image demandée par le défileur.
+    reveil: Option<f64>,
+    /// Le champ de texte qui avait le clavier à l'image précédente : (identifiant,
+    /// cadre du champ, cadre du curseur).
+    saisie: Option<(egui::Id, egui::Rect, egui::Rect)>,
+    /// Les barres tactiles de l'image précédente (un appui y garde le clavier au champ).
+    barres: Vec<egui::Rect>,
+    /// ⌘ tenue seule depuis cet instant (aide-mémoire au bout d'une seconde).
+    commande_tenue: Option<f64>,
     /// Barre de menus native de macOS (reconstruite quand le module ou la langue change).
     #[cfg(target_os = "macos")]
     native: Option<crate::menubar::NativeBar>,
@@ -201,6 +215,18 @@ impl Suite {
             .and_then(|s| eframe::get_value::<Vec<String>>(s, apparence::MODULES_KEY))
             .unwrap_or_default();
         let apparence_modules = apparence::modules_depuis(&codes_modules);
+        // Mode tablette : le choix mémorisé (automatique sur iPadOS).
+        let tactile = cc
+            .storage
+            .and_then(|s| s.get_string(crate::tactile::CHOIX_KEY))
+            .and_then(|c| crate::tactile::Choix::depuis_code(&c))
+            .unwrap_or_default();
+        crate::tactile::choisir(tactile);
+        crate::tactile::definir_stylet_seul(
+            cc.storage
+                .and_then(|s| eframe::get_value::<bool>(s, crate::tactile::STYLET_KEY))
+                .unwrap_or(false),
+        );
         let file_arg = !crate::ouverture::arguments().is_empty();
         crate::ouverture::installer(&cc.egui_ctx);
         #[allow(unused_mut)]
@@ -231,6 +257,12 @@ impl Suite {
             hover: None,
             last_toggle: f64::NEG_INFINITY,
             prev_focus: None,
+            defileur: crate::tactile::Defileur::default(),
+            marges_base: Default::default(),
+            reveil: None,
+            saisie: None,
+            barres: Vec::new(),
+            commande_tenue: None,
             #[cfg(target_os = "macos")]
             native: None,
             #[cfg(target_os = "macos")]
@@ -1088,7 +1120,7 @@ impl Suite {
                 .response
                 .on_hover_text(tr("Langue de l'interface"));
                 let nom = match self.apparence_appliquee {
-                    Some((a, _)) if a != self.apparence_choisie() => {
+                    Some((a, ..)) if a != self.apparence_choisie() => {
                         format!("{} 🌙", self.apparence_choisie().nom())
                     }
                     _ => self.apparence_choisie().nom().to_string(),
@@ -1264,10 +1296,18 @@ impl eframe::App for Suite {
             self.native_actions(&ctx);
         }
         let effective = self.apparence_effective(&ctx);
-        if self.apparence_appliquee != Some((effective, self.zoom_interface)) {
+        let tactile = crate::tactile::mettre_a_jour();
+        let mobile = ctx.content_rect().width() < crate::app::MOBILE_WIDTH;
+        let style = (effective, self.zoom_interface, tactile, mobile);
+        if self.apparence_appliquee != Some(style) {
             apparence::appliquer(&ctx, effective, self.zoom_interface);
-            self.apparence_appliquee = Some((effective, self.zoom_interface));
+            crate::tactile::appliquer(&ctx, tactile, mobile);
+            self.apparence_appliquee = Some(style);
         }
+        if let Some(d) = self.reveil.take() {
+            ctx.request_repaint_after(std::time::Duration::from_secs_f64(d.max(0.0)));
+        }
+        self.garder_le_clavier(&ctx);
         // Fichiers demandés par le système (arguments, Finder, Dock).
         for p in crate::ouverture::prendre() {
             self.show_accueil = false;
@@ -1381,6 +1421,15 @@ impl eframe::App for Suite {
             &apparence::modules_codes(&modules),
         );
         eframe::set_value(storage, apparence::ZOOM_KEY, &self.zoom_interface);
+        storage.set_string(
+            crate::tactile::CHOIX_KEY,
+            crate::tactile::choix().code().to_string(),
+        );
+        eframe::set_value(
+            storage,
+            crate::tactile::STYLET_KEY,
+            &crate::tactile::stylet_seul(),
+        );
         storage.set_string(tr::STORAGE_KEY, tr::choice_code(tr::choice()).to_string());
     }
 

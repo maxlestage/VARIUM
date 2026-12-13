@@ -1422,7 +1422,9 @@ mod tests {
             .textures_delta
             .clear();
         };
-        frame(0.0, doigt(1, TouchPhase::Start, 100.0, 100.0), &mut long);
+        // Une première image : egui touche les widgets de l'image précédente.
+        frame(0.0, vec![], &mut long);
+        frame(0.1, doigt(1, TouchPhase::Start, 100.0, 100.0), &mut long);
         frame(0.5, vec![], &mut long);
         frame(1.0, vec![], &mut long);
         assert!(long, "appui long reconnu");

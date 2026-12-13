@@ -45,7 +45,7 @@ mod voix;
 const STORAGE_KEY: &str = "varium.project";
 const PREFS_KEY: &str = "varium.prefs";
 /// En dessous de cette largeur, l'interface passe en mode téléphone.
-const MOBILE_WIDTH: f32 = 720.0;
+pub const MOBILE_WIDTH: f32 = 720.0;
 /// Variable remplie automatiquement avec la date du jour.
 const TODAY: &str = "aujourdhui";
 
