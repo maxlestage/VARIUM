@@ -1571,9 +1571,9 @@ impl Suite {
         let titre = self.aide_title();
         let ecran = ctx.content_rect();
         egui::Area::new(egui::Id::unique("suite-raccourcis-tenus"))
-            .order(egui::Order::Tooltip)
-            .anchor(egui::Align2::CENTER_CENTER, Vec2::ZERO)
-            .interactable(false)
+            .order(egui::Order::Foreground)
+            .pivot(egui::Align2::CENTER_TOP)
+            .fixed_pos(egui::pos2(ecran.center().x, ecran.top() + 40.0))
             .show(ctx, |ui| {
                 egui::Frame::popup(ui.style())
                     .corner_radius(16.0)
