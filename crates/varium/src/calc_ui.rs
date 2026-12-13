@@ -689,18 +689,28 @@ impl CalcApp {
         if tiroirs {
             if self.chart.is_some() {
                 let mut ouvert = true;
-                crate::tactile::tiroir(&ctx, "calc-chart", tr("Graphique"), &mut ouvert, |ui| {
-                    self.chart_panel(ui)
-                });
+                crate::tactile::tiroir(
+                    &ctx,
+                    "calc-chart",
+                    tr("Graphique"),
+                    &mut ouvert,
+                    true,
+                    |ui| self.chart_panel(ui),
+                );
                 if !ouvert {
                     self.chart = None;
                 }
             }
             if self.functions_open {
                 let mut ouvert = true;
-                crate::tactile::tiroir(&ctx, "calc-fx", tr("Liste des fonctions"), &mut ouvert, |ui| {
-                    self.functions_panel(ui)
-                });
+                crate::tactile::tiroir(
+                    &ctx,
+                    "calc-fx",
+                    tr("Liste des fonctions"),
+                    &mut ouvert,
+                    false,
+                    |ui| self.functions_panel(ui),
+                );
                 self.functions_open &= ouvert;
             }
         } else {
@@ -772,8 +782,18 @@ impl CalcApp {
     }
 
     /// Le menu d'une cellule ou d'un en-tête (clic droit, appui long au doigt).
-    fn menu_cellule(&self, ui: &mut egui::Ui) -> Option<CalcAction> {
+    fn menu_cellule(&mut self, ui: &mut egui::Ui) -> Option<CalcAction> {
         use CalcAction as A;
+        // Au doigt, sans clavier : la saisie s'ouvre aussi d'ici (comme le double appui).
+        if crate::tactile::actif()
+            && self.edit.is_none()
+            && ui.button(tr("Modifier la cellule")).clicked()
+        {
+            self.anchor = self.cur;
+            self.start_edit(None);
+            ui.close();
+            return None;
+        }
         let mut choisie = None;
         let mut item = |ui: &mut egui::Ui, label: &str, a: CalcAction| {
             if ui.button(label).clicked() {
@@ -781,14 +801,6 @@ impl CalcApp {
                 ui.close();
             }
         };
-        if crate::tactile::actif() && self.edit.is_none() {
-            if ui.button(tr("Modifier la cellule")).clicked() {
-                ui.close();
-                return Some(A::FormulaWizard).filter(|_| false).or(Some(A::Functions)).and(None).or_else(|| {
-                    None
-                });
-            }
-        }
         item(ui, tr("Couper"), A::Cut);
         item(ui, tr("Copier"), A::Copy);
         item(ui, tr("Coller"), A::Paste);
@@ -812,9 +824,14 @@ impl CalcApp {
     pub fn accessoires(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
         ui.spacing_mut().item_spacing.x = 4.0;
-        for s in ["=", "(", ")", ";", ":", "$", "\"", "+", "-", "*", "/", "&", "<", ">"] {
+        for s in [
+            "=", "(", ")", ";", ":", "$", "\"", "+", "-", "*", "/", "&", "<", ">",
+        ] {
             if ui
-                .add(egui::Button::new(RichText::new(s).monospace().strong()).min_size(Vec2::splat(crate::tactile::CIBLE)))
+                .add(
+                    egui::Button::new(RichText::new(s).monospace().strong())
+                        .min_size(Vec2::splat(crate::tactile::CIBLE)),
+                )
                 .clicked()
             {
                 crate::tactile::taper(&ctx, s);
@@ -822,7 +839,16 @@ impl CalcApp {
         }
         ui.separator();
         let courantes = [
-            "SOMME", "MOYENNE", "SI", "NB", "NBVAL", "MIN", "MAX", "ARRONDI", "RECHERCHEV", "AUJOURDHUI",
+            "SOMME",
+            "MOYENNE",
+            "SI",
+            "NB",
+            "NBVAL",
+            "MIN",
+            "MAX",
+            "ARRONDI",
+            "RECHERCHEV",
+            "AUJOURDHUI",
             "CONCAT",
         ];
         for f in varium_calc::functions()
@@ -1187,9 +1213,19 @@ impl CalcApp {
         }
     }
 
+    /// La barre d'outils : sur plusieurs lignes au besoin, ou sur une seule ligne
+    /// qui défile (fenêtre étroite, barre en bas).
     fn toolbar(&mut self, ui: &mut egui::Ui) {
+        if crate::tactile::etroit(ui.ctx()) {
+            ui.horizontal(|ui| self.toolbar_contenu(ui));
+        } else {
+            ui.horizontal_wrapped(|ui| self.toolbar_contenu(ui));
+        }
+    }
+
+    fn toolbar_contenu(&mut self, ui: &mut egui::Ui) {
         let fmt = self.wb.format(self.sheet, self.cur);
-        ui.horizontal_wrapped(|ui| {
+        {
             if ui
                 .button("↶")
                 .on_hover_text(tr("Annuler (Ctrl+Z)"))
@@ -1312,7 +1348,7 @@ impl CalcApp {
                     .hint_text(tr("Titre du classeur"))
                     .desired_width(180.0),
             );
-        });
+        }
     }
 
     /// Σ : une somme, comme le bouton de Calc.
@@ -1730,570 +1766,567 @@ impl CalcApp {
         };
 
         let sortie = defile.show_viewport(ui, |ui, viewport| {
-                let (rect, resp) = ui.allocate_exact_size(total, Sense::click_and_drag());
-                self.grid_id = Some(resp.id);
-                // Aperçu de l'analyse rapide : la feuille telle qu'elle serait.
-                let view: &Workbook = match &self.qa_preview {
-                    Some((_, w)) => w,
-                    None => &self.wb,
-                };
-                let origin = rect.min;
-                let clip = ui.clip_rect();
-                let painter = ui.painter_at(clip);
-                painter.rect_filled(clip, 0.0, bg);
-                let top = clip.top();
-                let left = clip.left();
-                // Hauteur de l'en-tête et des lignes figées ; largeur de l'en-tête
-                // et des colonnes figées.
-                let band_y = row_hd + ys[fr.min(rows) as usize];
-                let band_x = xs[fc as usize];
-                let row_at =
-                    |local: f32| -> u32 { (ys.partition_point(|&v| v <= local).max(1) - 1) as u32 };
-                let first_row = row_at(viewport.min.y - row_hd).saturating_sub(1);
-                let last_row = (row_at(viewport.max.y) + 2).min(rows);
-                let first_col = xs
-                    .iter()
-                    .position(|&cx| cx + 400.0 > viewport.min.x)
-                    .unwrap_or(0) as u32;
-                let last_col = (xs
-                    .iter()
-                    .position(|&cx| cx > viewport.max.x)
-                    .unwrap_or(xs.len() - 1) as u32)
-                    .min(cols);
-                let sel = gp.sel;
+            let (rect, resp) = ui.allocate_exact_size(total, Sense::click_and_drag());
+            self.grid_id = Some(resp.id);
+            // Aperçu de l'analyse rapide : la feuille telle qu'elle serait.
+            let view: &Workbook = match &self.qa_preview {
+                Some((_, w)) => w,
+                None => &self.wb,
+            };
+            let origin = rect.min;
+            let clip = ui.clip_rect();
+            let painter = ui.painter_at(clip);
+            painter.rect_filled(clip, 0.0, bg);
+            let top = clip.top();
+            let left = clip.left();
+            // Hauteur de l'en-tête et des lignes figées ; largeur de l'en-tête
+            // et des colonnes figées.
+            let band_y = row_hd + ys[fr.min(rows) as usize];
+            let band_x = xs[fc as usize];
+            let row_at =
+                |local: f32| -> u32 { (ys.partition_point(|&v| v <= local).max(1) - 1) as u32 };
+            let first_row = row_at(viewport.min.y - row_hd).saturating_sub(1);
+            let last_row = (row_at(viewport.max.y) + 2).min(rows);
+            let first_col = xs
+                .iter()
+                .position(|&cx| cx + 400.0 > viewport.min.x)
+                .unwrap_or(0) as u32;
+            let last_col = (xs
+                .iter()
+                .position(|&cx| cx > viewport.max.x)
+                .unwrap_or(xs.len() - 1) as u32)
+                .min(cols);
+            let sel = gp.sel;
 
-                // Position à l'écran : les lignes et colonnes figées restent collées
-                // aux bords, les autres défilent.
-                let row_y = |r: u32| {
-                    (if r < fr { top } else { origin.y })
-                        + row_hd
-                        + ys[(r as usize).min(ys.len() - 1)]
-                };
-                let col_x = |c: u32| (if c < fc { left } else { origin.x }) + xs[c as usize];
-                let cell_rect = |r: u32, c: u32| {
-                    Rect::from_min_size(
-                        Pos2::new(col_x(c), row_y(r)),
-                        Vec2::new(widths[c as usize], row_h(r)),
-                    )
-                };
-                // Zones : cœur défilant, bandeau des lignes figées, des colonnes
-                // figées, et coin figé.
-                let body = Rect::from_min_max(Pos2::new(left + band_x, top + band_y), clip.max);
-                let rows_band = Rect::from_min_max(
-                    Pos2::new(left + band_x, top + row_hd),
-                    Pos2::new(clip.right(), top + band_y),
-                );
-                let cols_band = Rect::from_min_max(
-                    Pos2::new(left + head_w, top + band_y),
-                    Pos2::new(left + band_x, clip.bottom()),
-                );
-                let corner = Rect::from_min_max(
-                    Pos2::new(left + head_w, top + row_hd),
-                    Pos2::new(left + band_x, top + band_y),
-                );
-                let area_of = |at: CellRef| match (at.row < fr, at.col < fc) {
-                    (false, false) => body,
-                    (true, false) => rows_band,
-                    (false, true) => cols_band,
-                    (true, true) => corner,
-                };
-                let body_rows = first_row.max(fr)..last_row;
-                let body_cols = first_col.max(fc)..last_col;
-                let regions = [
-                    (body_rows.clone(), body_cols.clone(), body),
-                    (0..fr.min(rows), body_cols, rows_band),
-                    (body_rows, 0..fc, cols_band),
-                    (0..fr.min(rows), 0..fc, corner),
-                ];
+            // Position à l'écran : les lignes et colonnes figées restent collées
+            // aux bords, les autres défilent.
+            let row_y = |r: u32| {
+                (if r < fr { top } else { origin.y }) + row_hd + ys[(r as usize).min(ys.len() - 1)]
+            };
+            let col_x = |c: u32| (if c < fc { left } else { origin.x }) + xs[c as usize];
+            let cell_rect = |r: u32, c: u32| {
+                Rect::from_min_size(
+                    Pos2::new(col_x(c), row_y(r)),
+                    Vec2::new(widths[c as usize], row_h(r)),
+                )
+            };
+            // Zones : cœur défilant, bandeau des lignes figées, des colonnes
+            // figées, et coin figé.
+            let body = Rect::from_min_max(Pos2::new(left + band_x, top + band_y), clip.max);
+            let rows_band = Rect::from_min_max(
+                Pos2::new(left + band_x, top + row_hd),
+                Pos2::new(clip.right(), top + band_y),
+            );
+            let cols_band = Rect::from_min_max(
+                Pos2::new(left + head_w, top + band_y),
+                Pos2::new(left + band_x, clip.bottom()),
+            );
+            let corner = Rect::from_min_max(
+                Pos2::new(left + head_w, top + row_hd),
+                Pos2::new(left + band_x, top + band_y),
+            );
+            let area_of = |at: CellRef| match (at.row < fr, at.col < fc) {
+                (false, false) => body,
+                (true, false) => rows_band,
+                (false, true) => cols_band,
+                (true, true) => corner,
+            };
+            let body_rows = first_row.max(fr)..last_row;
+            let body_cols = first_col.max(fc)..last_col;
+            let regions = [
+                (body_rows.clone(), body_cols.clone(), body),
+                (0..fr.min(rows), body_cols, rows_band),
+                (body_rows, 0..fc, cols_band),
+                (0..fr.min(rows), 0..fc, corner),
+            ];
 
-                // Cellules
-                for (rr, cc, area) in regions {
-                    let area = area.intersect(clip);
-                    if area.width() <= 0.0 || area.height() <= 0.0 {
-                        continue;
-                    }
-                    let p = painter.with_clip_rect(area);
-                    for r in rr.clone() {
-                        if hidden.contains(&r) {
-                            continue;
-                        }
-                        for c in cc.clone() {
-                            self.paint_cell(ui, &p, cell_rect(r, c), CellRef::new(r, c), &gp, view);
-                        }
-                    }
+            // Cellules
+            for (rr, cc, area) in regions {
+                let area = area.intersect(clip);
+                if area.width() <= 0.0 || area.height() <= 0.0 {
+                    continue;
                 }
-                // Séparation des volets figés
-                let freeze = Stroke::new(1.5, line.gamma_multiply(2.0));
-                if fr > 0 {
-                    painter.line_segment(
-                        [
-                            Pos2::new(left, top + band_y),
-                            Pos2::new(clip.right(), top + band_y),
-                        ],
-                        freeze,
-                    );
-                }
-                if fc > 0 {
-                    painter.line_segment(
-                        [
-                            Pos2::new(left + band_x, top),
-                            Pos2::new(left + band_x, clip.bottom()),
-                        ],
-                        freeze,
-                    );
-                }
-
-                // Cellule active et sélection
-                let ar = cell_rect(self.cur.row, self.cur.col);
-                painter
-                    .with_clip_rect(area_of(self.cur).intersect(clip))
-                    .rect_stroke(ar, 0.0, Stroke::new(2.0, accent), egui::StrokeKind::Inside);
-                if sel.start != sel.end {
-                    let sr = cell_rect(sel.start.row, sel.start.col)
-                        .union(cell_rect(sel.end.row, sel.end.col));
-                    let cells_area =
-                        Rect::from_min_max(Pos2::new(left + head_w, top + row_hd), clip.max);
-                    painter.with_clip_rect(cells_area).rect_stroke(
-                        sr,
-                        0.0,
-                        Stroke::new(1.5, accent),
-                        egui::StrokeKind::Inside,
-                    );
-                }
-
-                // Boutons du filtre automatique, dans la ligne d'en-tête du tableau.
-                let mut filter_buttons: Vec<(Rect, u32)> = Vec::new();
-                if let Some(af) = self
-                    .wb
-                    .sheets
-                    .get(self.sheet)
-                    .and_then(|s| s.auto_filter.as_ref())
-                {
-                    let hr = af.range.start.row;
-                    if hr < rows && !hidden.contains(&hr) {
-                        for c in af.range.start.col..=af.range.end.col.min(cols.saturating_sub(1)) {
-                            let cr = cell_rect(hr, c);
-                            let b = Rect::from_min_size(
-                                Pos2::new(cr.right() - 18.0, cr.top() + 4.0),
-                                Vec2::new(15.0, (cr.height() - 8.0).max(8.0)),
-                            );
-                            let zone = area_of(CellRef::new(hr, c)).intersect(clip);
-                            if !zone.intersects(b) {
-                                continue;
-                            }
-                            let p = painter.with_clip_rect(zone);
-                            let active = af.is_active(c);
-                            p.rect_filled(b, 3.0, if active { accent } else { head_bg });
-                            p.rect_stroke(
-                                b,
-                                3.0,
-                                Stroke::new(1.0, line.gamma_multiply(1.8)),
-                                egui::StrokeKind::Inside,
-                            );
-                            let m = b.center();
-                            let tri = if active { Color32::WHITE } else { ink };
-                            p.add(egui::Shape::convex_polygon(
-                                vec![
-                                    m + Vec2::new(-4.0, -2.0),
-                                    m + Vec2::new(4.0, -2.0),
-                                    m + Vec2::new(0.0, 3.0),
-                                ],
-                                tri,
-                                Stroke::NONE,
-                            ));
-                            filter_buttons.push((b, c));
-                        }
-                    }
-                }
-
-                // Bouton de l'analyse rapide, au coin de la sélection.
-                if sel.start != sel.end
-                    && self.edit.is_none()
-                    && self.qa.is_none()
-                    && !resp.dragged()
-                    && self.dragging_col.is_none()
-                {
-                    let sr = cell_rect(sel.start.row, sel.start.col)
-                        .union(cell_rect(sel.end.row, sel.end.col));
-                    // En mode tablette, la poignée de sélection prend le coin.
-                    let br = if tactile {
-                        Rect::from_min_size(sr.right_top() + Vec2::new(6.0, 0.0), Vec2::splat(34.0))
-                    } else {
-                        Rect::from_min_size(sr.right_bottom() + Vec2::new(2.0, 2.0), Vec2::splat(22.0))
-                    };
-                    if body.intersect(clip).contains_rect(br) {
-                        let b = ui
-                            .put(br, egui::Button::new("⚡").small())
-                            .on_hover_text(tr(
-                                "Analyse rapide (Ctrl+Q) : totaux, graphiques, mises en forme",
-                            ));
-                        if b.clicked() {
-                            let ctx = ui.ctx().clone();
-                            self.open_quick_analysis(&ctx, Some(br.right_bottom()));
-                        }
-                    }
-                }
-
-                // En-têtes (dessinés par-dessus, collés aux bords visibles)
-                let head_font = FontId::proportional(12.5 * k);
-                let col_heads = Rect::from_min_max(
-                    Pos2::new(left + band_x, top),
-                    Pos2::new(clip.right(), top + row_hd),
-                );
-                let row_heads = Rect::from_min_max(
-                    Pos2::new(left, top + band_y),
-                    Pos2::new(left + head_w, clip.bottom()),
-                );
-                for c in (0..fc).chain(first_col.max(fc)..last_col) {
-                    let p = if c < fc {
-                        painter.clone()
-                    } else {
-                        painter.with_clip_rect(col_heads.intersect(clip))
-                    };
-                    let cr = cell_rect(0, c);
-                    let hr = Rect::from_min_max(
-                        Pos2::new(cr.left(), top),
-                        Pos2::new(cr.right(), top + row_hd),
-                    );
-                    let on = c >= sel.start.col && c <= sel.end.col;
-                    p.rect_filled(
-                        hr,
-                        0.0,
-                        if on {
-                            accent.gamma_multiply(0.25)
-                        } else {
-                            head_bg
-                        },
-                    );
-                    p.line_segment([hr.right_top(), hr.right_bottom()], Stroke::new(1.0, line));
-                    p.text(
-                        hr.center(),
-                        Align2::CENTER_CENTER,
-                        varium_calc::col_name(c),
-                        head_font.clone(),
-                        ink,
-                    );
-                }
-                for r in (0..fr.min(rows)).chain(first_row.max(fr)..last_row) {
+                let p = painter.with_clip_rect(area);
+                for r in rr.clone() {
                     if hidden.contains(&r) {
                         continue;
                     }
-                    let p = if r < fr {
-                        painter.clone()
-                    } else {
-                        painter.with_clip_rect(row_heads.intersect(clip))
-                    };
-                    let y = row_y(r);
-                    let hr = Rect::from_min_max(
-                        Pos2::new(left, y),
-                        Pos2::new(left + head_w, y + row_h(r)),
-                    );
-                    let on = r >= sel.start.row && r <= sel.end.row;
-                    p.rect_filled(
-                        hr,
-                        0.0,
-                        if on {
-                            accent.gamma_multiply(0.25)
-                        } else {
-                            head_bg
-                        },
-                    );
-                    p.line_segment(
-                        [hr.left_bottom(), hr.right_bottom()],
-                        Stroke::new(1.0, line),
-                    );
-                    // Numéros en bleu sous des lignes masquées, comme dans Calc.
-                    let after_hidden = r > 0 && hidden.contains(&(r - 1));
-                    p.text(
-                        hr.center(),
-                        Align2::CENTER_CENTER,
-                        (r + 1).to_string(),
-                        head_font.clone(),
-                        if after_hidden || hidden.contains(&(r + 1)) {
-                            accent
-                        } else {
-                            ink
-                        },
-                    );
+                    for c in cc.clone() {
+                        self.paint_cell(ui, &p, cell_rect(r, c), CellRef::new(r, c), &gp, view);
+                    }
                 }
-                painter.rect_filled(
-                    Rect::from_min_size(Pos2::new(left, top), Vec2::new(head_w, row_hd)),
-                    0.0,
-                    head_bg,
+            }
+            // Séparation des volets figés
+            let freeze = Stroke::new(1.5, line.gamma_multiply(2.0));
+            if fr > 0 {
+                painter.line_segment(
+                    [
+                        Pos2::new(left, top + band_y),
+                        Pos2::new(clip.right(), top + band_y),
+                    ],
+                    freeze,
                 );
+            }
+            if fc > 0 {
+                painter.line_segment(
+                    [
+                        Pos2::new(left + band_x, top),
+                        Pos2::new(left + band_x, clip.bottom()),
+                    ],
+                    freeze,
+                );
+            }
 
-                // Souris : sélection, édition, largeur des colonnes. Dans les
-                // volets figés, la position ne dépend pas du défilement.
-                let to_col = |x: f32| -> Option<u32> {
-                    let local = if x < left + band_x {
-                        x - left
-                    } else {
-                        x - origin.x
-                    };
-                    xs.windows(2)
-                        .position(|w| local >= w[0] && local < w[1])
-                        .map(|c| c as u32)
-                };
-                let to_row = |y: f32| -> i64 {
-                    let local = if y < top + band_y {
-                        y - top
-                    } else {
-                        y - origin.y
-                    } - row_hd;
-                    if local < 0.0 {
-                        -1
-                    } else {
-                        i64::from(row_at(local))
-                    }
-                };
-                let to_cell = |p: Pos2| -> Option<CellRef> {
-                    if p.y < top + row_hd || p.x < left + head_w {
-                        return None;
-                    }
-                    let r = to_row(p.y);
-                    let c = to_col(p.x)?;
-                    (r >= 0).then(|| CellRef::new(r as u32, c))
-                };
-                // Mode tablette : bords des en-têtes gardés pour le redimensionnement,
-                // et poignée ronde au coin de la sélection pour l'étendre au doigt.
-                if tactile {
-                    let ctx = ui.ctx().clone();
-                    for c in (0..fc).chain(first_col.max(fc)..last_col) {
-                        let bx = col_x(c) + widths[c as usize];
-                        crate::tactile::zone_exclue(
-                            &ctx,
-                            Rect::from_center_size(
-                                Pos2::new(bx, top + row_hd / 2.0),
-                                Vec2::new(2.0 * tol, row_hd),
-                            ),
+            // Cellule active et sélection
+            let ar = cell_rect(self.cur.row, self.cur.col);
+            painter
+                .with_clip_rect(area_of(self.cur).intersect(clip))
+                .rect_stroke(ar, 0.0, Stroke::new(2.0, accent), egui::StrokeKind::Inside);
+            if sel.start != sel.end {
+                let sr = cell_rect(sel.start.row, sel.start.col)
+                    .union(cell_rect(sel.end.row, sel.end.col));
+                let cells_area =
+                    Rect::from_min_max(Pos2::new(left + head_w, top + row_hd), clip.max);
+                painter.with_clip_rect(cells_area).rect_stroke(
+                    sr,
+                    0.0,
+                    Stroke::new(1.5, accent),
+                    egui::StrokeKind::Inside,
+                );
+            }
+
+            // Boutons du filtre automatique, dans la ligne d'en-tête du tableau.
+            let mut filter_buttons: Vec<(Rect, u32)> = Vec::new();
+            if let Some(af) = self
+                .wb
+                .sheets
+                .get(self.sheet)
+                .and_then(|s| s.auto_filter.as_ref())
+            {
+                let hr = af.range.start.row;
+                if hr < rows && !hidden.contains(&hr) {
+                    for c in af.range.start.col..=af.range.end.col.min(cols.saturating_sub(1)) {
+                        let cr = cell_rect(hr, c);
+                        let b = Rect::from_min_size(
+                            Pos2::new(cr.right() - 18.0, cr.top() + 4.0),
+                            Vec2::new(15.0, (cr.height() - 8.0).max(8.0)),
                         );
-                    }
-                    for r in (0..fr.min(rows)).chain(first_row.max(fr)..last_row) {
-                        let by = row_y(r) + row_h(r);
-                        crate::tactile::zone_exclue(
-                            &ctx,
-                            Rect::from_center_size(
-                                Pos2::new(left + head_w / 2.0, by),
-                                Vec2::new(head_w, 2.0 * tol),
-                            ),
+                        let zone = area_of(CellRef::new(hr, c)).intersect(clip);
+                        if !zone.intersects(b) {
+                            continue;
+                        }
+                        let p = painter.with_clip_rect(zone);
+                        let active = af.is_active(c);
+                        p.rect_filled(b, 3.0, if active { accent } else { head_bg });
+                        p.rect_stroke(
+                            b,
+                            3.0,
+                            Stroke::new(1.0, line.gamma_multiply(1.8)),
+                            egui::StrokeKind::Inside,
                         );
-                    }
-                    let sr = cell_rect(sel.start.row, sel.start.col)
-                        .union(cell_rect(sel.end.row, sel.end.col));
-                    let coin = sr.right_bottom();
-                    if self.edit.is_none() && body.intersect(clip).expand(2.0).contains(coin) {
-                        let prise = Rect::from_center_size(coin, Vec2::splat(crate::tactile::CIBLE));
-                        crate::tactile::zone_exclue(&ctx, prise);
-                        let h = ui.interact(prise, resp.id.with("poignee"), Sense::drag());
-                        painter.circle(coin, 7.5, Color32::WHITE, Stroke::new(2.5, accent));
-                        if h.drag_started() {
-                            self.commit();
-                            self.anchor = sel.start;
-                            self.cur = sel.end;
-                        }
-                        if h.dragged()
-                            && let Some(cell) = h.interact_pointer_pos().and_then(to_cell)
-                        {
-                            self.cur = cell;
-                        }
+                        let m = b.center();
+                        let tri = if active { Color32::WHITE } else { ink };
+                        p.add(egui::Shape::convex_polygon(
+                            vec![
+                                m + Vec2::new(-4.0, -2.0),
+                                m + Vec2::new(4.0, -2.0),
+                                m + Vec2::new(0.0, 3.0),
+                            ],
+                            tri,
+                            Stroke::NONE,
+                        ));
+                        filter_buttons.push((b, c));
                     }
                 }
-                // Ligne dont le bord bas est sous le pointeur (en-tête des lignes).
-                let row_border = |y: f32| -> Option<u32> {
-                    let r = to_row(y);
-                    if r < 0 {
-                        return None;
-                    }
-                    let r = r as u32;
-                    let bottom = row_y(r) + row_h(r);
-                    if (bottom - y).abs() <= tol {
-                        Some(r)
-                    } else if r > 0 && (row_y(r) - y).abs() <= tol && row_h(r - 1) > 0.0 {
-                        Some(r - 1)
-                    } else {
-                        None
-                    }
+            }
+
+            // Bouton de l'analyse rapide, au coin de la sélection.
+            if sel.start != sel.end
+                && self.edit.is_none()
+                && self.qa.is_none()
+                && !resp.dragged()
+                && self.dragging_col.is_none()
+            {
+                let sr = cell_rect(sel.start.row, sel.start.col)
+                    .union(cell_rect(sel.end.row, sel.end.col));
+                // En mode tablette, la poignée de sélection prend le coin.
+                let br = if tactile {
+                    Rect::from_min_size(sr.right_top() + Vec2::new(6.0, 0.0), Vec2::splat(34.0))
+                } else {
+                    Rect::from_min_size(sr.right_bottom() + Vec2::new(2.0, 2.0), Vec2::splat(22.0))
                 };
-                // Formules en clair : explication au survol.
-                if self.explain_formulas
-                    && self.edit.is_none()
-                    && !resp.dragged()
-                    && let Some(hp) = resp.hover_pos()
-                    && filter_buttons.iter().all(|(b, _)| !b.contains(hp))
-                    && let Some(cell) = to_cell(hp)
-                    && self.wb.input(self.sheet, cell).starts_with('=')
-                {
-                    let input = self.wb.input(self.sheet, cell).to_string();
-                    let tree = self.wb.formula_tree(self.sheet, &input);
-                    let err = self.wb.error_cause(self.sheet, cell);
-                    resp.clone().on_hover_ui_at_pointer(|ui| {
-                        ui.set_max_width(380.0);
-                        ui.label(RichText::new(&input).monospace());
-                        if let Some(t) = &tree {
-                            ui.label(explain_formula(t));
-                        }
-                        if let Some(e) = &err {
-                            ui.colored_label(Color32::from_rgb(0xD0, 0x30, 0x2A), error_text(e));
-                        }
-                    });
-                }
-                // Clic sur un bouton de filtre : son menu, sans changer la sélection.
-                let on_filter_button = resp
-                    .interact_pointer_pos()
-                    .and_then(|p| filter_buttons.iter().find(|(b, _)| b.contains(p)).copied());
-                if let Some((b, c)) = on_filter_button {
-                    if resp.clicked() {
+                if body.intersect(clip).contains_rect(br) {
+                    let b = ui
+                        .put(br, egui::Button::new("⚡").small())
+                        .on_hover_text(tr(
+                            "Analyse rapide (Ctrl+Q) : totaux, graphiques, mises en forme",
+                        ));
+                    if b.clicked() {
                         let ctx = ui.ctx().clone();
-                        if self.filter_popup.as_ref().is_some_and(|f| f.col == c) {
-                            self.filter_popup = None;
-                        } else {
-                            self.open_filter_popup(&ctx, c, b.left_bottom() + Vec2::new(0.0, 2.0));
-                        }
+                        self.open_quick_analysis(&ctx, Some(br.right_bottom()));
                     }
-                } else if let Some(p) = resp.interact_pointer_pos() {
-                    // Redimensionner une colonne : glisser son bord dans l'en-tête.
-                    if resp.drag_started() && p.y < top + row_hd {
-                        let border = (1..xs.len()).find(|&k| {
-                            let bx = if k <= fc as usize { left } else { origin.x } + xs[k];
-                            (bx - p.x).abs() < tol && (k <= fc as usize || bx >= left + band_x)
-                        });
-                        if let Some(k) = border {
-                            self.dragging_col = Some(((k - 1) as u32, p.x));
-                        }
+                }
+            }
+
+            // En-têtes (dessinés par-dessus, collés aux bords visibles)
+            let head_font = FontId::proportional(12.5 * k);
+            let col_heads = Rect::from_min_max(
+                Pos2::new(left + band_x, top),
+                Pos2::new(clip.right(), top + row_hd),
+            );
+            let row_heads = Rect::from_min_max(
+                Pos2::new(left, top + band_y),
+                Pos2::new(left + head_w, clip.bottom()),
+            );
+            for c in (0..fc).chain(first_col.max(fc)..last_col) {
+                let p = if c < fc {
+                    painter.clone()
+                } else {
+                    painter.with_clip_rect(col_heads.intersect(clip))
+                };
+                let cr = cell_rect(0, c);
+                let hr = Rect::from_min_max(
+                    Pos2::new(cr.left(), top),
+                    Pos2::new(cr.right(), top + row_hd),
+                );
+                let on = c >= sel.start.col && c <= sel.end.col;
+                p.rect_filled(
+                    hr,
+                    0.0,
+                    if on {
+                        accent.gamma_multiply(0.25)
+                    } else {
+                        head_bg
+                    },
+                );
+                p.line_segment([hr.right_top(), hr.right_bottom()], Stroke::new(1.0, line));
+                p.text(
+                    hr.center(),
+                    Align2::CENTER_CENTER,
+                    varium_calc::col_name(c),
+                    head_font.clone(),
+                    ink,
+                );
+            }
+            for r in (0..fr.min(rows)).chain(first_row.max(fr)..last_row) {
+                if hidden.contains(&r) {
+                    continue;
+                }
+                let p = if r < fr {
+                    painter.clone()
+                } else {
+                    painter.with_clip_rect(row_heads.intersect(clip))
+                };
+                let y = row_y(r);
+                let hr =
+                    Rect::from_min_max(Pos2::new(left, y), Pos2::new(left + head_w, y + row_h(r)));
+                let on = r >= sel.start.row && r <= sel.end.row;
+                p.rect_filled(
+                    hr,
+                    0.0,
+                    if on {
+                        accent.gamma_multiply(0.25)
+                    } else {
+                        head_bg
+                    },
+                );
+                p.line_segment(
+                    [hr.left_bottom(), hr.right_bottom()],
+                    Stroke::new(1.0, line),
+                );
+                // Numéros en bleu sous des lignes masquées, comme dans Calc.
+                let after_hidden = r > 0 && hidden.contains(&(r - 1));
+                p.text(
+                    hr.center(),
+                    Align2::CENTER_CENTER,
+                    (r + 1).to_string(),
+                    head_font.clone(),
+                    if after_hidden || hidden.contains(&(r + 1)) {
+                        accent
+                    } else {
+                        ink
+                    },
+                );
+            }
+            painter.rect_filled(
+                Rect::from_min_size(Pos2::new(left, top), Vec2::new(head_w, row_hd)),
+                0.0,
+                head_bg,
+            );
+
+            // Souris : sélection, édition, largeur des colonnes. Dans les
+            // volets figés, la position ne dépend pas du défilement.
+            let to_col = |x: f32| -> Option<u32> {
+                let local = if x < left + band_x {
+                    x - left
+                } else {
+                    x - origin.x
+                };
+                xs.windows(2)
+                    .position(|w| local >= w[0] && local < w[1])
+                    .map(|c| c as u32)
+            };
+            let to_row = |y: f32| -> i64 {
+                let local = if y < top + band_y {
+                    y - top
+                } else {
+                    y - origin.y
+                } - row_hd;
+                if local < 0.0 {
+                    -1
+                } else {
+                    i64::from(row_at(local))
+                }
+            };
+            let to_cell = |p: Pos2| -> Option<CellRef> {
+                if p.y < top + row_hd || p.x < left + head_w {
+                    return None;
+                }
+                let r = to_row(p.y);
+                let c = to_col(p.x)?;
+                (r >= 0).then(|| CellRef::new(r as u32, c))
+            };
+            // Mode tablette : bords des en-têtes gardés pour le redimensionnement,
+            // et poignée ronde au coin de la sélection pour l'étendre au doigt.
+            if tactile {
+                let ctx = ui.ctx().clone();
+                for c in (0..fc).chain(first_col.max(fc)..last_col) {
+                    let bx = col_x(c) + widths[c as usize];
+                    crate::tactile::zone_exclue(
+                        &ctx,
+                        Rect::from_center_size(
+                            Pos2::new(bx, top + row_hd / 2.0),
+                            Vec2::new(2.0 * tol, row_hd),
+                        ),
+                    );
+                }
+                for r in (0..fr.min(rows)).chain(first_row.max(fr)..last_row) {
+                    let by = row_y(r) + row_h(r);
+                    crate::tactile::zone_exclue(
+                        &ctx,
+                        Rect::from_center_size(
+                            Pos2::new(left + head_w / 2.0, by),
+                            Vec2::new(head_w, 2.0 * tol),
+                        ),
+                    );
+                }
+                let sr = cell_rect(sel.start.row, sel.start.col)
+                    .union(cell_rect(sel.end.row, sel.end.col));
+                let coin = sr.right_bottom();
+                let cellules = Rect::from_min_max(Pos2::new(left + head_w, top + row_hd), clip.max);
+                if self.edit.is_none() && cellules.expand(2.0).contains(coin) {
+                    let prise = Rect::from_center_size(coin, Vec2::splat(crate::tactile::CIBLE));
+                    crate::tactile::zone_exclue(&ctx, prise);
+                    let h = ui.interact(prise, resp.id.with("poignee"), Sense::drag());
+                    painter.circle(coin, 7.5, Color32::WHITE, Stroke::new(2.5, accent));
+                    if h.drag_started() {
+                        self.commit();
+                        self.anchor = sel.start;
+                        self.cur = sel.end;
                     }
-                    // Hauteur d'une ligne : glisser son bord bas dans l'en-tête.
-                    if resp.drag_started()
-                        && self.dragging_col.is_none()
-                        && p.x < left + head_w
-                        && p.y >= top + row_hd
-                        && let Some(r) = row_border(p.y)
+                    if h.dragged()
+                        && let Some(cell) = h.interact_pointer_pos().and_then(to_cell)
                     {
-                        self.snapshot();
-                        self.dragging_row = Some(r);
-                    }
-                    if let Some((c, _)) = self.dragging_col {
-                        let w = ((p.x - col_x(c)) / k).clamp(30.0, 600.0);
-                        if let Some(s) = self.wb.sheets.get_mut(self.sheet) {
-                            s.col_widths.insert(c, w);
-                        }
-                    } else if let Some(r) = self.dragging_row {
-                        let h = ((p.y - row_y(r)) / k).clamp(8.0, 600.0);
-                        if let Some(s) = self.wb.sheets.get_mut(self.sheet) {
-                            s.row_heights.insert(r, h);
-                        }
-                    } else if let Some(cell) = to_cell(p) {
-                        if resp.drag_started() || resp.clicked() {
-                            self.commit();
-                            let shift = ui.input(|i| i.modifiers.shift);
-                            self.cur = cell;
-                            if !shift {
-                                self.anchor = cell;
-                            }
-                        } else if resp.dragged() {
-                            self.cur = cell;
-                        }
-                    } else if resp.clicked() && p.y < top + row_hd && p.x >= left + head_w {
-                        // Clic sur une lettre de colonne : toute la colonne.
-                        if let Some(c) = to_col(p.x) {
-                            self.commit();
-                            self.anchor = CellRef::new(0, c);
-                            self.cur = CellRef::new(used_r.max(1) - 1, c);
-                        }
-                    } else if resp.clicked() && p.x < left + head_w && p.y >= top + row_hd {
-                        let r = to_row(p.y);
-                        if r >= 0 {
-                            self.commit();
-                            self.anchor = CellRef::new(r as u32, 0);
-                            self.cur = CellRef::new(r as u32, used_c.max(1) - 1);
-                        }
+                        self.cur = cell;
                     }
                 }
-                if resp.drag_stopped() {
-                    self.dragging_col = None;
-                    self.dragging_row = None;
+            }
+            // Ligne dont le bord bas est sous le pointeur (en-tête des lignes).
+            let row_border = |y: f32| -> Option<u32> {
+                let r = to_row(y);
+                if r < 0 {
+                    return None;
                 }
-                // Double-clic sur le bord d'une ligne : hauteur ajustée au contenu.
-                let fit = resp
-                    .interact_pointer_pos()
-                    .filter(|p| resp.double_clicked() && p.x < left + head_w && p.y >= top + row_hd)
-                    .and_then(|p| row_border(p.y));
-                if let Some(r) = fit {
+                let r = r as u32;
+                let bottom = row_y(r) + row_h(r);
+                if (bottom - y).abs() <= tol {
+                    Some(r)
+                } else if r > 0 && (row_y(r) - y).abs() <= tol && row_h(r - 1) > 0.0 {
+                    Some(r - 1)
+                } else {
+                    None
+                }
+            };
+            // Formules en clair : explication au survol.
+            if self.explain_formulas
+                && self.edit.is_none()
+                && !resp.dragged()
+                && let Some(hp) = resp.hover_pos()
+                && filter_buttons.iter().all(|(b, _)| !b.contains(hp))
+                && let Some(cell) = to_cell(hp)
+                && self.wb.input(self.sheet, cell).starts_with('=')
+            {
+                let input = self.wb.input(self.sheet, cell).to_string();
+                let tree = self.wb.formula_tree(self.sheet, &input);
+                let err = self.wb.error_cause(self.sheet, cell);
+                resp.clone().on_hover_ui_at_pointer(|ui| {
+                    ui.set_max_width(380.0);
+                    ui.label(RichText::new(&input).monospace());
+                    if let Some(t) = &tree {
+                        ui.label(explain_formula(t));
+                    }
+                    if let Some(e) = &err {
+                        ui.colored_label(Color32::from_rgb(0xD0, 0x30, 0x2A), error_text(e));
+                    }
+                });
+            }
+            // Clic sur un bouton de filtre : son menu, sans changer la sélection.
+            let on_filter_button = resp
+                .interact_pointer_pos()
+                .and_then(|p| filter_buttons.iter().find(|(b, _)| b.contains(p)).copied());
+            if let Some((b, c)) = on_filter_button {
+                if resp.clicked() {
                     let ctx = ui.ctx().clone();
-                    self.snapshot();
-                    self.fit_row(&ctx, r);
-                } else if resp.double_clicked()
-                    && self.dragging_col.is_none()
-                    && on_filter_button.is_none()
-                    && resp
-                        .interact_pointer_pos()
-                        .is_some_and(|p| p.x >= left + head_w)
-                {
-                    self.anchor = self.cur;
-                    self.start_edit(None);
+                    if self.filter_popup.as_ref().is_some_and(|f| f.col == c) {
+                        self.filter_popup = None;
+                    } else {
+                        self.open_filter_popup(&ctx, c, b.left_bottom() + Vec2::new(0.0, 2.0));
+                    }
                 }
-                // Clic droit ou appui long : la cellule (ou l'en-tête) est sélectionnée,
-                // puis son menu.
-                if resp.secondary_clicked()
-                    && let Some(p) = resp.interact_pointer_pos()
+            } else if let Some(p) = resp.interact_pointer_pos() {
+                // Redimensionner une colonne : glisser son bord dans l'en-tête.
+                if resp.drag_started() && p.y < top + row_hd {
+                    let border = (1..xs.len()).find(|&k| {
+                        let bx = if k <= fc as usize { left } else { origin.x } + xs[k];
+                        (bx - p.x).abs() < tol && (k <= fc as usize || bx >= left + band_x)
+                    });
+                    if let Some(k) = border {
+                        self.dragging_col = Some(((k - 1) as u32, p.x));
+                    }
+                }
+                // Hauteur d'une ligne : glisser son bord bas dans l'en-tête.
+                if resp.drag_started()
+                    && self.dragging_col.is_none()
+                    && p.x < left + head_w
+                    && p.y >= top + row_hd
+                    && let Some(r) = row_border(p.y)
                 {
-                    if let Some(cell) = to_cell(p) {
-                        if !sel_contains(sel, cell) {
-                            self.commit();
-                            self.cur = cell;
+                    self.snapshot();
+                    self.dragging_row = Some(r);
+                }
+                if let Some((c, _)) = self.dragging_col {
+                    let w = ((p.x - col_x(c)) / k).clamp(30.0, 600.0);
+                    if let Some(s) = self.wb.sheets.get_mut(self.sheet) {
+                        s.col_widths.insert(c, w);
+                    }
+                } else if let Some(r) = self.dragging_row {
+                    let h = ((p.y - row_y(r)) / k).clamp(8.0, 600.0);
+                    if let Some(s) = self.wb.sheets.get_mut(self.sheet) {
+                        s.row_heights.insert(r, h);
+                    }
+                } else if let Some(cell) = to_cell(p) {
+                    if resp.drag_started() || resp.clicked() {
+                        self.commit();
+                        let shift = ui.input(|i| i.modifiers.shift);
+                        self.cur = cell;
+                        if !shift {
                             self.anchor = cell;
                         }
-                    } else if p.y < top + row_hd && p.x >= left + head_w {
-                        if let Some(c) = to_col(p.x) {
-                            self.commit();
-                            self.anchor = CellRef::new(0, c);
-                            self.cur = CellRef::new(used_r.max(1) - 1, c);
-                        }
-                    } else if p.x < left + head_w && p.y >= top + row_hd {
-                        let r = to_row(p.y);
-                        if r >= 0 {
-                            self.commit();
-                            self.anchor = CellRef::new(r as u32, 0);
-                            self.cur = CellRef::new(r as u32, used_c.max(1) - 1);
-                        }
+                    } else if resp.dragged() {
+                        self.cur = cell;
+                    }
+                } else if resp.clicked() && p.y < top + row_hd && p.x >= left + head_w {
+                    // Clic sur une lettre de colonne : toute la colonne.
+                    if let Some(c) = to_col(p.x) {
+                        self.commit();
+                        self.anchor = CellRef::new(0, c);
+                        self.cur = CellRef::new(used_r.max(1) - 1, c);
+                    }
+                } else if resp.clicked() && p.x < left + head_w && p.y >= top + row_hd {
+                    let r = to_row(p.y);
+                    if r >= 0 {
+                        self.commit();
+                        self.anchor = CellRef::new(r as u32, 0);
+                        self.cur = CellRef::new(r as u32, used_c.max(1) - 1);
                     }
                 }
-                let mut choisie = None;
-                resp.context_menu(|ui| choisie = self.menu_cellule(ui));
-                if let Some(a) = choisie {
-                    let ctx = ui.ctx().clone();
-                    self.perform(&ctx, a);
+            }
+            if resp.drag_stopped() {
+                self.dragging_col = None;
+                self.dragging_row = None;
+            }
+            // Double-clic sur le bord d'une ligne : hauteur ajustée au contenu.
+            let fit = resp
+                .interact_pointer_pos()
+                .filter(|p| resp.double_clicked() && p.x < left + head_w && p.y >= top + row_hd)
+                .and_then(|p| row_border(p.y));
+            if let Some(r) = fit {
+                let ctx = ui.ctx().clone();
+                self.snapshot();
+                self.fit_row(&ctx, r);
+            } else if resp.double_clicked()
+                && self.dragging_col.is_none()
+                && on_filter_button.is_none()
+                && resp
+                    .interact_pointer_pos()
+                    .is_some_and(|p| p.x >= left + head_w)
+            {
+                self.anchor = self.cur;
+                self.start_edit(None);
+            }
+            // Clic droit ou appui long : la cellule (ou l'en-tête) est sélectionnée,
+            // puis son menu.
+            if resp.secondary_clicked()
+                && let Some(p) = resp.interact_pointer_pos()
+            {
+                if let Some(cell) = to_cell(p) {
+                    if !sel_contains(sel, cell) {
+                        self.commit();
+                        self.cur = cell;
+                        self.anchor = cell;
+                    }
+                } else if p.y < top + row_hd && p.x >= left + head_w {
+                    if let Some(c) = to_col(p.x) {
+                        self.commit();
+                        self.anchor = CellRef::new(0, c);
+                        self.cur = CellRef::new(used_r.max(1) - 1, c);
+                    }
+                } else if p.x < left + head_w && p.y >= top + row_hd {
+                    let r = to_row(p.y);
+                    if r >= 0 {
+                        self.commit();
+                        self.anchor = CellRef::new(r as u32, 0);
+                        self.cur = CellRef::new(r as u32, used_c.max(1) - 1);
+                    }
                 }
-                if resp.clicked() || resp.drag_started() {
-                    resp.request_focus();
-                }
+            }
+            let mut choisie = None;
+            resp.context_menu(|ui| choisie = self.menu_cellule(ui));
+            if let Some(a) = choisie {
+                let ctx = ui.ctx().clone();
+                self.perform(&ctx, a);
+            }
+            if resp.clicked() || resp.drag_started() {
+                resp.request_focus();
+            }
 
-                // Éditeur dans la cellule
-                if self.edit.is_some() {
-                    self.cell_editor(ui, ar);
-                }
+            // Éditeur dans la cellule
+            if self.edit.is_some() {
+                self.cell_editor(ui, ar);
+            }
 
-                // Garder la cellule active visible, à droite et sous les volets figés.
-                if ui.input(|i| {
-                    i.events
-                        .iter()
-                        .any(|e| matches!(e, egui::Event::Key { pressed: true, .. }))
-                }) {
-                    let (x0, x1) = if self.cur.col < fc {
-                        (left + band_x, left + band_x + 1.0)
-                    } else {
-                        (ar.left() - band_x, ar.right())
-                    };
-                    let (y0, y1) = if self.cur.row < fr {
-                        (top + band_y, top + band_y + 1.0)
-                    } else {
-                        (ar.top() - band_y, ar.bottom())
-                    };
-                    ui.scroll_to_rect(
-                        Rect::from_min_max(Pos2::new(x0, y0), Pos2::new(x1, y1)),
-                        None,
-                    );
-                }
-            });
+            // Garder la cellule active visible, à droite et sous les volets figés.
+            if ui.input(|i| {
+                i.events
+                    .iter()
+                    .any(|e| matches!(e, egui::Event::Key { pressed: true, .. }))
+            }) {
+                let (x0, x1) = if self.cur.col < fc {
+                    (left + band_x, left + band_x + 1.0)
+                } else {
+                    (ar.left() - band_x, ar.right())
+                };
+                let (y0, y1) = if self.cur.row < fr {
+                    (top + band_y, top + band_y + 1.0)
+                } else {
+                    (ar.top() - band_y, ar.bottom())
+                };
+                ui.scroll_to_rect(
+                    Rect::from_min_max(Pos2::new(x0, y0), Pos2::new(x1, y1)),
+                    None,
+                );
+            }
+        });
         self.grid_offset = sortie.state.clamped_offset();
         // Au doigt, glisser dans la grille la fait défiler (l'appui long sélectionne).
         crate::tactile::zone_defilement(ui.ctx(), sortie.inner_rect);
@@ -2619,7 +2652,7 @@ impl CalcApp {
             .map(|s| s.cond_formats.clone())
             .unwrap_or_default();
         let selection = self.selection();
-        egui::Window::new(tr("Mise en forme conditionnelle"))
+        crate::tactile::fenetre(egui::Window::new(tr("Mise en forme conditionnelle")), ctx)
             .id(egui::Id::unique("calc-cond-dialog"))
             .open(&mut open)
             .resizable(true)
@@ -3897,7 +3930,7 @@ impl CalcApp {
         };
         let mut open = true;
         let mut apply = false;
-        egui::Window::new(tr("Collage spécial"))
+        crate::tactile::fenetre(egui::Window::new(tr("Collage spécial")), ctx)
             .id(egui::Id::unique("calc-paste-special"))
             .open(&mut open)
             .collapsible(false)
@@ -4412,7 +4445,7 @@ impl CalcApp {
         let mut open = true;
         let mut insert = false;
         let mut cancel = false;
-        egui::Window::new(tr("Assistant de formule"))
+        crate::tactile::fenetre(egui::Window::new(tr("Assistant de formule")), ctx)
             .id(egui::Id::unique("calc-formula-wizard"))
             .open(&mut open)
             .default_width(560.0)
@@ -4684,7 +4717,7 @@ impl CalcApp {
         let mut insert = false;
         let mut with_chart = false;
         let frequent: Vec<String> = self.recent_questions().into_iter().take(8).collect();
-        egui::Window::new(tr("Poser une question"))
+        crate::tactile::fenetre(egui::Window::new(tr("Poser une question")), ctx)
             .id(egui::Id::unique("calc-question"))
             .open(&mut open)
             .default_width(460.0)
@@ -4857,7 +4890,7 @@ impl CalcApp {
         let mut open = true;
         let mut aller: Option<(usize, CellRef)> = None;
         let mut relancer = false;
-        egui::Window::new(tr("Relire le classeur"))
+        crate::tactile::fenetre(egui::Window::new(tr("Relire le classeur")), ctx)
             .id(egui::Id::unique("calc-relecture"))
             .open(&mut open)
             .default_width(520.0)
@@ -6242,7 +6275,7 @@ impl CalcApp {
         }
         let mut open = true;
         let mut chosen = None;
-        egui::Window::new(tr("Nouveau depuis un modèle"))
+        crate::tactile::fenetre(egui::Window::new(tr("Nouveau depuis un modèle")), ctx)
             .id(egui::Id::unique("calc-templates"))
             .open(&mut open)
             .default_width(560.0)
@@ -6342,7 +6375,7 @@ impl CalcApp {
             varium_calc::quote_sheet_name(&d.spec.source_sheet),
             d.spec.source.name()
         );
-        egui::Window::new(tr("Tableau croisé dynamique"))
+        crate::tactile::fenetre(egui::Window::new(tr("Tableau croisé dynamique")), ctx)
             .id(egui::Id::unique("calc-pivot"))
             .open(&mut open)
             .default_width(760.0)
@@ -6722,7 +6755,7 @@ impl CalcApp {
         let mut open = true;
         let mut save = false;
         let mut reclass = false;
-        egui::Window::new(tr("Règles de catégories"))
+        crate::tactile::fenetre(egui::Window::new(tr("Règles de catégories")), ctx)
             .id(egui::Id::unique("calc-bank-rules"))
             .open(&mut open)
             .default_width(460.0)
@@ -6821,7 +6854,7 @@ impl CalcApp {
         let mut open = true;
         let mut save = false;
         let mut fetch = false;
-        egui::Window::new(tr("Taux de change"))
+        crate::tactile::fenetre(egui::Window::new(tr("Taux de change")), ctx)
             .id(egui::Id::unique("calc-rates"))
             .open(&mut open)
             .default_width(380.0)

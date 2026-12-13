@@ -47,6 +47,7 @@ pub(crate) fn reveiller() {
 /// lancement (le fichier qui a lancé l'app arrive avec lui).
 pub fn avant_lancement() {
     lancement::observer_le_lancement();
+    ecran::observer_le_clavier();
 }
 
 /// Options d'eframe propres à iPadOS : l'état de l'interface est enregistré dans
@@ -147,8 +148,14 @@ impl<A: eframe::App> eframe::App for Enveloppe<A> {
             if !self.clavier_pret {
                 // La fenêtre de winit existe maintenant : ses classes aussi.
                 self.clavier_pret = clavier::installer(mtm);
+                if self.clavier_pret {
+                    ecran::orientation_demandee(mtm);
+                }
             }
             ecran::relever(mtm, ctx, raw_input);
+            // Le clavier virtuel, pour l'interface tactile (`tactile::hauteur_clavier`).
+            let clavier = ecran::hauteur_clavier(mtm) as f32 / ctx.zoom_factor().max(0.1);
+            ctx.data_mut(|d| d.insert_temp(crate::tactile::id_clavier(), clavier));
             if self.clavier_pret {
                 clavier::garder_le_clavier(mtm);
             }

@@ -183,10 +183,6 @@ pub fn largeur(w: f32) -> Largeur {
     }
 }
 
-pub fn largeur_ctx(ctx: &Context) -> Largeur {
-    largeur(ctx.content_rect().width())
-}
-
 /// Les panneaux latéraux deviennent-ils des tiroirs à cette largeur ?
 pub fn tiroirs_pour(w: f32, tactile: bool) -> bool {
     w < if tactile {
@@ -309,7 +305,11 @@ pub fn appliquer(ctx: &Context, tactile: bool, mobile: bool) {
 /// Les marges à retirer de la fenêtre : les plus grandes de celles d'egui-winit
 /// (`base`) et de celles de la plateforme (pour ne pas les compter deux fois), et
 /// le clavier virtuel en bas.
-pub fn marges_combinees(base: egui::epaint::MarginF32, sures: Margin, clavier: f32) -> egui::epaint::MarginF32 {
+pub fn marges_combinees(
+    base: egui::epaint::MarginF32,
+    sures: Margin,
+    clavier: f32,
+) -> egui::epaint::MarginF32 {
     let mut m = base;
     m.left = m.left.max(sures.left as f32);
     m.right = m.right.max(sures.right as f32);
@@ -363,21 +363,33 @@ fn id_zones() -> Id {
 /// Dans `rect`, un doigt fait défiler au lieu de sélectionner (mode tablette).
 pub fn zone_defilement(ctx: &Context, rect: Rect) {
     if actif() {
-        ctx.data_mut(|d| d.get_temp_mut_or_default::<Zones>(id_zones()).defilement.push(rect));
+        ctx.data_mut(|d| {
+            d.get_temp_mut_or_default::<Zones>(id_zones())
+                .defilement
+                .push(rect)
+        });
     }
 }
 
 /// `rect` (une poignée) garde le geste pour lui, même dans une zone de défilement.
 pub fn zone_exclue(ctx: &Context, rect: Rect) {
     if actif() {
-        ctx.data_mut(|d| d.get_temp_mut_or_default::<Zones>(id_zones()).exclues.push(rect));
+        ctx.data_mut(|d| {
+            d.get_temp_mut_or_default::<Zones>(id_zones())
+                .exclues
+                .push(rect)
+        });
     }
 }
 
 /// Dans `rect`, deux doigts pincent (le pointeur du premier doigt est annulé).
 pub fn zone_pincement(ctx: &Context, rect: Rect) {
     if actif() {
-        ctx.data_mut(|d| d.get_temp_mut_or_default::<Zones>(id_zones()).pincement.push(rect));
+        ctx.data_mut(|d| {
+            d.get_temp_mut_or_default::<Zones>(id_zones())
+                .pincement
+                .push(rect)
+        });
     }
 }
 
@@ -390,7 +402,9 @@ pub fn prendre_zones(ctx: &Context) -> Zones {
 enum Geste {
     Aucun,
     /// egui reçoit tout, comme d'habitude.
-    Libre { pince: bool },
+    Libre {
+        pince: bool,
+    },
     /// Un doigt posé dans une zone de défilement : on ne sait pas encore s'il
     /// touche, glisse ou appuie longtemps ; l'appui du pointeur est retenu.
     Attente {
@@ -400,9 +414,14 @@ enum Geste {
         modifiers: egui::Modifiers,
     },
     /// Le doigt fait défiler.
-    Defile { dernier: Pos2, t: f64 },
+    Defile {
+        dernier: Pos2,
+        t: f64,
+    },
     /// Plusieurs doigts : pincement, défilement à deux doigts.
-    Multi { defile: bool },
+    Multi {
+        defile: bool,
+    },
 }
 
 /// Trie l'entrée brute avant chaque image (voir le haut du fichier).
@@ -492,7 +511,11 @@ impl Defileur {
         for e in std::mem::take(&mut raw.events) {
             match e {
                 Event::Touch {
-                    id, phase, pos, force, ..
+                    id,
+                    phase,
+                    pos,
+                    force,
+                    ..
                 } => {
                     self.toucher(id.0, phase, pos, force, now, zones, &mut out);
                     out.push(e);
@@ -509,7 +532,14 @@ impl Defileur {
                     pressed,
                     modifiers,
                 } => match (&mut self.geste, pressed) {
-                    (Geste::Attente { appui, modifiers: m, .. }, true) => {
+                    (
+                        Geste::Attente {
+                            appui,
+                            modifiers: m,
+                            ..
+                        },
+                        true,
+                    ) => {
                         *appui = Some(pos);
                         *m = modifiers;
                     }
@@ -730,7 +760,10 @@ fn id_frappes() -> Id {
 
 /// Ajoute un événement à l'entrée de l'image suivante (texte, touche, copier…).
 pub fn injecter(ctx: &Context, e: Event) {
-    ctx.data_mut(|d| d.get_temp_mut_or_default::<Vec<Event>>(id_frappes()).push(e));
+    ctx.data_mut(|d| {
+        d.get_temp_mut_or_default::<Vec<Event>>(id_frappes())
+            .push(e)
+    });
     ctx.request_repaint();
 }
 
@@ -839,18 +872,20 @@ impl Encreur {
         self.trace.is_some()
     }
 
-    /// Un doigt peut-il dessiner maintenant ?
-    fn doigt_permis(&self, now: f64) -> bool {
-        !stylet_seul() && self.stylet_vu.is_none_or(|t| now - t > PAUME)
+    /// Un doigt peut-il dessiner maintenant ? (`doigts` : l'outil le permet.)
+    fn doigt_permis(&self, now: f64, doigts: bool) -> bool {
+        doigts && !stylet_seul() && self.stylet_vu.is_none_or(|t| now - t > PAUME)
     }
 
     /// Les traits de cette image dans `zone`, depuis des contacts déjà lus.
+    /// `doigts` : les doigts et la souris dessinent aussi (sinon le stylet seul).
     pub fn lire_contacts(
         &mut self,
         cs: &[Contact],
         souris: Option<(bool, bool, Option<Pos2>)>,
         zone: Rect,
         now: f64,
+        doigts: bool,
     ) -> Vec<Trace> {
         let mut out = Vec::new();
         for c in cs {
@@ -860,7 +895,7 @@ impl Encreur {
             match self.trace {
                 None if c.phase == TouchPhase::Start
                     && zone.contains(c.pos)
-                    && (c.stylet() || self.doigt_permis(now)) =>
+                    && (c.stylet() || self.doigt_permis(now, doigts)) =>
                 {
                     self.trace = Some(c.id);
                     out.push(Trace::Debut(c.pos, c.force));
@@ -890,7 +925,7 @@ impl Encreur {
             && let Some((presse, enfonce, pos)) = souris
         {
             match (self.trace, pos) {
-                (None, Some(p)) if presse && zone.contains(p) => {
+                (None, Some(p)) if presse && doigts && zone.contains(p) => {
                     self.trace = Some(SOURIS);
                     out.push(Trace::Debut(p, None));
                 }
@@ -906,7 +941,7 @@ impl Encreur {
     }
 
     /// Les traits de cette image dans `zone`.
-    pub fn lire(&mut self, ctx: &Context, zone: Rect) -> Vec<Trace> {
+    pub fn lire(&mut self, ctx: &Context, zone: Rect, doigts: bool) -> Vec<Trace> {
         let cs = contacts(ctx);
         let (souris, now) = ctx.input(|i| {
             let tactile = i.any_touches();
@@ -921,7 +956,7 @@ impl Encreur {
                 i.time,
             )
         });
-        self.lire_contacts(&cs, souris, zone, now)
+        self.lire_contacts(&cs, souris, zone, now, doigts)
     }
 }
 
@@ -1009,8 +1044,16 @@ pub fn decalage_zoom(offset: Vec2, centre: Vec2, avant: f32, apres: f32) -> Vec2
 pub fn poignee(ui: &mut Ui) -> Response {
     let (r, resp) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 18.0), Sense::drag());
     let barre = Rect::from_center_size(r.center(), Vec2::new(40.0, 5.0));
-    ui.painter()
-        .rect_filled(barre, 2.5, ui.visuals().widgets.inactive.fg_stroke.color.gamma_multiply(0.5));
+    ui.painter().rect_filled(
+        barre,
+        2.5,
+        ui.visuals()
+            .widgets
+            .inactive
+            .fg_stroke
+            .color
+            .gamma_multiply(0.5),
+    );
     if resp.hovered() || resp.dragged() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeVertical);
     }
@@ -1019,7 +1062,15 @@ pub fn poignee(ui: &mut Ui) -> Response {
 
 /// Un panneau présenté en tiroir : feuille en bas en largeur compacte, sur le côté
 /// droit sinon. Poignée et ✕ pour le fermer (tirer la feuille vers le bas aussi).
-pub fn tiroir(ctx: &Context, id: &str, titre: &str, ouvert: &mut bool, contenu: impl FnOnce(&mut Ui)) {
+/// `defile` : le contenu n'a pas sa propre zone de défilement.
+pub fn tiroir(
+    ctx: &Context,
+    id: &str,
+    titre: &str,
+    ouvert: &mut bool,
+    defile: bool,
+    contenu: impl FnOnce(&mut Ui),
+) {
     if !*ouvert {
         return;
     }
@@ -1028,7 +1079,9 @@ pub fn tiroir(ctx: &Context, id: &str, titre: &str, ouvert: &mut bool, contenu: 
     let id = Id::unique(("varium-tiroir", id));
     let tire: f32 = ctx.data(|d| d.get_temp(id.with("tire"))).unwrap_or(0.0);
     let rect = if bas {
-        let h = (ecran.height() * 0.62).max(240.0).min(ecran.height() - 40.0);
+        let h = (ecran.height() * 0.62)
+            .max(240.0)
+            .min(ecran.height() - 40.0);
         Rect::from_min_size(
             Pos2::new(ecran.left(), ecran.bottom() - h + tire.max(0.0)),
             Vec2::new(ecran.width(), h),
@@ -1095,10 +1148,15 @@ pub fn tiroir(ctx: &Context, id: &str, titre: &str, ouvert: &mut bool, contenu: 
                     });
                 });
                 ui.separator();
-                egui::ScrollArea::vertical()
-                    .id_salt(id.with("defile"))
-                    .auto_shrink(false)
-                    .show(ui, contenu);
+                // Le contenu défile ici, sauf s'il a déjà sa propre zone de défilement.
+                if defile {
+                    egui::ScrollArea::vertical()
+                        .id_salt(id.with("defile"))
+                        .auto_shrink(false)
+                        .show(ui, contenu);
+                } else {
+                    contenu(ui);
+                }
             });
         });
     if fermer {
@@ -1180,7 +1238,10 @@ mod tests {
     fn zones() -> Zones {
         Zones {
             defilement: vec![Rect::from_min_size(Pos2::ZERO, Vec2::splat(500.0))],
-            exclues: vec![Rect::from_min_size(Pos2::new(400.0, 400.0), Vec2::splat(40.0))],
+            exclues: vec![Rect::from_min_size(
+                Pos2::new(400.0, 400.0),
+                Vec2::splat(40.0),
+            )],
             pincement: vec![],
         }
     }
@@ -1219,14 +1280,27 @@ mod tests {
         let mut tout = passe(&mut d, &z, 0.0, doigt(1, TouchPhase::Start, 100.0, 300.0));
         for k in 1..=5 {
             let y = 300.0 - 30.0 * k as f32;
-            tout.extend(passe(&mut d, &z, 0.016 * k as f64, doigt(1, TouchPhase::Move, 100.0, y)));
+            tout.extend(passe(
+                &mut d,
+                &z,
+                0.016 * k as f64,
+                doigt(1, TouchPhase::Move, 100.0, y),
+            ));
         }
-        tout.extend(passe(&mut d, &z, 0.09, doigt(1, TouchPhase::End, 100.0, 150.0)));
+        tout.extend(passe(
+            &mut d,
+            &z,
+            0.09,
+            doigt(1, TouchPhase::End, 100.0, 150.0),
+        ));
         // Jamais d'appui : rien n'est sélectionné.
         assert!(appuis(&tout).is_empty());
         // Le contenu monte avec le doigt.
         assert!((defilement(&tout).y + 150.0).abs() < 0.01);
-        assert!(!tout.iter().any(|e| matches!(e, Event::PointerGone)), "le pointeur reste pour l'inertie");
+        assert!(
+            !tout.iter().any(|e| matches!(e, Event::PointerGone)),
+            "le pointeur reste pour l'inertie"
+        );
         // L'inertie continue puis s'arrête.
         let mut t = 0.09;
         let mut encore = Vec2::ZERO;
@@ -1281,12 +1355,27 @@ mod tests {
     fn deux_doigts_defilent_sans_selectionner() {
         let (mut d, z) = (Defileur::default(), zones());
         let mut tout = passe(&mut d, &z, 0.0, doigt(1, TouchPhase::Start, 100.0, 100.0));
-        tout.extend(passe(&mut d, &z, 0.01, vec![touche_ev(2, TouchPhase::Start, 200.0, 100.0, None)]));
+        tout.extend(passe(
+            &mut d,
+            &z,
+            0.01,
+            vec![touche_ev(2, TouchPhase::Start, 200.0, 100.0, None)],
+        ));
         let mut ev = doigt(1, TouchPhase::Move, 100.0, 140.0);
         ev.push(touche_ev(2, TouchPhase::Move, 200.0, 140.0, None));
         tout.extend(passe(&mut d, &z, 0.03, ev));
-        tout.extend(passe(&mut d, &z, 0.05, vec![touche_ev(2, TouchPhase::End, 200.0, 140.0, None)]));
-        tout.extend(passe(&mut d, &z, 0.06, doigt(1, TouchPhase::End, 100.0, 140.0)));
+        tout.extend(passe(
+            &mut d,
+            &z,
+            0.05,
+            vec![touche_ev(2, TouchPhase::End, 200.0, 140.0, None)],
+        ));
+        tout.extend(passe(
+            &mut d,
+            &z,
+            0.06,
+            doigt(1, TouchPhase::End, 100.0, 140.0),
+        ));
         assert!(appuis(&tout).is_empty());
         assert!(defilement(&tout).y > 30.0);
     }
@@ -1300,7 +1389,12 @@ mod tests {
         };
         let a = passe(&mut d, &z, 0.0, doigt(1, TouchPhase::Start, 100.0, 100.0));
         assert_eq!(appuis(&a), [true], "un doigt agit tout de suite");
-        let b = passe(&mut d, &z, 0.02, vec![touche_ev(2, TouchPhase::Start, 200.0, 200.0, None)]);
+        let b = passe(
+            &mut d,
+            &z,
+            0.02,
+            vec![touche_ev(2, TouchPhase::Start, 200.0, 200.0, None)],
+        );
         assert_eq!(appuis(&b), [false], "le deuxième doigt relâche l'objet");
         let c = passe(&mut d, &z, 0.04, doigt(1, TouchPhase::Move, 90.0, 90.0));
         assert!(!c.iter().any(|e| matches!(e, Event::PointerMoved(_))));
@@ -1325,6 +1419,7 @@ mod tests {
             None,
             zone,
             10.0,
+            true,
         );
         assert_eq!(
             t,
@@ -1335,26 +1430,59 @@ mod tests {
             ]
         );
         let t = e.lire_contacts(
-            &[c(1, TouchPhase::Move, 210.0, None), c(2, TouchPhase::Move, 60.0, Some(0.8))],
+            &[
+                c(1, TouchPhase::Move, 210.0, None),
+                c(2, TouchPhase::Move, 60.0, Some(0.8)),
+            ],
             None,
             zone,
             10.1,
+            true,
         );
         assert_eq!(t, [Trace::Suite(Pos2::new(60.0, 50.0), Some(0.8))]);
-        let t = e.lire_contacts(&[c(2, TouchPhase::End, 60.0, Some(0.0))], None, zone, 10.2);
+        let t = e.lire_contacts(
+            &[c(2, TouchPhase::End, 60.0, Some(0.0))],
+            None,
+            zone,
+            10.2,
+            true,
+        );
         assert_eq!(t, [Trace::Fin]);
         // Juste après le stylet, un doigt ne dessine pas.
-        let t = e.lire_contacts(&[c(3, TouchPhase::Start, 100.0, None)], None, zone, 10.5);
+        let t = e.lire_contacts(
+            &[c(3, TouchPhase::Start, 100.0, None)],
+            None,
+            zone,
+            10.5,
+            true,
+        );
         assert!(t.is_empty());
         // Plus tard, si.
-        let t = e.lire_contacts(&[c(4, TouchPhase::Start, 100.0, None)], None, zone, 20.0);
+        let t = e.lire_contacts(
+            &[c(4, TouchPhase::Start, 100.0, None)],
+            None,
+            zone,
+            20.0,
+            true,
+        );
         assert_eq!(t.len(), 1);
         // La souris.
         let mut e = Encreur::default();
         let p = Some(Pos2::new(10.0, 10.0));
-        assert_eq!(e.lire_contacts(&[], Some((true, true, p)), zone, 0.0).len(), 1);
-        assert_eq!(e.lire_contacts(&[], Some((false, true, p)), zone, 0.1).len(), 1);
-        assert_eq!(e.lire_contacts(&[], Some((false, false, p)), zone, 0.2), [Trace::Fin]);
+        assert_eq!(
+            e.lire_contacts(&[], Some((true, true, p)), zone, 0.0, true)
+                .len(),
+            1
+        );
+        assert_eq!(
+            e.lire_contacts(&[], Some((false, true, p)), zone, 0.1, true)
+                .len(),
+            1
+        );
+        assert_eq!(
+            e.lire_contacts(&[], Some((false, false, p)), zone, 0.2, true),
+            [Trace::Fin]
+        );
     }
 
     #[test]
@@ -1362,9 +1490,19 @@ mod tests {
         assert_eq!(epaisseur(2.0, None), 2.0);
         assert!(epaisseur(2.0, Some(1.0)) > epaisseur(2.0, Some(0.1)));
         assert_eq!(epaisseur(2.0, Some(f32::NAN)), 2.0);
-        assert_eq!(balayage(Vec2::new(-120.0, 10.0), 0.2), Some(Balayage::Gauche));
-        assert_eq!(balayage(Vec2::new(120.0, -20.0), 0.3), Some(Balayage::Droite));
-        assert_eq!(balayage(Vec2::new(120.0, 100.0), 0.3), None, "trop vertical");
+        assert_eq!(
+            balayage(Vec2::new(-120.0, 10.0), 0.2),
+            Some(Balayage::Gauche)
+        );
+        assert_eq!(
+            balayage(Vec2::new(120.0, -20.0), 0.3),
+            Some(Balayage::Droite)
+        );
+        assert_eq!(
+            balayage(Vec2::new(120.0, 100.0), 0.3),
+            None,
+            "trop vertical"
+        );
         assert_eq!(balayage(Vec2::new(20.0, 0.0), 0.1), None, "trop court");
         assert_eq!(balayage(Vec2::new(200.0, 0.0), 2.0), None, "trop lent");
         // Le point sous les doigts reste en place.
@@ -1421,7 +1559,10 @@ mod tests {
                 ..Default::default()
             };
             ctx.run_ui(raw, |ui| {
-                let r = ui.allocate_rect(Rect::from_min_size(Pos2::new(50.0, 50.0), Vec2::splat(100.0)), Sense::click());
+                let r = ui.allocate_rect(
+                    Rect::from_min_size(Pos2::new(50.0, 50.0), Vec2::splat(100.0)),
+                    Sense::click(),
+                );
                 *long |= r.long_touched();
             })
             .textures_delta
@@ -1443,7 +1584,9 @@ mod tests {
                 events,
                 ..Default::default()
             };
-            ctx.run_ui(raw, |ui| zoom *= ui.input(|i| i.zoom_delta())).textures_delta.clear();
+            ctx.run_ui(raw, |ui| zoom *= ui.input(|i| i.zoom_delta()))
+                .textures_delta
+                .clear();
         };
         pince(
             2.0,
@@ -1472,7 +1615,9 @@ mod tests {
             ],
             ..Default::default()
         };
-        ctx.run_ui(raw, |ui| z2 = ui.input(|i| i.zoom_delta())).textures_delta.clear();
+        ctx.run_ui(raw, |ui| z2 = ui.input(|i| i.zoom_delta()))
+            .textures_delta
+            .clear();
         assert!((z2 - 1.5).abs() < 0.01);
     }
 
@@ -1496,7 +1641,11 @@ mod tests {
             d.filtrer(&mut raw, zones);
             ctx.run_ui(raw, |ui| {
                 let out = egui::ScrollArea::vertical().id_salt("e").show(ui, |ui| {
-                    ui.add(egui::TextEdit::multiline(&mut texte).id(Id::unique("ed")).desired_width(300.0))
+                    ui.add(
+                        egui::TextEdit::multiline(&mut texte)
+                            .id(Id::unique("ed"))
+                            .desired_width(300.0),
+                    )
                 });
                 *zones = Zones {
                     defilement: vec![out.inner_rect],
@@ -1508,11 +1657,26 @@ mod tests {
             .clear();
         };
         image(0.0, vec![], &mut d, &mut zones);
-        image(0.1, doigt(1, TouchPhase::Start, 100.0, 250.0), &mut d, &mut zones);
+        image(
+            0.1,
+            doigt(1, TouchPhase::Start, 100.0, 250.0),
+            &mut d,
+            &mut zones,
+        );
         for k in 1..=8 {
-            image(0.1 + 0.016 * k as f64, doigt(1, TouchPhase::Move, 100.0, 250.0 - 20.0 * k as f32), &mut d, &mut zones);
+            image(
+                0.1 + 0.016 * k as f64,
+                doigt(1, TouchPhase::Move, 100.0, 250.0 - 20.0 * k as f32),
+                &mut d,
+                &mut zones,
+            );
         }
-        image(0.25, doigt(1, TouchPhase::End, 100.0, 90.0), &mut d, &mut zones);
+        image(
+            0.25,
+            doigt(1, TouchPhase::End, 100.0, 90.0),
+            &mut d,
+            &mut zones,
+        );
         for k in 0..30 {
             image(0.26 + k as f64 / 60.0, vec![], &mut d, &mut zones);
         }

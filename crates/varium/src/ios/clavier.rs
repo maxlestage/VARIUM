@@ -109,13 +109,33 @@ pub fn installer(mtm: MainThreadMarker) -> bool {
     unsafe {
         let presses = |f: Presses| std::mem::transmute::<Presses, Imp>(f);
         let action = |f: Action| std::mem::transmute::<Action, Imp>(f);
-        ajouter(classe_c, sel!(pressesBegan:withEvent:), presses(presses_debut), c"v@:@@");
-        ajouter(classe_c, sel!(pressesEnded:withEvent:), presses(presses_fin), c"v@:@@");
-        ajouter(classe_c, sel!(pressesCancelled:withEvent:), presses(presses_fin), c"v@:@@");
+        ajouter(
+            classe_c,
+            sel!(pressesBegan:withEvent:),
+            presses(presses_debut),
+            c"v@:@@",
+        );
+        ajouter(
+            classe_c,
+            sel!(pressesEnded:withEvent:),
+            presses(presses_fin),
+            c"v@:@@",
+        );
+        ajouter(
+            classe_c,
+            sel!(pressesCancelled:withEvent:),
+            presses(presses_fin),
+            c"v@:@@",
+        );
         ajouter(classe_c, sel!(copy:), action(copier), c"v@:@");
         ajouter(classe_c, sel!(cut:), action(couper), c"v@:@");
         ajouter(classe_c, sel!(paste:), action(coller), c"v@:@");
-        ajouter(classe_c, sel!(selectAll:), action(tout_selectionner), c"v@:@");
+        ajouter(
+            classe_c,
+            sel!(selectAll:),
+            action(tout_selectionner),
+            c"v@:@",
+        );
         ajouter(classe_c, sel!(variumRaccourci:), action(raccourci), c"v@:@");
         ajouter(
             classe_c,
@@ -332,9 +352,10 @@ fn touche_enfoncee(mtm: MainThreadMarker, press: &UIPress) -> bool {
     let Some(k) = press.key(mtm) else {
         return false;
     };
-    let code = k.keyCode().0 as isize;
+    let code = k.keyCode().0;
     if (224..=231).contains(&code) {
         MODIFICATEURS.set(MODIFICATEURS.get() | 1 << (code - 224));
+        pousser(Event::ModifiersChanged(modificateurs()));
         return false;
     }
     let mods = modificateurs_de(k.modifierFlags());
@@ -402,9 +423,10 @@ fn touche_relachee(mtm: MainThreadMarker, press: &UIPress) -> bool {
     let Some(k) = press.key(mtm) else {
         return false;
     };
-    let code = k.keyCode().0 as isize;
+    let code = k.keyCode().0;
     if (224..=231).contains(&code) {
         MODIFICATEURS.set(MODIFICATEURS.get() & !(1 << (code - 224)));
+        pousser(Event::ModifiersChanged(modificateurs()));
         return false;
     }
     let tenue = TENUES.with_borrow_mut(|t| {
@@ -504,6 +526,7 @@ unsafe extern "C-unwind" fn presses_fin(
         // Changement d'app, clavier débranché… : plus rien n'est tenu.
         MODIFICATEURS.set(0);
         relacher_tout();
+        pousser(Event::ModifiersChanged(Modifiers::NONE));
     }
     // SAFETY : idem.
     unsafe { transmettre(this, s, &reste, evenement) };
@@ -544,6 +567,11 @@ fn editer(e: Edition) {
         }
         Edition::ToutSelectionner => pousser_touche(Key::A, Some(Key::A), Modifiers::COMMAND),
     }
+}
+
+/// « Coller » demandé par l'interface (voir [`crate::plateforme::coller`]).
+pub fn demander_collage() {
+    editer(Edition::Coller);
 }
 
 unsafe extern "C-unwind" fn copier(_this: *mut AnyObject, _s: Sel, _expediteur: *mut AnyObject) {
@@ -610,7 +638,11 @@ const RACCOURCIS: [(&str, &str, UIKeyModifierFlags); 8] = [
     ),
     ("Imprimer…", "p", UIKeyModifierFlags::Command),
     ("Palette de commandes", "k", UIKeyModifierFlags::Command),
-    ("Aide-mémoire des raccourcis", "/", UIKeyModifierFlags::Command),
+    (
+        "Aide-mémoire des raccourcis",
+        "/",
+        UIKeyModifierFlags::Command,
+    ),
     (
         "Rechercher et remplacer…",
         "f",
@@ -694,12 +726,12 @@ unsafe extern "C-unwind" fn inserer_texte(this: *mut AnyObject, s: Sel, texte: *
 /// Avant chaque image : ajoute les événements en attente, la répétition des
 /// touches tenues, et les modificateurs (que winit ne donne pas sur iOS).
 pub fn injecter(ctx: &egui::Context, raw: &mut egui::RawInput) {
-    if !raw.focused {
+    if !raw.focused && MODIFICATEURS.get() != 0 {
         MODIFICATEURS.set(0);
         relacher_tout();
+        pousser(Event::ModifiersChanged(Modifiers::NONE));
     }
     let mods = modificateurs();
-    raw.modifiers = mods;
     for e in &mut raw.events {
         if let Event::Key { modifiers, .. } | Event::PointerButton { modifiers, .. } = e
             && *modifiers == Modifiers::NONE

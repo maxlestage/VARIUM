@@ -10,6 +10,12 @@
 #                                    dans Info.plist : double-clic dans le Finder)
 #   varium-linux-x86_64.tar.gz       varium, varium.desktop, varium-mime.xml, installer.sh,
 #                                    varium.svg, varium.png
+#   varium-ios-simulateur.zip        Varium.app pour le simulateur d'iPad (seulement si les
+#                                    secrets de signature manquent)
+#
+# iPadOS : avec les secrets IOS_* et APPSTORE_* (packaging/ios/README.md), l'IPA signée part
+# sur TestFlight (CFBundleVersion = numéro de l'exécution). « Run workflow » avec
+# « TestFlight seulement » envoie une build sans refaire les versions de bureau.
 
 name: Release
 
@@ -21,6 +27,10 @@ on:
       tag:
         description: "Tag de la version (ex. v0.2.0), créé sur la branche choisie s'il n'existe pas"
         required: true
+      testflight_seulement:
+        description: "TestFlight seulement (iPad) : ni versions de bureau, ni Release"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -31,6 +41,7 @@ env:
 jobs:
   build:
     name: ${{ matrix.name }}
+    if: ${{ !inputs.testflight_seulement }}
     strategy:
       fail-fast: false
       matrix:
@@ -116,8 +127,139 @@ jobs:
           name: varium-${{ matrix.name }}
           path: varium-*.*
 
+  # iPadOS : IPA signée envoyée sur TestFlight si les secrets sont là ; sinon Varium.app
+  # pour le simulateur, jointe à la Release. N'empêche jamais la publication du bureau.
+  ios:
+    name: iPadOS
+    runs-on: macos-latest
+    timeout-minutes: 90
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          rustup toolchain install stable --profile minimal
+          rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release-ios
+
+      - name: Secrets de signature
+        id: secrets
+        env:
+          IOS_CERTIFICATE_P12: ${{ secrets.IOS_CERTIFICATE_P12 }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_PROVISIONING_PROFILE: ${{ secrets.IOS_PROVISIONING_PROFILE }}
+          APPSTORE_API_KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          APPSTORE_API_ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+          APPSTORE_API_PRIVATE_KEY: ${{ secrets.APPSTORE_API_PRIVATE_KEY }}
+        run: |
+          manque=()
+          for n in IOS_CERTIFICATE_P12 IOS_CERTIFICATE_PASSWORD IOS_PROVISIONING_PROFILE \
+                   APPSTORE_API_KEY_ID APPSTORE_API_ISSUER_ID APPSTORE_API_PRIVATE_KEY; do
+            [ -n "${!n}" ] || manque+=("$n")
+          done
+          if [ ${#manque[@]} -eq 0 ]; then
+            echo "signe=true" >> "$GITHUB_OUTPUT"
+            echo "Secrets présents : IPA signée puis TestFlight."
+          else
+            echo "signe=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=iPadOS sans TestFlight::Secrets manquants : ${manque[*]}. Seule la version pour le simulateur est construite (voir packaging/ios/README.md)."
+          fi
+
+      - name: Varium.app pour le simulateur (sans signature)
+        if: steps.secrets.outputs.signe != 'true'
+        run: |
+          VARIUM_BUILD=${{ github.run_number }} packaging/ios/build.sh simulateur
+          cp dist/ios/varium-ios-simulateur.zip .
+
+      - name: Trousseau temporaire, certificat et profil
+        if: steps.secrets.outputs.signe == 'true'
+        env:
+          IOS_CERTIFICATE_P12: ${{ secrets.IOS_CERTIFICATE_P12 }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_PROVISIONING_PROFILE: ${{ secrets.IOS_PROVISIONING_PROFILE }}
+        run: |
+          set -euo pipefail
+          trousseau="$RUNNER_TEMP/varium-signature.keychain-db"
+          mdp=$(openssl rand -base64 24)
+          security create-keychain -p "$mdp" "$trousseau"
+          security set-keychain-settings -lut 21600 "$trousseau"
+          security unlock-keychain -p "$mdp" "$trousseau"
+          echo "VARIUM_TROUSSEAU=$trousseau" >> "$GITHUB_ENV"
+          printf '%s' "$IOS_CERTIFICATE_P12" | base64 --decode > "$RUNNER_TEMP/certificat.p12"
+          security import "$RUNNER_TEMP/certificat.p12" -k "$trousseau" \
+            -P "$IOS_CERTIFICATE_PASSWORD" -f pkcs12 -A -T /usr/bin/codesign -T /usr/bin/security
+          rm -f "$RUNNER_TEMP/certificat.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$mdp" "$trousseau" >/dev/null
+          security list-keychains -d user -s "$trousseau" $(security list-keychains -d user | tr -d '"')
+          # Certificat intermédiaire d'Apple (WWDR G3), au cas où l'image ne l'aurait pas.
+          if curl -fsSL -o "$RUNNER_TEMP/AppleWWDRCAG3.cer" https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer; then
+            security import "$RUNNER_TEMP/AppleWWDRCAG3.cer" -k "$trousseau" || true
+          fi
+          identite=$(security find-identity -v -p codesigning "$trousseau" |
+            awk '/Apple Distribution|iPhone Distribution/ { print $2; exit }')
+          if [ -z "$identite" ]; then
+            security find-identity -v -p codesigning "$trousseau"
+            echo "::error::Le certificat .p12 ne contient pas d'identité « Apple Distribution » (avec sa clé privée)."
+            exit 1
+          fi
+          echo "IOS_SIGN_IDENTITY=$identite" >> "$GITHUB_ENV"
+          printf '%s' "$IOS_PROVISIONING_PROFILE" | base64 --decode > "$RUNNER_TEMP/varium.mobileprovision"
+          echo "IOS_PROVISIONING_PROFILE_PATH=$RUNNER_TEMP/varium.mobileprovision" >> "$GITHUB_ENV"
+
+      - name: IPA signée
+        if: steps.secrets.outputs.signe == 'true'
+        run: VARIUM_BUILD=${{ github.run_number }} packaging/ios/build.sh appareil
+
+      - name: Envoi sur TestFlight
+        if: steps.secrets.outputs.signe == 'true'
+        env:
+          APPSTORE_API_KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          APPSTORE_API_ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+          APPSTORE_API_PRIVATE_KEY: ${{ secrets.APPSTORE_API_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          # altool cherche la clé dans ~/.appstoreconnect/private_keys/AuthKey_<ID>.p8.
+          dossier="$HOME/.appstoreconnect/private_keys"
+          mkdir -p "$dossier"
+          cle="$dossier/AuthKey_${APPSTORE_API_KEY_ID}.p8"
+          if printf '%s' "$APPSTORE_API_PRIVATE_KEY" | grep -q "BEGIN PRIVATE KEY"; then
+            printf '%s\n' "$APPSTORE_API_PRIVATE_KEY" > "$cle"
+          else
+            # Clé collée en base64 : on la décode.
+            printf '%s' "$APPSTORE_API_PRIVATE_KEY" | base64 --decode > "$cle"
+          fi
+          envoi=0
+          for essai in 1 2 3; do
+            if xcrun altool --upload-app --type ios --file dist/ios/Varium.ipa \
+                 --apiKey "$APPSTORE_API_KEY_ID" --apiIssuer "$APPSTORE_API_ISSUER_ID"; then
+              envoi=1
+              break
+            fi
+            echo "::warning::envoi sur App Store Connect, essai $essai échoué"
+            sleep $((essai * 30))
+          done
+          rm -f "$cle"
+          [ "$envoi" = 1 ] || { echo "::error::L'envoi sur TestFlight a échoué (journal ci-dessus)."; exit 1; }
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          echo "::notice title=TestFlight::Varium $version (${{ github.run_number }}) envoyée ; elle apparaît dans TestFlight après le traitement d'Apple (5 à 30 min)."
+
+      - name: Nettoyer le trousseau
+        if: always() && steps.secrets.outputs.signe == 'true'
+        run: |
+          security delete-keychain "$VARIUM_TROUSSEAU" || true
+          rm -f "$RUNNER_TEMP/varium.mobileprovision"
+
+      - uses: actions/upload-artifact@v4
+        if: steps.secrets.outputs.signe != 'true'
+        with:
+          name: varium-iOS
+          path: varium-ios-simulateur.zip
+
   publish:
-    needs: build
+    needs: [build, ios]
+    # Le bureau seul décide : un échec d'iPadOS n'empêche pas la Release.
+    if: ${{ always() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -137,6 +279,7 @@ jobs:
           - **Windows** : varium-windows-x86_64-setup.exe installe Varium et l'ajoute à « Ouvrir avec » pour ses formats (SmartScreen : « Informations complémentaires » → « Exécuter quand même ») ; ou varium-windows-x86_64.zip, décompressez puis lancez varium.exe (associer.ps1 ajoute les associations).
           - **macOS** : varium-macos.zip (Apple Silicon et Intel), glissez Varium dans Applications ; au premier lancement, clic droit → Ouvrir. Le Finder propose ensuite Varium pour ses fichiers.
           - **Linux** : varium-linux-x86_64.tar.gz, décompressez puis lancez ./varium, ou ./installer.sh pour l'installer avec ses types de fichiers (double-clic).
+          - **iPad** : par TestFlight (invitation du propriétaire) ; varium-ios-simulateur.zip, s'il est joint, se lance dans le simulateur d'iPad de Xcode.
 
           Mode d'emploi : https://maxlestage.github.io/VARIUM/installer/"
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then

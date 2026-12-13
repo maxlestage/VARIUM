@@ -6,6 +6,10 @@
 //! lancement (le fichier qui a lancé l'app est dans ses options), puis on installe
 //! un délégué minimal qui reçoit les fichiers suivants. Les chemins rejoignent la
 //! file de [`crate::ouverture`], que la suite ouvre dans le bon module.
+//!
+//! Ce cycle de vie « sans scène » est celui de winit 0.30 ; UIKit le déclare
+//! obsolète (d'où `allow(deprecated)`) mais l'accepte encore avec le SDK d'iOS 26.
+#![allow(deprecated)]
 
 use std::path::PathBuf;
 use std::ptr::NonNull;

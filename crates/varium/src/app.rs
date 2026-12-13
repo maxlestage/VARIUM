@@ -407,6 +407,8 @@ pub struct VariumApp {
     pages: usize,
     /// Décalage de la vue des pages (le pincement zoome autour des doigts).
     page_offset: Vec2,
+    /// Mode tablette, fenêtre moyenne : l'inspecteur est un tiroir, ouvert ou non.
+    inspecteur_ouvert: bool,
     /// Fichier du document ouvert (Ctrl+S le réécrit).
     path: Option<std::path::PathBuf>,
     /// État au dernier enregistrement (pour l'indicateur de modifications).
@@ -484,6 +486,7 @@ impl VariumApp {
             io: Io::default(),
             pages: 1,
             page_offset: Vec2::ZERO,
+            inspecteur_ouvert: false,
             path: None,
             saved: Snapshot {
                 title: String::new(),
@@ -1609,6 +1612,17 @@ impl VariumApp {
         let style = editor::line_style_at(&self.source, self.sel.1);
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 2.0;
+            // Mode tablette : l'inspecteur en tiroir s'ouvre d'ici, en tête de barre.
+            if !mobile && inspecteur_en_tiroir(ui.ctx()) {
+                if ui
+                    .selectable_label(self.inspecteur_ouvert, tr("ⓘ Inspecteur"))
+                    .on_hover_text(tr("Format, document, champs, plan et révision"))
+                    .clicked()
+                {
+                    self.inspecteur_ouvert = !self.inspecteur_ouvert;
+                }
+                sep(ui);
+            }
             if !mobile {
                 self.tool(ui, Icon::New, tr("Nouveau"), Act::New, false);
                 self.tool(ui, Icon::Open, tr("Ouvrir"), Act::Open, false);
@@ -2177,9 +2191,18 @@ impl VariumApp {
 
     /// L'inspecteur : Format, Document, Champs et Plan, comme la barre latérale de Pages.
     fn inspector(&mut self, ui: &mut egui::Ui) {
-        ui.horizontal(|ui| {
+        // Au doigt, les onglets sur deux rangées de trois (cibles de 44 points).
+        let tactile = crate::tactile::actif();
+        let onglets = |ui: &mut egui::Ui, f: &mut dyn FnMut(&mut egui::Ui)| {
+            if tactile {
+                ui.horizontal_wrapped(|ui| f(ui));
+            } else {
+                ui.horizontal(|ui| f(ui));
+            }
+        };
+        onglets(ui, &mut |ui: &mut egui::Ui| {
             ui.spacing_mut().item_spacing.x = 2.0;
-            let w = (ui.available_width() - 10.0) / 6.0;
+            let w = (ui.available_width() - 10.0) / if tactile { 3.0 } else { 6.0 };
             for (tab, label) in [
                 (Inspector::Format, tr("Format")),
                 (Inspector::Document, tr("Document")),
@@ -3160,12 +3183,8 @@ impl VariumApp {
             {
                 zoom = (avant * delta).clamp(0.3, 3.0);
                 self.prefs.zoom = Some(zoom);
-                let off = crate::tactile::decalage_zoom(
-                    self.page_offset,
-                    centre - zone.min,
-                    avant,
-                    zoom,
-                );
+                let off =
+                    crate::tactile::decalage_zoom(self.page_offset, centre - zone.min, avant, zoom);
                 defile = defile.scroll_offset(off.max(Vec2::ZERO));
             }
             let sortie = defile.show(ui, |ui| {
@@ -3772,15 +3791,9 @@ impl VariumApp {
         ui.spacing_mut().item_spacing.x = 4.0;
         for n in 1..=3 {
             let st = LineStyle::Heading(n);
-            if ui
-                .selectable_label(style == st, st.label())
-                .clicked()
-            {
-                self.queue.push(Act::Style(if style == st {
-                    LineStyle::Body
-                } else {
-                    st
-                }));
+            if ui.selectable_label(style == st, st.label()).clicked() {
+                self.queue
+                    .push(Act::Style(if style == st { LineStyle::Body } else { st }));
             }
         }
         sep(ui);
@@ -3855,7 +3868,20 @@ impl VariumApp {
             });
         }
         let width = ui.available_width();
-        if self.prefs.fields_panel {
+        // Mode tablette, fenêtre moyenne (iPad en paysage, Split View) : l'inspecteur
+        // passe en tiroir pour laisser la place au texte et à la page.
+        if inspecteur_en_tiroir(ui.ctx()) {
+            let mut ouvert = self.inspecteur_ouvert;
+            crate::tactile::tiroir(
+                ui.ctx(),
+                "doc-inspecteur",
+                tr("Inspecteur"),
+                &mut ouvert,
+                false,
+                |ui| self.inspector(ui),
+            );
+            self.inspecteur_ouvert = ouvert;
+        } else if self.prefs.fields_panel {
             egui::Panel::right("fields")
                 .resizable(true)
                 .size_range(240.0..=420.0)
@@ -4102,6 +4128,11 @@ impl eframe::App for VariumApp {
     fn auto_save_interval(&self) -> std::time::Duration {
         std::time::Duration::from_secs(5)
     }
+}
+
+/// Mode tablette sous 1200 points : l'inspecteur des documents est un tiroir.
+fn inspecteur_en_tiroir(ctx: &egui::Context) -> bool {
+    crate::tactile::actif() && ctx.content_rect().width() < 1200.0
 }
 
 /// L'éditeur du document (la barre de sélection tactile le reconnaît).

@@ -19,12 +19,14 @@ use std::sync::mpsc;
 use block2::RcBlock;
 use objc2::rc::Retained;
 use objc2::runtime::{Bool, NSObjectProtocol, ProtocolObject};
-use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send};
+use objc2::{
+    AllocAnyThread, DefinedClass, MainThreadMarker, MainThreadOnly, Message, define_class, msg_send,
+};
 use objc2_foundation::{NSArray, NSError, NSHomeDirectory, NSObject, NSString, NSURL};
 use objc2_ui_kit::{
     UIActivityType, UIActivityViewController, UIDevice, UIDocumentPickerDelegate,
-    UIDocumentPickerViewController, UIMarkupTextPrintFormatter, UIPrintInfo,
-    UIPrintInfoOutputType, UIPrintInteractionController, UIUserInterfaceIdiom, UIViewController,
+    UIDocumentPickerViewController, UIMarkupTextPrintFormatter, UIPrintInfo, UIPrintInfoOutputType,
+    UIPrintInteractionController, UIUserInterfaceIdiom, UIViewController,
 };
 use objc2_uniform_type_identifiers::UTType;
 
@@ -67,7 +69,13 @@ pub fn choisir(choix: Choix) -> Vec<PathBuf> {
     let (tx, rx) = mpsc::channel();
     super::sur_le_fil_principal(move |mtm| {
         let types = types_de(mtm, &choix);
-        let plusieurs = matches!(choix, Choix::Fichiers { plusieurs: true, .. });
+        let plusieurs = matches!(
+            choix,
+            Choix::Fichiers {
+                plusieurs: true,
+                ..
+            }
+        );
         let selecteur = UIDocumentPickerViewController::initForOpeningContentTypes_asCopy(
             UIDocumentPickerViewController::alloc(mtm),
             &types,
@@ -343,7 +351,7 @@ pub fn imprimer_html(titre: String, html: String) {
         info.setOutputType(UIPrintInfoOutputType::General);
         impression.setPrintInfo(Some(&info));
         let format = UIMarkupTextPrintFormatter::initWithMarkupText(
-            UIMarkupTextPrintFormatter::alloc(mtm),
+            UIMarkupTextPrintFormatter::alloc(),
             &NSString::from_str(&html),
         );
         impression.setPrintFormatter(Some(&format));
@@ -354,13 +362,16 @@ pub fn imprimer_html(titre: String, html: String) {
                 // SAFETY : vue affichée ; pas de rappel de fin.
                 unsafe {
                     impression.presentFromRect_inView_animated_completionHandler(
-                        ancre, &vue, true, None,
+                        ancre,
+                        &vue,
+                        true,
+                        std::ptr::null_mut(),
                     )
                 };
             }
             // SAFETY : pas de rappel de fin.
             _ => unsafe {
-                impression.presentAnimated_completionHandler(true, None);
+                impression.presentAnimated_completionHandler(true, std::ptr::null_mut());
             },
         }
     });

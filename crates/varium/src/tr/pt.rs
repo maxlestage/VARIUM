@@ -95,11 +95,17 @@ pub static T: &[(&str, &str)] = &[
         "Início — centro de arranque",
     ),
     (
+        "Activer l'interface tactile (mode tablette)",
+        "Ativar a interface tátil (modo tablet)",
+    ),
+    ("Activée", "Ativada"),
+    (
         "Actualiser les tableaux croisés",
         "Atualizar as tabelas dinâmicas",
     ),
     ("Adresse du code QR", "Endereço do código QR"),
     ("Adresse du code QR ?", "Endereço do código QR?"),
+    ("Adresse invalide : {url}", "Endereço inválido: {url}"),
     (
         "Adresse ou texte à coder (champs {{…}} acceptés) :",
         "Endereço ou texto a codificar (campos {{…}} aceites):",
@@ -302,6 +308,10 @@ pub static T: &[(&str, &str)] = &[
     ("Auteur", "Autor"),
     ("Automatique", "Automático"),
     (
+        "Automatique (selon l'appareil)",
+        "Automática (conforme o dispositivo)",
+    ),
+    (
         "Automatique (selon la langue)",
         "Automática (conforme o idioma)",
     ),
@@ -389,6 +399,7 @@ pub static T: &[(&str, &str)] = &[
         "Esta extensão não contém nenhum dicionário Hunspell (.aff + .dic) para francês, inglês, espanhol, alemão, italiano ou português.",
     ),
     ("Cette version", "Esta versão"),
+    ("Champ", "Campo"),
     ("Champ calculé {{= …}}…", "Campo calculado {{= …}}…"),
     ("Champ calculé…", "Campo calculado…"),
     ("Champ {{…}}…", "Campo {{…}}…"),
@@ -603,6 +614,11 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Descendre", "Mover para baixo"),
     ("Description", "Descrição"),
+    ("Dessiner aussi avec le doigt", "Desenhar também com o dedo"),
+    (
+        "Dessiner avec le stylet uniquement",
+        "Desenhar apenas com a caneta",
+    ),
     ("Deux colonnes", "Duas colunas"),
     ("Devis", "Orçamento"),
     ("Diaporama", "Projeção"),
@@ -706,6 +722,11 @@ pub static T: &[(&str, &str)] = &[
         "Déposez une image (PNG, JPEG) ou une présentation (ODP, PPTX)",
         "Largue uma imagem (PNG, JPEG) ou uma apresentação (ODP, PPTX)",
     ),
+    (
+        "Désactiver l'interface tactile (mode tablette)",
+        "Desativar a interface tátil (modo tablet)",
+    ),
+    ("Désactivée", "Desativada"),
     ("Détecter les champs", "Detetar campos"),
     ("Détecter les champs…", "Detetar campos…"),
     ("E-mail", "E-mail"),
@@ -842,6 +863,10 @@ pub static T: &[(&str, &str)] = &[
     ("Fond contrasté", "Fundo contrastado"),
     ("Fondu", "Desvanecer"),
     ("Format", "Formatar"),
+    (
+        "Format, document, champs, plan et révision",
+        "Formato, documento, campos, estrutura e revisão",
+    ),
     ("Formule", "Fórmula"),
     ("Formule centrée", "Fórmula centrada"),
     ("Formule incorrecte : {m}", "Fórmula incorreta: {m}"),
@@ -893,6 +918,10 @@ pub static T: &[(&str, &str)] = &[
         "Arraste um ficheiro para a janela: abre sozinho em Documentos, Folha de cálculo ou Apresentação.",
     ),
     ("Grand chiffre", "Número grande"),
+    (
+        "Grandes cibles, gestes (pincer, balayer, appui long) et tiroirs : automatique sur iPad",
+        "Alvos grandes, gestos (pinçar, deslizar, toque longo) e gavetas: automático no iPad",
+    ),
     ("Graphique", "Gráfico"),
     ("Graphique de la sélection", "Gráfico da seleção"),
     ("Graphiques", "Gráficos"),
@@ -949,6 +978,10 @@ pub static T: &[(&str, &str)] = &[
         "Importar um extrato bancário…",
     ),
     ("Importer…", "Importar…"),
+    (
+        "Impression : choisissez l'imprimante, ou Partager pour un PDF",
+        "Impressão: escolha a impressora, ou Partilhar para obter um PDF",
+    ),
     ("Imprimer", "Imprimir"),
     (
         "Imprimer (via le navigateur)…",
@@ -961,6 +994,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Information", "Informação"),
     ("Insertion", "Inserir"),
+    ("Inspecteur", "Inspetor"),
     ("Insérer", "Inserir"),
     ("Insérer cette signature", "Inserir esta assinatura"),
     ("Insérer en euros", "Inserir em euros"),
@@ -984,6 +1018,7 @@ pub static T: &[(&str, &str)] = &[
         "Inserir uma soma por baixo da seleção",
     ),
     ("Intercalaire", "Separador de secção"),
+    ("Interface tactile", "Interface tátil"),
     ("Interligne", "Entrelinha"),
     (
         "Intégrer au document (sinon, gardée seulement sur cet ordinateur)",
@@ -1135,6 +1170,10 @@ pub static T: &[(&str, &str)] = &[
     ("Les N plus grandes valeurs", "Os N valores maiores"),
     ("Les N plus petites valeurs", "Os N valores menores"),
     (
+        "Les doigts font défiler et naviguer ; seul l'Apple Pencil dessine (signature, encre du diaporama)",
+        "Os dedos deslocam e navegam; só o Apple Pencil desenha (assinatura, tinta da apresentação)",
+    ),
+    (
         "Les lignes au-dessus et les colonnes à gauche de la cellule active restent visibles",
         "As linhas acima e as colunas à esquerda da célula ativa permanecem visíveis",
     ),
@@ -1216,6 +1255,7 @@ pub static T: &[(&str, &str)] = &[
     ("Marquée", "Marcada"),
     ("Masquer", "Ocultar"),
     ("Masquer Varium", "Ocultar Varium"),
+    ("Masquer le clavier", "Ocultar o teclado"),
     ("Masquer les autres", "Ocultar outros"),
     ("Mathématiques", "Matemática"),
     ("Max : {v}", "Máx.: {v}"),
@@ -1235,6 +1275,10 @@ pub static T: &[(&str, &str)] = &[
     ("Mise en forme", "Formatação"),
     ("Mise en forme conditionnelle", "Formatação condicional"),
     ("Mise en forme conditionnelle…", "Formatação condicional…"),
+    (
+        "Mise en forme de la diapositive et de l'objet choisi",
+        "Formatação do diapositivo e do objeto escolhido",
+    ),
     ("Mise en forme du contenu", "Formatação do conteúdo"),
     ("Mise en forme seule", "Apenas formatação"),
     ("Mise en page", "Configurar página"),
@@ -1516,6 +1560,7 @@ pub static T: &[(&str, &str)] = &[
     ("Plan", "Estrutura"),
     ("Planning de Gantt", "Cronograma de Gantt"),
     ("Plein écran", "Ecrã inteiro"),
+    ("Plus", "Mais"),
     (
         "Pointeur laser (maintenir)",
         "Ponteiro laser (manter premido)",
@@ -1570,6 +1615,7 @@ pub static T: &[(&str, &str)] = &[
     ("Prêt à envoyer…", "Pronto para enviar…"),
     ("Publipostage", "Impressão em série"),
     ("Publipostage…", "Impressão em série…"),
+    ("Puce", "Marcador"),
     ("Question {i} sur {n}", "Pergunta {i} de {n}"),
     ("Questions ?", "Perguntas?"),
     ("Questions fréquentes :", "Perguntas frequentes:"),
@@ -1747,6 +1793,7 @@ pub static T: &[(&str, &str)] = &[
         "Sublinhar as palavras desconhecidas com uma linha ondulada vermelha, mesmo com este separador fechado",
     ),
     ("Souligné", "Sublinhado"),
+    ("Sous-puce", "Submarcador"),
     ("Sous-titre", "Subtítulo"),
     (
         "Sous-totaux (premier champ de lignes)",
@@ -1756,6 +1803,7 @@ pub static T: &[(&str, &str)] = &[
     ("Statistiques", "Estatística"),
     ("Style de paragraphe", "Estilo de parágrafo"),
     ("Styles de paragraphe", "Estilos de parágrafo"),
+    ("Stylo", "Caneta"),
     ("Stylo (1 à 4 : couleur)", "Caneta (1 a 4: cor)"),
     ("Suggestions…", "Sugestões…"),
     ("Suivant", "Seguinte"),
@@ -2180,6 +2228,10 @@ pub static T: &[(&str, &str)] = &[
     ("le nombre π", "o número π"),
     ("le paragraphe", "o parágrafo"),
     ("le premier caractère de {a}", "o primeiro caractere de {a}"),
+    (
+        "le serveur a répondu {statut}",
+        "o servidor respondeu {statut}",
+    ),
     ("lecture {t}", "leitura {t}"),
     ("les 10 premiers", "os 10 primeiros"),
     (
@@ -2628,6 +2680,7 @@ pub static T: &[(&str, &str)] = &[
         "« {name} » est illisible ({e}) : texte brut ouvert",
         "«{name}» está ilegível ({e}): aberto como texto simples",
     ),
+    ("« {name} » exporté", "«{name}» exportado"),
     ("« {name} » figé dans le texte", "«{name}» fixado no texto"),
     ("« {name} » illisible : {e}", "«{name}» ilegível: {e}"),
     (
@@ -2758,6 +2811,7 @@ pub static T: &[(&str, &str)] = &[
         "⏱ Diapositivo: {diapo}   Total: {total}   (Esc para terminar)",
     ),
     ("⏸ Pause", "⏸ Pausa"),
+    ("ⓘ Inspecteur", "ⓘ Inspetor"),
     ("▦ Tableau", "▦ Tabela"),
     ("▶ Lancer le kiosque", "▶ Iniciar o quiosque"),
     ("▶ Présenter", "▶ Apresentar"),

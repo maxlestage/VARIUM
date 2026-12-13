@@ -221,6 +221,24 @@ cargo clippy --workspace --all-targets -- -D warnings
 Sous Linux, la version de bureau a besoin des bibliothèques système habituelles
 (`libxkbcommon-x11`, `libwayland`, un pilote Vulkan ou OpenGL).
 
+## iPad
+
+Varium est aussi une **application iPadOS native** (le même code Rust, egui sur Metal),
+distribuée par **TestFlight** : les trois modules dans une fenêtre, toutes les orientations,
+Split View et Stage Manager, clavier matériel et raccourcis ⌘, documents ouverts sur place
+depuis Fichiers ou « Ouvrir dans Varium » (Mail, AirDrop), exports par la feuille de partage,
+impression, lecture à voix haute avec les voix d'iPadOS. Le code propre à l'iPad est dans
+[`crates/varium/src/ios`](crates/varium/src/ios) ; l'empaquetage, la signature et l'envoi sur
+TestFlight depuis GitHub Actions sont décrits pas à pas dans
+[`packaging/ios/README.md`](packaging/ios/README.md).
+
+```sh
+# Sur un Mac avec Xcode : simulateur d'iPad (sans signature)
+packaging/ios/build.sh simulateur
+xcrun simctl install booted dist/ios/Varium.app
+xcrun simctl launch booted io.github.maxlestage.varium
+```
+
 ## Fusion et déploiement automatiques
 
 Chaque push sur une branche lance la CI (`.github/workflows/ci.yml`). Quand tout est vert,

@@ -183,7 +183,9 @@ impl Io {
             Self::push(
                 &self.inbox,
                 ctx,
-                Event::Info(tr("Impression : choisissez l'imprimante, ou Partager pour un PDF").into()),
+                Event::Info(
+                    tr("Impression : choisissez l'imprimante, ou Partager pour un PDF").into(),
+                ),
             );
         }
         #[cfg(not(target_os = "ios"))]

@@ -56,3 +56,102 @@ pub fn ancre(largeur: f64) -> CGRect {
     };
     CGRect::new(origine, CGSize::new(1.0, 1.0))
 }
+
+/// Essais dans le simulateur (`packaging/ios/simulateur.sh`) : la variable
+/// `VARIUM_ORIENTATION` (« portrait » ou « paysage ») tourne l'écran au lancement,
+/// `simctl` ne sachant pas le faire.
+pub fn orientation_demandee(mtm: MainThreadMarker) {
+    use objc2::AllocAnyThread;
+    use objc2_ui_kit::{UIInterfaceOrientationMask, UIWindowSceneGeometryPreferencesIOS};
+    let masque = match std::env::var("VARIUM_ORIENTATION").as_deref() {
+        Ok("paysage") => UIInterfaceOrientationMask::LandscapeRight,
+        Ok("portrait") => UIInterfaceOrientationMask::Portrait,
+        _ => return,
+    };
+    let Some(scene) = super::fenetre(mtm).and_then(|f| f.windowScene()) else {
+        return;
+    };
+    let preferences = UIWindowSceneGeometryPreferencesIOS::initWithInterfaceOrientations(
+        UIWindowSceneGeometryPreferencesIOS::alloc(),
+        masque,
+    );
+    scene.requestGeometryUpdateWithPreferences_errorHandler(&preferences, None);
+}
+
+thread_local! {
+    /// Cadre du clavier virtuel annoncé par UIKit (coordonnées de l'écran) ;
+    /// `None` : caché.
+    static CLAVIER: std::cell::Cell<Option<CGRect>> = const { std::cell::Cell::new(None) };
+}
+
+/// Suit le clavier virtuel (notifications d'UIKit), pour que l'interface remonte
+/// ce qu'il cacherait.
+pub fn observer_le_clavier() {
+    use block2::RcBlock;
+    use objc2_foundation::{NSNotification, NSNotificationCenter, NSValue};
+    use objc2_ui_kit::{
+        NSValueUIGeometryExtensions, UIKeyboardFrameEndUserInfoKey,
+        UIKeyboardWillChangeFrameNotification, UIKeyboardWillHideNotification,
+    };
+    use std::ptr::NonNull;
+
+    let change = RcBlock::new(|n: NonNull<NSNotification>| {
+        // SAFETY : notification valide le temps du rappel ; la valeur de
+        // `UIKeyboardFrameEndUserInfoKey` est une NSValue contenant un CGRect.
+        let cadre = unsafe {
+            n.as_ref()
+                .userInfo()
+                .and_then(|i| i.objectForKey(UIKeyboardFrameEndUserInfoKey))
+                .and_then(|v| v.downcast::<NSValue>().ok())
+                .map(|v| v.CGRectValue())
+        };
+        CLAVIER.set(cadre);
+        super::reveiller();
+    });
+    let cache = RcBlock::new(|_n: NonNull<NSNotification>| {
+        CLAVIER.set(None);
+        super::reveiller();
+    });
+    let centre = NSNotificationCenter::defaultCenter();
+    // SAFETY : noms de notification constants d'UIKit ; blocs copiés ; les
+    // observateurs servent toute la vie de l'app.
+    unsafe {
+        std::mem::forget(centre.addObserverForName_object_queue_usingBlock(
+            Some(UIKeyboardWillChangeFrameNotification),
+            None,
+            None,
+            &change,
+        ));
+        std::mem::forget(centre.addObserverForName_object_queue_usingBlock(
+            Some(UIKeyboardWillHideNotification),
+            None,
+            None,
+            &cache,
+        ));
+    }
+}
+
+/// Hauteur (points UIKit) du bas de la vue de winit cachée par le clavier virtuel
+/// ancré en bas ; 0 s'il est caché, flottant ou ailleurs (Stage Manager).
+pub fn hauteur_clavier(mtm: MainThreadMarker) -> f64 {
+    let Some(cadre) = CLAVIER.get() else {
+        return 0.0;
+    };
+    let Some(vue) = super::controleur(mtm).and_then(|c| c.viewIfLoaded()) else {
+        return 0.0;
+    };
+    let Some(fenetre) = vue.window() else {
+        return 0.0;
+    };
+    let espace = fenetre.screen().coordinateSpace();
+    // SAFETY : `convertRect:fromCoordinateSpace:` (protocole UICoordinateSpace de UIView).
+    let r: CGRect =
+        unsafe { objc2::msg_send![&*vue, convertRect: cadre, fromCoordinateSpace: &*espace] };
+    let b = vue.bounds();
+    let bas = b.origin.y + b.size.height;
+    let ancre_en_bas = r.origin.y + r.size.height >= bas - 1.0;
+    if r.size.height <= 0.0 || !ancre_en_bas || r.origin.y >= bas {
+        return 0.0;
+    }
+    (bas - r.origin.y).clamp(0.0, b.size.height)
+}

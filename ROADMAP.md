@@ -107,3 +107,13 @@ Règles : pas de version web, jamais de push sur master, `.varium.json` toujours
 - [ ] Varium par défaut pour ses fichiers sous Windows et macOS (extensions propres plutôt que `.json`)
 - [ ] Présentation : poignées de redimensionnement des objets tournés
 - [ ] Idée : « Le document se relit » — lecture à voix haute avec mise en évidence et dictée vocale (reconnaissance du système) pour écrire sans clavier
+
+## 12. iPad (iPadOS natif)
+- [x] Compilation pour iOS : fonctions d'eframe par plateforme (presse-papiers arboard, Wayland, X11 et rfd seulement sur le bureau), `sys-locale` sur iOS — « Varium sur iPad »
+- [x] Couche UIKit par objc2 (`crates/varium/src/ios/`) : sélecteur de documents (ouvrir sur place, dossiers), « Enregistrer dans… », feuille de partage pour les exports, impression, dossier « Varium » dans Fichiers, « Ouvrir dans Varium » (types de documents, `application:openURL:options:`), presse-papiers avec HTML, clavier matériel et raccourcis ⌘ (aide en tenant ⌘), lecture à voix haute (AVSpeechSynthesizer), téléchargements (NSURLSession), marges sûres et clavier virtuel — idem, à valider sur un vrai iPad
+- [x] Empaquetage sans projet Xcode (`packaging/ios/build.sh`), CI sur simulateur d'iPad avec captures portrait/paysage, envoi TestFlight depuis la Release quand les secrets sont là (`packaging/ios/README.md`) — idem
+- [ ] iPhone (`UIDeviceFamily` 1) après essais de l'interface en largeur étroite
+- [ ] Garder l'accès aux documents ouverts hors de Varium après une relance (signets de sécurité `bookmarkData`)
+- [ ] Cycle de vie par scènes (UIScene) et plusieurs fenêtres, quand winit le permettra ; exigé par Apple après iOS 26
+- [ ] Survol du pointeur et défilement au trackpad (winit 0.31), Apple Pencil (pression, double-tape)
+- [ ] Page de l'App Store (captures, description, confidentialité) et première soumission

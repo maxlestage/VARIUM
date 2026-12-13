@@ -57,11 +57,13 @@
 //! dans les tableurs.
 
 mod analysis;
+mod anomalies;
 mod bank;
 mod cond;
 mod convert;
 mod csv;
 mod eval;
+mod feuille_prevision;
 mod explain;
 mod filter;
 mod flash;
@@ -71,16 +73,19 @@ mod gantt;
 mod i18n;
 mod import;
 mod lexer;
+mod optim;
 mod ods;
 mod ods_read;
 mod parser;
 mod paste;
 mod pivot;
+mod prevision;
 mod question;
 mod refs;
 mod relecture;
 mod rewrite;
 mod sample;
+mod solveur;
 mod templates;
 mod value;
 mod workbook;
@@ -89,6 +94,10 @@ mod xlsx_read;
 mod xml;
 mod xmltree;
 
+pub use anomalies::{Anomaly, AnomalyKind, DuplicateGroup, MAX_ANOMALIES, MAX_ANOMALY_ROWS};
+pub use feuille_prevision::{
+    ForecastError, ForecastOptions, ForecastReport, ForecastRow, MAX_FORECAST_HORIZON,
+};
 pub use analysis::{DataShape, QuickFormat, QuickTotal};
 pub use bank::{
     BankImport, CATEGORIES, CategoryRule, Transaction, categorize, default_rules, parse_statement,
@@ -107,6 +116,7 @@ pub use gantt::{GanttColumns, GanttError, GanttTask};
 pub use i18n::{loc, message_in, month_name};
 pub use parser::check_formula;
 pub use paste::{PasteOptions, PasteSource, PasteWhat, parse_table, smart_input};
+pub use prevision::{Ets, PrevErreur, Regression, detect_season, linest};
 pub use pivot::{
     PivotAgg, PivotCell, PivotError, PivotField, PivotFilter, PivotGroup, PivotTable, PivotValue,
 };
@@ -114,6 +124,11 @@ pub use question::{Answer, MAX_GROUPS, Operation, Period, QuestionError};
 pub use refs::{CellRef, MAX_COLS, MAX_ROWS, Range, col_index, col_name, quote_sheet_name};
 pub use relecture::{MAX_REMARQUES, Remarque};
 pub use rewrite::{shift_formula, translate_to_english};
+pub use solveur::{
+    ConstraintKind, ConstraintRhs, ConstraintSensitivity, GoalSeek, GoalSeekError,
+    MAX_SOLVER_CONSTRAINTS, MAX_SOLVER_VARIABLES, Sensitivity, SolverConstraint, SolverGoal,
+    SolverMethod, SolverModel, SolverResult, SolverStatus, VariableSensitivity,
+};
 pub use templates::{TemplateInfo, templates};
 pub use value::{CalcError, Value};
 pub use varium_core::Lang;

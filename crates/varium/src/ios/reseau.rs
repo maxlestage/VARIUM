@@ -51,7 +51,8 @@ pub fn telecharger(url: &str, delai: f64) -> Result<Vec<u8>, String> {
         },
     );
     let session = NSURLSession::sharedSession();
-    let tache = session.dataTaskWithRequest_completionHandler(&requete, &fin);
+    // SAFETY : requête valide ; le bloc est copié et appelé une fois (fil de la session).
+    let tache = unsafe { session.dataTaskWithRequest_completionHandler(&requete, &fin) };
     tache.resume();
     rx.recv_timeout(Duration::from_secs_f64(delai + 15.0))
         .unwrap_or_else(|_| Err(tr("délai dépassé (connexion trop lente ?)").to_string()))

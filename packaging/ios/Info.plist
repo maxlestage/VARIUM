@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Varium pour iPadOS. packaging/ios/build.sh remplace @VERSION@ (Cargo.toml) et
+     @BUILD@ (numéro de build : celui de l'exécution GitHub Actions pour TestFlight),
+     ajoute les clés DT* du SDK utilisé et l'icône compilée par actool. -->
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>Varium</string>
+  <key>CFBundleDisplayName</key><string>Varium</string>
+  <key>CFBundleIdentifier</key><string>io.github.maxlestage.varium</string>
+  <key>CFBundleExecutable</key><string>varium</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <key>CFBundleShortVersionString</key><string>@VERSION@</string>
+  <key>CFBundleVersion</key><string>@BUILD@</string>
+  <key>CFBundleDevelopmentRegion</key><string>fr</string>
+  <key>CFBundleLocalizations</key><array><string>fr</string><string>en</string><string>es</string><string>de</string><string>it</string><string>pt</string></array>
+  <key>CFBundleIconName</key><string>AppIcon</string>
+  <key>LSRequiresIPhoneOS</key><true/>
+  <key>MinimumOSVersion</key><string>16.0</string>
+  <!-- iPad seulement (2) : un appareil ajouté plus tard est possible, jamais retiré
+       une fois l'app publiée ; l'iPhone (1) viendra après des essais en largeur étroite. -->
+  <key>UIDeviceFamily</key><array><integer>2</integer></array>
+  <key>UIRequiredDeviceCapabilities</key><array><string>arm64</string><string>metal</string></array>
+  <!-- Toutes les orientations, pas de UIRequiresFullScreen : Split View, Slide Over
+       et Stage Manager restent possibles (la fenêtre peut faire 320 points de large). -->
+  <key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationPortraitUpsideDown</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
+  <key>UISupportedInterfaceOrientations~ipad</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationPortraitUpsideDown</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
+  <key>UILaunchScreen</key>
+  <dict>
+    <key>UIImageRespectsSafeAreaInsets</key><false/>
+  </dict>
+  <key>UIStatusBarStyle</key><string>UIStatusBarStyleDefault</string>
+  <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
+  <key>NSHumanReadableCopyright</key><string>Varium — un document, toutes ses possibilités.</string>
+  <!-- Dossier « Varium » dans l'app Fichiers (Sur l'iPad), documents ouverts sur place. -->
+  <key>UIFileSharingEnabled</key><true/>
+  <key>LSSupportsOpeningDocumentsInPlace</key><true/>
+  <key>UISupportsDocumentBrowser</key><false/>
+  <!-- Seulement HTTPS (dictionnaires, cours de la BCE) : chiffrement exempté. -->
+  <key>ITSAppUsesNonExemptEncryption</key><false/>
+  <!-- « Ouvrir dans Varium » (Fichiers, Mail, AirDrop) : reçu par src/ios/lancement.rs.
+       Les fichiers Varium (*.varium.json, *.varium-calc.json, *.varium-slides.json)
+       sont des public.json : Varium y est proposé sans s'imposer. -->
+  <key>CFBundleDocumentTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleTypeName</key><string>Document Varium</string>
+      <key>CFBundleTypeRole</key><string>Editor</string>
+      <key>LSHandlerRank</key><string>Owner</string>
+      <key>LSItemContentTypes</key><array><string>io.github.maxlestage.varium.document</string></array>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key><string>Fichier JSON (document, classeur ou présentation Varium)</string>
+      <key>CFBundleTypeRole</key><string>Editor</string>
+      <key>LSHandlerRank</key><string>Alternate</string>
+      <key>LSItemContentTypes</key><array><string>public.json</string></array>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key><string>Document Word</string>
+      <key>CFBundleTypeRole</key><string>Editor</string>
+      <key>LSHandlerRank</key><string>Alternate</string>
+      <key>LSItemContentTypes</key><array><string>org.openxmlformats.wordprocessingml.document</string></array>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key><string>Texte OpenDocument</string>
+      <key>CFBundleTypeRole</key><string>Editor</string>
+      <key>LSHandlerRank</key><string>Alternate</string>
+      <key>LSItemContentTypes</key><array><string>org.oasis-open.opendocument.text</string></array>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key><string>Texte</string>
+      <key>CFBundleTypeRole</key><string>Editor</string>
+      <key>LSHandlerRank</key><string>Alternate</string>
+      <key>LSItemContentTypes</key><array><string>net.daringfireball.markdown</string><string>public.plain-text</string><string>org.tug.tex</string></array>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key><string>Classeur Excel</string>
+      <key>CFBundleTypeRole</key><string>Editor</string>
+      <key>LSHandlerRank</key><string>Alternate</string>
+      <key>LSItemContentTypes</key><array><string>org.openxmlformats.spreadsheetml.sheet</string><string>org.openxmlformats.spreadsheetml.sheet.macroenabled</string></array>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key><string>Classeur OpenDocument</string>
+      <key>CFBundleTypeRole</key><string>Editor</string>
+      <key>LSHandlerRank</key><string>Alternate</string>
+      <key>LSItemContentTypes</key><array><string>org.oasis-open.opendocument.spreadsheet</string></array>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key><string>Valeurs séparées (CSV, TSV)</string>
+      <key>CFBundleTypeRole</key><string>Editor</string>
+      <key>LSHandlerRank</key><string>Alternate</string>
+      <key>LSItemContentTypes</key><array><string>public.comma-separated-values-text</string><string>public.tab-separated-values-text</string></array>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key><string>Relevé bancaire (OFX, QIF)</string>
+      <key>CFBundleTypeRole</key><string>Editor</string>
+      <key>LSHandlerRank</key><string>Alternate</string>
+      <key>LSItemContentTypes</key><array><string>com.intuit.ofx</string><string>com.intuit.qfx</string><string>com.intuit.qif</string></array>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key><string>Présentation PowerPoint</string>
+      <key>CFBundleTypeRole</key><string>Editor</string>
+      <key>LSHandlerRank</key><string>Alternate</string>
+      <key>LSItemContentTypes</key><array><string>org.openxmlformats.presentationml.presentation</string></array>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key><string>Présentation OpenDocument</string>
+      <key>CFBundleTypeRole</key><string>Editor</string>
+      <key>LSHandlerRank</key><string>Alternate</string>
+      <key>LSItemContentTypes</key><array><string>org.oasis-open.opendocument.presentation</string></array>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key><string>Image</string>
+      <key>CFBundleTypeRole</key><string>Editor</string>
+      <key>LSHandlerRank</key><string>Viewer</string>
+      <key>LSItemContentTypes</key><array><string>public.png</string><string>public.jpeg</string></array>
+    </dict>
+  </array>
+  <key>UTExportedTypeDeclarations</key>
+  <array>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.maxlestage.varium.document</string>
+      <key>UTTypeDescription</key><string>Document Varium</string>
+      <key>UTTypeConformsTo</key><array><string>public.json</string><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key>
+      <dict><key>public.filename-extension</key><array><string>varium</string></array></dict>
+    </dict>
+  </array>
+  <!-- Types que le système ne déclare pas toujours : nécessaires pour que le
+       sélecteur de documents les montre (relevés bancaires, Markdown, TeX…). -->
+  <key>UTImportedTypeDeclarations</key>
+  <array>
+    <dict>
+      <key>UTTypeIdentifier</key><string>net.daringfireball.markdown</string>
+      <key>UTTypeDescription</key><string>Markdown</string>
+      <key>UTTypeConformsTo</key><array><string>public.plain-text</string></array>
+      <key>UTTypeTagSpecification</key>
+      <dict><key>public.filename-extension</key><array><string>md</string><string>markdown</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>org.tug.tex</string>
+      <key>UTTypeDescription</key><string>Document TeX</string>
+      <key>UTTypeConformsTo</key><array><string>public.plain-text</string></array>
+      <key>UTTypeTagSpecification</key>
+      <dict><key>public.filename-extension</key><array><string>tex</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>org.openxmlformats.spreadsheetml.sheet.macroenabled</string>
+      <key>UTTypeDescription</key><string>Classeur Excel avec macros</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string><string>public.content</string></array>
+      <key>UTTypeTagSpecification</key>
+      <dict><key>public.filename-extension</key><array><string>xlsm</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>com.intuit.ofx</string>
+      <key>UTTypeDescription</key><string>Relevé OFX</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string><string>public.content</string></array>
+      <key>UTTypeTagSpecification</key>
+      <dict><key>public.filename-extension</key><array><string>ofx</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>com.intuit.qfx</string>
+      <key>UTTypeDescription</key><string>Relevé QFX</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string><string>public.content</string></array>
+      <key>UTTypeTagSpecification</key>
+      <dict><key>public.filename-extension</key><array><string>qfx</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>com.intuit.qif</string>
+      <key>UTTypeDescription</key><string>Relevé QIF</string>
+      <key>UTTypeConformsTo</key><array><string>public.plain-text</string></array>
+      <key>UTTypeTagSpecification</key>
+      <dict><key>public.filename-extension</key><array><string>qif</string></array></dict>
+    </dict>
+  </array>
+</dict>
+</plist>

@@ -80,9 +80,10 @@ fn synthe<R>(f: impl FnOnce(&AVSpeechSynthesizer) -> R) -> R {
             // synthétiseur (référence faible).
             unsafe {
                 let session = AVAudioSession::sharedInstance();
-                if let (Some(categorie), Some(mode)) =
-                    (AVAudioSessionCategoryPlayback, AVAudioSessionModeSpokenAudio)
-                {
+                if let (Some(categorie), Some(mode)) = (
+                    AVAudioSessionCategoryPlayback,
+                    AVAudioSessionModeSpokenAudio,
+                ) {
                     let _ = session.setCategory_mode_options_error(
                         categorie,
                         mode,
@@ -170,16 +171,17 @@ impl Command {
     /// Prononce le texte (fil principal).
     pub fn spawn(&mut self) -> io::Result<Child> {
         if MainThreadMarker::new().is_none() {
-            return Err(io::Error::other("AVSpeechSynthesizer : fil principal requis"));
+            return Err(io::Error::other(
+                "AVSpeechSynthesizer : fil principal requis",
+            ));
         }
         let texte = NSString::from_str(self.texte.trim());
         // SAFETY : chaînes valides ; voix nulle : celle du système.
         let enonce = unsafe {
             let enonce = AVSpeechUtterance::speechUtteranceWithString(&texte);
-            let voix = self
-                .langue
-                .as_deref()
-                .and_then(|l| AVSpeechSynthesisVoice::voiceWithLanguage(Some(&NSString::from_str(l))));
+            let voix = self.langue.as_deref().and_then(|l| {
+                AVSpeechSynthesisVoice::voiceWithLanguage(Some(&NSString::from_str(l)))
+            });
             enonce.setVoice(voix.as_deref());
             enonce
         };
