@@ -519,35 +519,107 @@ const SYSTEMES: [(&str, &str); 3] = [
     ("Linux", "varium-linux-x86_64.tar.gz"),
 ];
 
+/// Les textes de la carte iPad : (compatibilité, état, étapes).
+fn textes_ipad(langue: Langue) -> (&'static str, &'static str, [&'static str; 3]) {
+    match langue {
+        Langue::Fr => (
+            "iPadOS 17 ou plus récent, tactile, Apple Pencil et Magic Keyboard",
+            "Application native en bêta sur TestFlight, bientôt sur l'App Store.",
+            [
+                "Installez TestFlight depuis l'App Store.",
+                "Ouvrez l'invitation à la bêta de Varium et touchez « Installer ».",
+                "Vos fichiers sont dans l'app Fichiers, dossier « Varium ».",
+            ],
+        ),
+        Langue::En => (
+            "iPadOS 17 or later, touch, Apple Pencil and Magic Keyboard",
+            "Native app in beta on TestFlight, coming soon to the App Store.",
+            [
+                "Install TestFlight from the App Store.",
+                "Open the Varium beta invitation and tap “Install”.",
+                "Your files are in the Files app, in the “Varium” folder.",
+            ],
+        ),
+        Langue::Es => (
+            "iPadOS 17 o posterior, táctil, Apple Pencil y Magic Keyboard",
+            "App nativa en beta en TestFlight, pronto en el App Store.",
+            [
+                "Instala TestFlight desde el App Store.",
+                "Abre la invitación a la beta de Varium y toca «Instalar».",
+                "Tus archivos están en la app Archivos, carpeta «Varium».",
+            ],
+        ),
+        Langue::De => (
+            "iPadOS 17 oder neuer, Touch, Apple Pencil und Magic Keyboard",
+            "Native App als Beta in TestFlight, bald im App Store.",
+            [
+                "Installieren Sie TestFlight aus dem App Store.",
+                "Öffnen Sie die Einladung zur Varium-Beta und tippen Sie auf „Installieren“.",
+                "Ihre Dateien liegen in der App Dateien, im Ordner „Varium“.",
+            ],
+        ),
+        Langue::It => (
+            "iPadOS 17 o successivo, touch, Apple Pencil e Magic Keyboard",
+            "App nativa in beta su TestFlight, presto sull'App Store.",
+            [
+                "Installa TestFlight dall'App Store.",
+                "Apri l'invito alla beta di Varium e tocca «Installa».",
+                "I tuoi file sono nell'app File, cartella «Varium».",
+            ],
+        ),
+        Langue::Pt => (
+            "iPadOS 17 ou mais recente, toque, Apple Pencil e Magic Keyboard",
+            "App nativa em beta no TestFlight, em breve na App Store.",
+            [
+                "Instale o TestFlight a partir da App Store.",
+                "Abra o convite para a beta do Varium e toque em «Instalar».",
+                "Os seus ficheiros estão na app Ficheiros, pasta «Varium».",
+            ],
+        ),
+    }
+}
+
+/// La carte iPad de la page d'installation (l'app native passe par TestFlight).
+fn carte_ipad(langue: Langue) -> Element {
+    let (compat, etat, etapes) = textes_ipad(langue);
+    article()
+        .class("card")
+        .id("ipad")
+        .child(h2().text("iPad"))
+        .child(p().class("muted petit").text(compat))
+        .child(p().child(strong().text(etat)))
+        .child(ol().children(etapes.map(|e| li().text(e))))
+}
+
 /// `GET /{langue}/installer/` : télécharger l'application de bureau.
 pub async fn installer(req: Request, langue: Langue) -> Page {
     let o = Options::de(&req);
     let t = langue.textes();
-    let cartes =
-        div()
-            .class("grid telechargements")
-            .children(
-                SYSTEMES
-                    .iter()
-                    .zip(&t.systemes)
-                    .map(|((nom, fichier), systeme)| {
-                        article()
-                            .class("card")
-                            .id(nom.to_lowercase())
-                            .child(h2().text(nom.to_string()))
-                            .child(p().class("muted petit").text(systeme.compat))
-                            .child(
-                                a().class("button")
-                                    .href(format!("{TELECHARGEMENTS}{fichier}"))
-                                    .text(remplir(t.telecharger_pour, &[nom])),
-                            )
-                            .child(
-                                p().class("muted petit")
-                                    .child(code().text(fichier.to_string())),
-                            )
-                            .child(ol().children(systeme.etapes.map(|e| li().text(e))))
-                    }),
-            );
+    let cartes = div()
+        .class("grid telechargements")
+        .children(
+            SYSTEMES
+                .iter()
+                .zip(&t.systemes)
+                .map(|((nom, fichier), systeme)| {
+                    article()
+                        .class("card")
+                        .id(nom.to_lowercase())
+                        .child(h2().text(nom.to_string()))
+                        .child(p().class("muted petit").text(systeme.compat))
+                        .child(
+                            a().class("button")
+                                .href(format!("{TELECHARGEMENTS}{fichier}"))
+                                .text(remplir(t.telecharger_pour, &[nom])),
+                        )
+                        .child(
+                            p().class("muted petit")
+                                .child(code().text(fichier.to_string())),
+                        )
+                        .child(ol().children(systeme.etapes.map(|e| li().text(e))))
+                }),
+        )
+        .child(carte_ipad(langue));
     let contenu = article()
         .class("prose large")
         .child(h1().text(t.installer_varium))

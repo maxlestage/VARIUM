@@ -444,3 +444,53 @@ table { display: block; overflow-x: auto; }
 }
 .partage-liens a:hover { border-color: var(--accent); color: var(--accent); }
 @media (display-mode: standalone) { .pwa-installer { display: none !important; } }
+
+/* ---- iPad et écrans tactiles ------------------------------------------------------
+   Plein écran (viewport-fit=cover) : les marges sûres gardent le contenu hors de
+   l'encoche, des coins arrondis et de la barre d'accueil, en portrait comme en paysage. */
+.entete {
+  padding-top: max(.75rem, env(safe-area-inset-top));
+  padding-left: max(1rem, env(safe-area-inset-left), calc((100% - var(--largeur)) / 2));
+  padding-right: max(1rem, env(safe-area-inset-right), calc((100% - var(--largeur)) / 2));
+}
+.contenu, .partage, .pied {
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+}
+.pied { padding-bottom: max(1.5rem, env(safe-area-inset-bottom)); }
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+a, button, summary, .button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+/* Doigt plutôt que souris : cibles d'au moins 44 px, pas d'effet de survol collant. */
+@media (pointer: coarse) {
+  .entete nav a, .langues summary, .langues li a, .partage-liens a,
+  .button, button, select, input, textarea { min-height: 44px; }
+  .entete nav a, .langues li a { display: inline-flex; align-items: center; padding: 0 .35rem; }
+  .langues li a { display: flex; padding: 0 .75rem; }
+  .button.petit { padding: .6rem 1rem; font-size: 1rem; }
+  .partage-liens a { display: inline-flex; align-items: center; padding: .45rem 1rem; font-size: 1rem; }
+  input, select, textarea { font-size: 16px; } /* pas de zoom automatique de Safari */
+  .button:active, button:active, .partage-liens a:active { transform: scale(.97); opacity: .85; }
+}
+@media (hover: none) {
+  .card:hover, .button:hover, .partage-liens a:hover { transform: none; }
+}
+
+/* Tablette (iPad portrait 744–834 px, paysage 1024–1366 px) : deux colonnes là où
+   le bureau en a trois ou quatre, textes un peu plus grands, rien à pincer pour lire. */
+@media (min-width: 700px) and (max-width: 1180px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .applis { grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); }
+  body { font-size: 1.05rem; }
+  .hero h1 { font-size: clamp(2.4rem, 5.5vw, 3.6rem); }
+}
+@media (min-width: 700px) and (max-width: 1180px) and (orientation: landscape) {
+  .grid.fonctions, .grid.telechargements { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* Site installé sur l'écran d'accueil : en-tête collé sous la barre d'état. */
+@media (display-mode: standalone) {
+  .entete { padding-top: max(.75rem, env(safe-area-inset-top)); }
+  body { overscroll-behavior-y: none; }
+}
