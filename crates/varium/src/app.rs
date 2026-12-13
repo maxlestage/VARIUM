@@ -21,12 +21,12 @@ use crate::secours;
 use crate::templates;
 
 // Outils d'écriture du module Documents (sous-modules de `app`, fichiers voisins).
+#[path = "doc_comparer.rs"]
+mod comparer;
 #[path = "doc_detection.rs"]
 mod detection;
 #[path = "doc_ecriture.rs"]
 mod ecriture;
-#[path = "doc_comparer.rs"]
-mod comparer;
 #[path = "doc_envoi.rs"]
 mod envoi;
 #[path = "doc_formulaire.rs"]
@@ -4695,10 +4695,7 @@ const SYNTAX: &[(&str, &str)] = &[
         n_("Plan du site {#fig:plan}"),
         n_("légende numérotée « Figure 1 : Plan du site » ({#tab:…} pour un tableau)"),
     ),
-    (
-        "$$ E = mc^2 $$ {#eq:e}",
-        n_("équation numérotée « (1) »"),
-    ),
+    ("$$ E = mc^2 $$ {#eq:e}", n_("équation numérotée « (1) »")),
     (
         n_("# Introduction {#sec:intro}"),
         n_("titre repérable (numérotation des titres : Document → Mise en page)"),

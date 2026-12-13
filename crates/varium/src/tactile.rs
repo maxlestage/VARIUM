@@ -1173,8 +1173,27 @@ pub fn fenetre<'a>(w: egui::Window<'a>, ctx: &Context) -> egui::Window<'a> {
         .max_width((r.width() - 16.0).max(200.0))
         .max_height((r.height() - 16.0).max(160.0))
         .constrain(true);
-    if actif() || r.width() < COMPACTE || r.height() < 700.0 {
+    if defilante(ctx) {
         w.collapsible(false).scroll([false, true])
+    } else {
+        w
+    }
+}
+
+/// Les fenêtres de dialogue défilent-elles (mode tablette, petit écran) ?
+fn defilante(ctx: &Context) -> bool {
+    let r = ctx.content_rect();
+    actif() || r.width() < COMPACTE || r.height() < 700.0
+}
+
+/// [`fenetre`] pour un dialogue au contenu haut : quand elle défile, la fenêtre
+/// s'ouvre à la hauteur voulue (bornée à l'écran) plutôt qu'à la hauteur par
+/// défaut d'egui, pour que ses boutons restent en vue.
+pub fn fenetre_haute<'a>(w: egui::Window<'a>, ctx: &Context, hauteur: f32) -> egui::Window<'a> {
+    let r = ctx.content_rect();
+    let w = fenetre(w, ctx);
+    if defilante(ctx) {
+        w.default_height(hauteur.min(r.height() - 16.0).max(160.0))
     } else {
         w
     }

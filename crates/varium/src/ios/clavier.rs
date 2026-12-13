@@ -89,8 +89,10 @@ pub fn installer(mtm: MainThreadMarker) -> bool {
     };
     let classe_c = controleur.class();
     let classe_v = vue.class();
-    // On ne modifie que les classes de winit, jamais celles d'UIKit.
-    if !nom(classe_c).starts_with("Winit") || !nom(classe_v).starts_with("Winit") {
+    // On ne modifie que les classes de winit, jamais celles d'UIKit. AccessKit
+    // remplace la vue par une sous-classe dynamique (« AccessKitSubclassOfWinitUIView ») :
+    // `insertText:` est alors trouvé, et remplacé, dans la classe de winit dont elle hérite.
+    if !nom(classe_c).starts_with("Winit") || !nom(classe_v).contains("Winit") {
         log::warn!(
             "clavier matériel : classes inattendues ({}, {})",
             nom(classe_c),

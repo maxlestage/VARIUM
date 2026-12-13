@@ -67,12 +67,10 @@ fn configuration_wgpu() -> eframe::egui_wgpu::WgpuSetup {
     use eframe::egui_wgpu::{WgpuSetup, WgpuSetupCreateNew};
     use eframe::wgpu;
     WgpuSetup::CreateNew(WgpuSetupCreateNew {
-        device_descriptor: std::sync::Arc::new(|adapter: &wgpu::Adapter| {
-            wgpu::DeviceDescriptor {
-                label: Some("Varium (iPadOS)"),
-                required_limits: adapter.limits(),
-                ..Default::default()
-            }
+        device_descriptor: std::sync::Arc::new(|adapter: &wgpu::Adapter| wgpu::DeviceDescriptor {
+            label: Some("Varium (iPadOS)"),
+            required_limits: adapter.limits(),
+            ..Default::default()
         }),
         ..WgpuSetupCreateNew::without_display_handle()
     })

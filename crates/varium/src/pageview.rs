@@ -440,9 +440,9 @@ pub fn show(ui: &mut egui::Ui, view: &View) -> usize {
         }
     }
     if let Some(pos) = reponse.hover_pos()
-        && clics.iter().any(|(r, c)| {
-            r.contains(pos) && matches!(c, Cible::Titre(_) | Cible::Ancre(_))
-        })
+        && clics
+            .iter()
+            .any(|(r, c)| r.contains(pos) && matches!(c, Cible::Titre(_) | Cible::Ancre(_)))
     {
         ctx.set_cursor_icon(egui::CursorIcon::PointingHand);
     }

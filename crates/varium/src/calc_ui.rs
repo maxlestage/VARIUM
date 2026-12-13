@@ -5391,8 +5391,29 @@ fn chart_data(wb: &Workbook, sheet: usize, r: Range) -> ChartData {
     let header =
         (value_cols..=r.end.col).any(|c| text_at(r.start.row, c)) && r.end.row > r.start.row;
     let first_row = if header { r.start.row + 1 } else { r.start.row };
-    let label_col =
-        (first_row..=r.end.row).any(|row| text_at(row, r.start.col)) && r.end.col > r.start.col;
+    // Étiquettes : du texte dans la première colonne, ou une chronologie (dates,
+    // ou nombres à pas régulier sous un titre, devant au moins deux séries).
+    let chronologie = || {
+        let v: Vec<f64> = (first_row..=r.end.row)
+            .map_while(|row| match wb.value(sheet, CellRef::new(row, r.start.col)) {
+                Value::Number(x) if x.is_finite() => Some(x),
+                _ => None,
+            })
+            .collect();
+        let dates = wb.format(sheet, CellRef::new(first_row, r.start.col)).number
+            == NumberFormat::Date;
+        let pas = v.get(1).zip(v.first()).map(|(b, a)| b - a);
+        v.len() >= 3
+            && v.len() as u32 == r.end.row - first_row + 1
+            && (dates
+                || (header
+                    && r.end.col >= r.start.col + 2
+                    && pas.is_some_and(|p| {
+                        p > 0.0 && v.windows(2).all(|w| ((w[1] - w[0]) - p).abs() < 1e-9)
+                    })))
+    };
+    let label_col = r.end.col > r.start.col
+        && ((first_row..=r.end.row).any(|row| text_at(row, r.start.col)) || chronologie());
     let first_col = if label_col {
         r.start.col + 1
     } else {
@@ -7786,9 +7807,39 @@ mod tests {
             CalcAction::ExchangeRates,
             CalcAction::WrapText,
             CalcAction::AutoFitRows,
+            CalcAction::GoalSeek,
+            CalcAction::Solver,
+            CalcAction::ForecastSheet,
+            CalcAction::Anomalies,
         ] {
             assert!(entries.iter().any(|e| e.0 == a), "{a:?}");
         }
+    }
+
+    #[test]
+    fn graphique_d_une_feuille_de_prevision() {
+        // La chronologie (1, 2, 3…) sert d'étiquettes, pas de série.
+        let mut wb = Workbook::new();
+        for (i, v) in [10, 12, 14, 13, 15, 17, 16, 18, 20, 19, 21, 23].iter().enumerate() {
+            wb.set_input(0, CellRef::new(i as u32, 0), &v.to_string());
+        }
+        let r = Range::new(CellRef::new(0, 0), CellRef::new(11, 0));
+        let rep = wb
+            .forecast_sheet(0, r, &varium_calc::ForecastOptions::default())
+            .unwrap();
+        let (s, t) = (rep.sheet.unwrap(), rep.table.unwrap());
+        let d = chart_data(&wb, s, t);
+        assert_eq!(d.series.len(), 4, "{:?}", d.series.iter().map(|s| &s.0).collect::<Vec<_>>());
+        assert_eq!(d.labels.first().map(String::as_str), Some("1"));
+        // Un tableau de nombres sans titre garde toutes ses colonnes en séries.
+        let mut wb = Workbook::new();
+        for row in 0..4u32 {
+            for col in 0..3u32 {
+                wb.set_input(0, CellRef::new(row, col), &(row + col).to_string());
+            }
+        }
+        let d = chart_data(&wb, 0, Range::new(CellRef::new(0, 0), CellRef::new(3, 2)));
+        assert_eq!(d.series.len(), 3);
     }
 
     #[test]

@@ -1,6 +1,8 @@
 //! Interface en portugais : (texte français, traduction), triés par texte français.
 
 pub static T: &[(&str, &str)] = &[
+    (" pas", " passos"),
+    ("# Introduction {#sec:intro}", "# Introdução {#sec:intro}"),
     ("# Titre  ## Sous-titre", "# Título  ## Subtítulo"),
     (
         "#CIRC! : la formule dépend de sa propre valeur (référence circulaire)",
@@ -64,13 +66,17 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("% du total", "% do total"),
     ("(Tout sélectionner)", "(Selecionar tudo)"),
+    ("(aucun)", "(nenhum)"),
     ("(pas de notes)", "(sem notas)"),
     ("(vide)", "(vazio)"),
     ("(vides)", "(vazias)"),
     ("**gras**  *italique*", "**negrito**  *itálico*"),
     ("**gras** *italique*", "**negrito** *itálico*"),
+    ("+ Ajouter un élément", "+ Adicionar um elemento"),
+    ("+ Ajouter une contrainte", "+ Adicionar uma restrição"),
     ("+ Ajouter une monnaie", "+ Adicionar uma moeda"),
     ("+ Ajouter une règle", "+ Adicionar uma regra"),
+    ("+ Ajouter une réponse", "+ Adicionar uma resposta"),
     ("+ Champ", "+ Campo"),
     ("- puce", "- marca"),
     (
@@ -132,6 +138,7 @@ pub static T: &[(&str, &str)] = &[
         "Mostrar / ocultar a barra de estado",
     ),
     ("Afficher au démarrage", "Mostrar ao arrancar"),
+    ("Afficher les modifications", "Mostrar as alterações"),
     ("Agrume", "Citrino"),
     ("Aide", "Ajuda"),
     ("Aide-mémoire des raccourcis", "Guia rápido de atalhos"),
@@ -199,8 +206,13 @@ pub static T: &[(&str, &str)] = &[
     ("Annuler", "Anular"),
     ("Annuler (Ctrl+Z)", "Anular (Ctrl+Z)"),
     ("Annuler le dernier trait", "Desfazer o último traço"),
+    ("Anomalies", "Anomalias"),
+    ("Anomalies et doublons", "Anomalias e duplicados"),
+    ("Anomalies et doublons…", "Anomalias e duplicados…"),
     ("Aperçu", "Pré-visualização"),
+    ("Aperçu ({saison})", "Pré-visualização ({saison})"),
     ("Aperçu :", "Pré-visualização:"),
+    ("Aperçu : {apercu}", "Pré-visualização: {apercu}"),
     (
         "Aperçu : {n} diapositive(s), thème {theme}",
         "Pré-visualização: {n} diapositivo(s), tema {theme}",
@@ -254,6 +266,7 @@ pub static T: &[(&str, &str)] = &[
         "Aucun dictionnaire {lang} sur cet ordinateur.",
         "Nenhum dicionário de {lang} neste computador.",
     ),
+    ("Aucun fichier produit", "Nenhum ficheiro produzido"),
     (
         "Aucun fichier récent : les fichiers que vous ouvrez ou enregistrez apparaîtront ici.",
         "Nenhum ficheiro recente: os ficheiros que abrir ou guardar aparecerão aqui.",
@@ -304,6 +317,10 @@ pub static T: &[(&str, &str)] = &[
         "Aucune synthèse vocale trouvée : installez espeak-ng (ou speech-dispatcher), par exemple « sudo apt install espeak-ng »",
         "Nenhuma síntese de voz encontrada: instale o espeak-ng (ou o speech-dispatcher), por exemplo «sudo apt install espeak-ng»",
     ),
+    (
+        "Aucune étiquette dans le document : insérez d'abord une légende (Insertion → Légende…) ou ajoutez {#sec:nom} à la fin d'un titre.",
+        "Nenhuma etiqueta no documento: insira primeiro uma legenda (Inserir → Legenda…) ou acrescente {#sec:nome} no fim de um título.",
+    ),
     ("Aujourd'hui", "Hoje"),
     ("Auteur", "Autor"),
     ("Automatique", "Automático"),
@@ -340,11 +357,13 @@ pub static T: &[(&str, &str)] = &[
         "Avec des dates : « total par mois », « ventes par trimestre », « évolution des ventes », « ventes 2025 vs 2026 », « top 5 des produits ».",
         "Com datas: «total por mês», «vendas por trimestre», «evolução das vendas», «vendas 2025 vs 2026», «top 5 produtos».",
     ),
+    ("Baisse permise", "Diminuição permitida"),
     ("Bandeau", "Faixa"),
     ("Barre d'accent", "Barra de destaque"),
     ("Barre d'outils", "Barra de ferramentas"),
     ("Barre d'état", "Barra de estado"),
     ("Barre de données", "Barra de dados"),
+    ("Barres", "Barras"),
     ("Barres de données", "Barras de dados"),
     ("Barres empilées", "Barras empilhadas"),
     ("Barres horizontales", "Barras horizontais"),
@@ -352,6 +371,7 @@ pub static T: &[(&str, &str)] = &[
     ("Bienvenue dans Varium", "Bem-vindo ao Varium"),
     ("Blanc", "Branco"),
     ("Bleu", "Azul"),
+    ("Bonne réponse", "Resposta certa"),
     (
         "Budget avec formules, formats et graphique",
         "Orçamento com fórmulas, formatos e gráfico",
@@ -381,15 +401,19 @@ pub static T: &[(&str, &str)] = &[
         "Ce type de fichier n'est pas pris en charge",
         "Este tipo de ficheiro não é suportado",
     ),
+    ("Cellule", "Célula"),
     ("Cellule :", "Célula:"),
     (
         "Cellule de destination invalide (ex. : H1).",
         "Célula de destino inválida (ex.: H1).",
     ),
+    ("Cellule à définir", "Célula a definir"),
+    ("Cellule à modifier", "Célula a alterar"),
     (
         "Cellules collées en tableau · Ctrl+Maj+V pour coller du texte brut",
         "Células coladas como tabela · Ctrl+Shift+V para colar texto simples",
     ),
+    ("Cellules variables", "Células variáveis"),
     ("Celui du document", "O do documento"),
     ("Centrer", "Centrar"),
     ("Centré", "Centrado"),
@@ -408,6 +432,10 @@ pub static T: &[(&str, &str)] = &[
     ("Champs et questions", "Campos e perguntas"),
     ("Champs {filled}/{vars}", "Campos {filled}/{vars}"),
     ("Champ…", "Campo…"),
+    (
+        "Changer une cellule pour qu'une formule donne le résultat voulu.",
+        "Alterar uma célula para que uma fórmula dê o resultado pretendido.",
+    ),
     ("Chargement du dictionnaire…", "A carregar o dicionário…"),
     (
         "Chercher : somme, date, texte…",
@@ -455,6 +483,7 @@ pub static T: &[(&str, &str)] = &[
     ("Code QR…", "Código QR…"),
     ("Code de {n} × {n} modules", "Código de {n} × {n} módulos"),
     ("Code source", "Código-fonte"),
+    ("Coefficient", "Coeficiente"),
     ("Coin décoratif", "Canto decorativo"),
     ("Collage spécial", "Colar especial"),
     ("Collage spécial…", "Colar especial…"),
@@ -496,10 +525,25 @@ pub static T: &[(&str, &str)] = &[
     ("Commenter la sélection…", "Comentar a seleção…"),
     ("Comparaison", "Comparação"),
     ("Comparaison en cadres", "Comparação em caixas"),
+    ("Comparaison impossible : {e}", "Comparação impossível: {e}"),
     ("Comparer avec", "Comparar com"),
+    ("Comparer avec « {nom} »", "Comparar com «{nom}»"),
+    ("Comparer avec…", "Comparar com…"),
+    (
+        "Compte les mots du texte (sans les mots courants)",
+        "Conta as palavras do texto (sem as palavras comuns)",
+    ),
+    ("Compter les lignes", "Contar as linhas"),
     ("Condition", "Condição"),
+    ("Confiance", "Confiança"),
     ("Contenu", "Conteúdo"),
     ("Continuer (Échap)", "Continuar (Esc)"),
+    ("Contrainte", "Restrição"),
+    (
+        "Contrainte sur {c} : indiquez un nombre ou des cellules",
+        "Restrição sobre {c}: indique um número ou células",
+    ),
+    ("Contraintes", "Restrições"),
     ("Contraste élevé", "Alto contraste"),
     ("Contrat", "Contrato"),
     (
@@ -549,13 +593,20 @@ pub static T: &[(&str, &str)] = &[
         "Courrier avec objet, montant et mensualité calculée",
         "Carta com assunto, montante e prestação mensal calculada",
     ),
+    ("Coût réduit", "Custo reduzido"),
     ("Craie", "Giz"),
     (
         "Création du dossier des dictionnaires impossible : {e}",
         "Não é possível criar a pasta dos dicionários: {e}",
     ),
     ("Créer l'album", "Criar o álbum"),
+    (
+        "Créer l'archive ZIP ({n} fichiers)…",
+        "Criar o arquivo ZIP ({n} ficheiros)…",
+    ),
+    ("Créer la feuille de prévision", "Criar a folha de previsão"),
     ("Créer la présentation", "Criar a apresentação"),
+    ("Créer le GIF…", "Criar o GIF…"),
     ("Créer le document ✔", "Criar o documento ✔"),
     (
         "Créer les {n} documents dans un seul fichier, une page par destinataire :",
@@ -593,6 +644,10 @@ pub static T: &[(&str, &str)] = &[
         "A partir do primeiro diapositivo",
     ),
     (
+        "Dernière valeur prévue : {p} (de {lo} à {hi})",
+        "Último valor previsto: {p} (de {lo} a {hi})",
+    ),
+    (
         "Des classeurs prêts à l'emploi, avec formules, mises en forme et graphiques.",
         "Livros prontos a usar, com fórmulas, formatação e gráficos.",
     ),
@@ -624,6 +679,7 @@ pub static T: &[(&str, &str)] = &[
     ("Diaporama", "Projeção"),
     ("Diaporama web (.html)", "Apresentação web (.html)"),
     ("Diapositive", "Diapositivo"),
+    ("Diapositive de résultats", "Diapositivo de resultados"),
     ("Diapositive précédente", "Diapositivo anterior"),
     ("Diapositive suivante", "Diapositivo seguinte"),
     ("Diapositive « Partager »", "Diapositivo «Partilhar»"),
@@ -686,6 +742,7 @@ pub static T: &[(&str, &str)] = &[
     ("Dossier d'images de l'album", "Pasta de imagens do álbum"),
     ("Dossier des images", "Pasta das imagens"),
     ("Double", "Duplo"),
+    ("Doublons", "Duplicados"),
     ("Dupliquer", "Duplicar"),
     ("Dupliquer l'objet", "Duplicar o objeto"),
     ("Dupliquer la diapositive", "Duplicar o diapositivo"),
@@ -693,10 +750,12 @@ pub static T: &[(&str, &str)] = &[
         "Durée d'affichage pour l'avance automatique (voir « Répéter le minutage »)",
         "Tempo de apresentação para o avanço automático (ver «Ensaiar intervalos»)",
     ),
+    ("Durée d'une diapositive", "Duração de um diapositivo"),
     (
         "Durée d'une diapositive sans minutage",
         "Duração de um diapositivo sem tempo definido",
     ),
+    ("Durée de l'animation : {t}", "Duração da animação: {t}"),
     (
         "Durée totale : {total}. Enregistrer ce minutage dans la présentation ?",
         "Duração total: {total}. Guardar estes intervalos na apresentação?",
@@ -777,8 +836,10 @@ pub static T: &[(&str, &str)] = &[
         "p. ex. total de vendas por região",
     ),
     ("Exact", "Exato"),
+    ("Examiner à nouveau", "Examinar de novo"),
     ("Excel (.xlsx)", "Excel (.xlsx)"),
     ("Exemple : prénom;nom;ville", "Exemplo: nome;apelido;cidade"),
+    ("Exemple : {nom}", "Exemplo: {nom}"),
     (
         "Exemple : {{montant | money:usd}}, {{nom | trim | upper}}",
         "Exemplo: {{montante | money:usd}}, {{nome | trim | upper}}",
@@ -787,6 +848,7 @@ pub static T: &[(&str, &str)] = &[
         "Exemples : « moyenne de B », « combien de clients », « maximum des ventes », « total des ventes par région ».",
         "Exemplos: «média de B», «quantos clientes», «máximo das vendas», «total de vendas por região».",
     ),
+    ("Export annulé", "Exportação cancelada"),
     ("Exporter", "Exportar"),
     (
         "Exporter avec les marques (sinon : version finale)",
@@ -824,6 +886,9 @@ pub static T: &[(&str, &str)] = &[
     ("Fermer (Échap)", "Fechar (Esc)"),
     ("Fermer l'accueil", "Fechar o início"),
     ("Feuille", "Folha"),
+    ("Feuille de prévision", "Folha de previsão"),
+    ("Feuille de prévision créée", "Folha de previsão criada"),
+    ("Feuille de prévision…", "Folha de previsão…"),
     (
         "Feuille {v} sur {sheet_count}",
         "Folha {v} de {sheet_count}",
@@ -846,6 +911,7 @@ pub static T: &[(&str, &str)] = &[
     ("Figer la première colonne", "Fixar a primeira coluna"),
     ("Figer la première ligne", "Fixar a primeira linha"),
     ("Figer un champ", "Fixar um campo"),
+    ("Figure", "Figura"),
     ("Filtre automatique", "Filtro automático"),
     (
         "Filtre automatique (Ctrl+Maj+L)",
@@ -868,6 +934,10 @@ pub static T: &[(&str, &str)] = &[
         "Formato, documento, campos, estrutura e revisão",
     ),
     ("Formule", "Fórmula"),
+    (
+        "Formule LaTeX, ex. E = mc^2",
+        "Fórmula LaTeX, p. ex. E = mc^2",
+    ),
     ("Formule centrée", "Fórmula centrada"),
     ("Formule incorrecte : {m}", "Fórmula incorreta: {m}"),
     (
@@ -885,6 +955,9 @@ pub static T: &[(&str, &str)] = &[
     ("Forêt", "Floresta"),
     ("Français (France)", "Francês (França)"),
     ("G", "N"),
+    ("GIF animé", "GIF animado"),
+    ("GIF animé prêt ({ko} Ko)", "GIF animado pronto ({ko} KB)"),
+    ("GIF animé…", "GIF animado…"),
     (
         "GPL 2 / LGPL 2.1 / MPL 1.1 (au choix)",
         "GPL 2 / LGPL 2.1 / MPL 1.1 (à escolha)",
@@ -895,11 +968,16 @@ pub static T: &[(&str, &str)] = &[
         "GPL 3 / LGPL 3 / MPL 1.1 (à escolha)",
     ),
     ("Gantt", "Gantt"),
+    (
+        "Garde la première ligne de chaque groupe ; Annuler pour revenir en arrière",
+        "Mantém a primeira linha de cada grupo; Anular para voltar atrás",
+    ),
     ("Garder avec la feuille", "Guardar com a folha"),
     (
         "Garder l'état actuel sous un nom (jamais effacé)",
         "Guardar o estado atual com um nome (nunca apagado)",
     ),
+    ("Garder la solution", "Manter a solução"),
     ("Glissement", "Deslizar"),
     (
         "Glisser pour déplacer, poignées pour redimensionner (Maj : proportions), flèches pour ajuster.",
@@ -933,9 +1011,11 @@ pub static T: &[(&str, &str)] = &[
     ("Guide de la syntaxe", "Guia da sintaxe"),
     ("Général", "Geral"),
     ("Harmoniser la présentation", "Harmonizar a apresentação"),
+    ("Hausse permise", "Aumento permitido"),
     ("Hauteur", "Altura"),
     ("Hauteur de ligne automatique", "Altura de linha automática"),
     ("Histogramme", "Colunas"),
+    ("Historique", "Histórico"),
     ("Historique des versions", "Histórico de versões"),
     ("Historique des versions…", "Histórico de versões…"),
     (
@@ -964,6 +1044,7 @@ pub static T: &[(&str, &str)] = &[
         "Images PNG (une par diapositive)…",
         "Imagens PNG (uma por diapositivo)…",
     ),
+    ("Images par seconde", "Imagens por segundo"),
     ("Image…", "Imagem…"),
     (
         "Importer un dictionnaire (.aff et .dic, ou extension .oxt)",
@@ -978,6 +1059,7 @@ pub static T: &[(&str, &str)] = &[
         "Importar um extrato bancário…",
     ),
     ("Importer…", "Importar…"),
+    ("Imposée", "Imposta"),
     (
         "Impression : choisissez l'imprimante, ou Partager pour un PDF",
         "Impressão: escolha a impressora, ou Partilhar para obter um PDF",
@@ -991,6 +1073,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Indice {formule} pour le {langue} : plus il est haut, plus le texte est facile à lire. Il tient compte de la longueur des phrases et des mots.",
         "Índice {formule} para o {langue}: quanto mais alto, mais fácil de ler é o texto. Tem em conta o comprimento das frases e das palavras.",
+    ),
+    (
+        "Indiquez les cellules variables (ex. B2:B5)",
+        "Indique as células variáveis (p. ex. B2:B5)",
     ),
     ("Information", "Informação"),
     ("Insertion", "Inserir"),
@@ -1007,12 +1093,14 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Insérer un champ {{…}}", "Inserir um campo {{…}}"),
     ("Insérer un code QR", "Inserir um código QR"),
+    ("Insérer un renvoi", "Inserir uma referência cruzada"),
     ("Insérer un tableau", "Inserir uma tabela"),
     ("Insérer une image", "Inserir uma imagem"),
     (
         "Insérer une image PNG ou JPEG (ou déposez-la sur la diapositive)",
         "Inserir uma imagem PNG ou JPEG (ou largue-a no diapositivo)",
     ),
+    ("Insérer une légende", "Inserir uma legenda"),
     (
         "Insérer une somme sous la sélection",
         "Inserir uma soma por baixo da seleção",
@@ -1020,6 +1108,7 @@ pub static T: &[(&str, &str)] = &[
     ("Intercalaire", "Separador de secção"),
     ("Interface tactile", "Interface tátil"),
     ("Interligne", "Entrelinha"),
+    ("Intervalle de confiance", "Intervalo de confiança"),
     (
         "Intégrer au document (sinon, gardée seulement sur cet ordinateur)",
         "Integrar no documento (caso contrário, fica apenas neste computador)",
@@ -1069,8 +1158,16 @@ pub static T: &[(&str, &str)] = &[
         "A lista está truncada: corrija e reveja de novo.",
     ),
     (
+        "La légende est numérotée automatiquement ; un renvoi (Insertion → Renvoi…) suit son numéro.",
+        "A legenda é numerada automaticamente; uma referência cruzada (Inserir → Referência cruzada…) segue o seu número.",
+    ),
+    (
         "La présentation est déjà harmonieuse",
         "A apresentação já está harmoniosa",
+    ),
+    (
+        "La question est le titre de la diapositive.",
+        "A pergunta é o título do diapositivo.",
     ),
     (
         "La synthèse vocale ({moteur}) a échoué : vérifiez qu'elle fonctionne et qu'une voix est installée pour cette langue",
@@ -1081,6 +1178,10 @@ pub static T: &[(&str, &str)] = &[
         "A seleção da folha de cálculo está vazia",
     ),
     ("La valeur de la cellule est…", "O valor da célula é…"),
+    (
+        "La valeur à atteindre doit être un nombre",
+        "O valor a atingir deve ser um número",
+    ),
     ("LaTeX (.tex)", "LaTeX (.tex)"),
     ("LaTeX (.tex)…", "LaTeX (.tex)…"),
     (
@@ -1107,6 +1208,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Le champ {champ} n'est pas rempli.",
         "O campo {champ} não está preenchido.",
+    ),
+    (
+        "Le diaporama en une image animée, avec ses transitions : pour un message, un site ou un réseau social.",
+        "A apresentação numa imagem animada, com as suas transições: para uma mensagem, um site ou uma rede social.",
     ),
     (
         "Le diaporama s'arrêtera et Varium réapparaîtra.",
@@ -1170,6 +1275,10 @@ pub static T: &[(&str, &str)] = &[
     ("Les N plus grandes valeurs", "Os N valores maiores"),
     ("Les N plus petites valeurs", "Os N valores menores"),
     (
+        "Les deux documents sont identiques.",
+        "Os dois documentos são idênticos.",
+    ),
+    (
         "Les doigts font défiler et naviguer ; seul l'Apple Pencil dessine (signature, encre du diaporama)",
         "Os dedos deslocam e navegam; só o Apple Pencil desenha (assinatura, tinta da apresentação)",
     ),
@@ -1208,6 +1317,7 @@ pub static T: &[(&str, &str)] = &[
         "Lettres, chiffres, _ . - (sans espace)",
         "Letras, algarismos, _ . - (sem espaços)",
     ),
+    ("Libellé", "Rótulo"),
     ("LibreOffice (.odt)", "LibreOffice (.odt)"),
     ("LibreOffice (.odt)…", "LibreOffice (.odt)…"),
     ("LibreOffice Calc (.ods)", "LibreOffice Calc (.ods)"),
@@ -1221,6 +1331,11 @@ pub static T: &[(&str, &str)] = &[
     ("Ligne horizontale", "Linha horizontal"),
     ("Lignes", "Linhas"),
     ("Lignes (avec l'en-tête)", "Linhas (com o cabeçalho)"),
+    ("Lignes incomplètes : {n}", "Linhas incompletas: {n}"),
+    (
+        "Lignes presque identiques aussi (casse, accents, petites fautes)",
+        "Também linhas quase idênticas (maiúsculas, acentos, pequenos erros)",
+    ),
     ("Linéaire", "Linear"),
     ("Lire à voix haute", "Ler em voz alta"),
     ("Lisibilité", "Legibilidade"),
@@ -1235,6 +1350,7 @@ pub static T: &[(&str, &str)] = &[
         "Légende tirée du nom du fichier",
         "Legenda a partir do nome do ficheiro",
     ),
+    ("Légende…", "Legenda…"),
     (
         "MPL 2.0 (Grammalecte, dictionnaire « Classique »)",
         "MPL 2.0 (Grammalecte, dicionário «Clássico»)",
@@ -1243,6 +1359,7 @@ pub static T: &[(&str, &str)] = &[
     ("Maj+F5", "Shift+F5"),
     ("Maj+flèches", "Shift+setas"),
     ("Majuscule", "Maiúsculas"),
+    ("Majuscule (début de phrase)", "Maiúscula (início de frase)"),
     ("Marges (mm)", "Margens (mm)"),
     (
         "Markdown converti · Ctrl+Maj+V pour coller du texte brut",
@@ -1259,6 +1376,7 @@ pub static T: &[(&str, &str)] = &[
     ("Masquer les autres", "Ocultar outros"),
     ("Mathématiques", "Matemática"),
     ("Max : {v}", "Máx.: {v}"),
+    ("Maximiser", "Maximizar"),
     ("Maximum", "Máximo"),
     ("Merci !", "Obrigado!"),
     ("Message clé", "Mensagem-chave"),
@@ -1266,12 +1384,15 @@ pub static T: &[(&str, &str)] = &[
     ("Mettre à jour", "Atualizar"),
     ("Mettre à jour (BCE)", "Atualizar (BCE)"),
     ("Min : {v}", "Mín.: {v}"),
+    ("Minimiser", "Minimizar"),
     ("Minimum", "Mínimo"),
     ("Minuit", "Meia-noite"),
     ("Minutage", "Intervalo"),
     ("Minutage enregistré", "Intervalos guardados"),
     ("Minutage répété", "Intervalos ensaiados"),
     ("Minutage total : {t}", "Duração total: {t}"),
+    ("Minuteur", "Temporizador"),
+    ("Mis en valeur", "Destacado"),
     ("Mise en forme", "Formatação"),
     ("Mise en forme conditionnelle", "Formatação condicional"),
     ("Mise en forme conditionnelle…", "Formatação condicional…"),
@@ -1308,6 +1429,7 @@ pub static T: &[(&str, &str)] = &[
     ("Modifications", "Alterações"),
     ("Modifier la cellule", "Editar a célula"),
     ("Modifier la règle {v}", "Modificar a regra {v}"),
+    ("Modifier le modèle", "Alterar o modelo"),
     (
         "Modèle avec ses {{champs}}",
         "Modelo com os seus {{campos}}",
@@ -1331,6 +1453,10 @@ pub static T: &[(&str, &str)] = &[
         "Monter (appliquée plus tôt)",
         "Mover para cima (aplicada antes)",
     ),
+    (
+        "Montrer la bonne réponse dans les exports",
+        "Mostrar a resposta certa nas exportações",
+    ),
     ("Monétaire", "Moeda"),
     ("Monétaire (€)", "Moeda (€)"),
     ("Mot-clé", "Palavra-chave"),
@@ -1343,6 +1469,7 @@ pub static T: &[(&str, &str)] = &[
     ("Moyenne", "Média"),
     ("Moyenne : {v}", "Média: {v}"),
     ("Médiane", "Mediana"),
+    ("Méthode", "Método"),
     (
         "Navigateur introuvable ({e}) : ouvrez {path}",
         "Navegador não encontrado ({e}): abra {path}",
@@ -1354,6 +1481,7 @@ pub static T: &[(&str, &str)] = &[
         "Não voltar a assinalar esta palavra neste documento",
     ),
     ("Nom", "Nome"),
+    ("Nom des fichiers", "Nome dos ficheiros"),
     ("Nom du modèle", "Nome do modelo"),
     (
         "Nom invalide (lettres, chiffres, _ . -)",
@@ -1370,6 +1498,8 @@ pub static T: &[(&str, &str)] = &[
     ("Nombre de mots attendu", "Espera-se um número de palavras"),
     ("Nombre à deux décimales", "Número com duas casas decimais"),
     ("Nommer…", "Nomear…"),
+    ("Non", "Não"),
+    ("Non linéaire", "Não linear"),
     ("Notes", "Notas"),
     (
         "Notes de l'orateur (touche N pendant le diaporama)",
@@ -1410,6 +1540,7 @@ pub static T: &[(&str, &str)] = &[
         "Nouvelle signature : dessinez dans le cadre",
         "Nova assinatura: desenhe no quadro",
     ),
+    ("Nuage de mots", "Nuvem de palavras"),
     ("Nuage de points", "Dispersão"),
     ("Nuit", "Noite"),
     ("Numéros de diapositive", "Números dos diapositivos"),
@@ -1417,12 +1548,14 @@ pub static T: &[(&str, &str)] = &[
         "Numéros de page « Page 1 sur 3 »",
         "Números de página «Página 1 de 3»",
     ),
+    ("Numérotation des titres", "Numeração dos títulos"),
     ("OK", "OK"),
     ("Objectif", "Meta"),
     (
         "Objectif : {mots} / {obj} mots ({pct} %)",
         "Meta: {mots} / {obj} palavras ({pct} %)",
     ),
+    ("Objectif : {v}", "Objetivo: {v}"),
     ("Objectif de mots", "Meta de palavras"),
     ("Objectif de mots…", "Meta de palavras…"),
     ("Objet : {kind}", "Objeto: {kind}"),
@@ -1447,6 +1580,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Orthographe : Varium vérifie les mots avec un dictionnaire Hunspell, le format de LibreOffice. Il emploie ceux déjà installés sur l'ordinateur (LibreOffice, dictionnaires du système) ; sinon, Révision → Orthographe propose de télécharger celui de la langue depuis les dictionnaires de LibreOffice (chacun avec sa licence libre, affichée) ou d'en importer un (.aff et .dic, ou extension .oxt). Les mots inconnus sont soulignés d'une vague rouge ; un clic droit propose des corrections, « Ajouter au dictionnaire » (dictionnaire personnel, pour tous les documents) ou « Ignorer » (pour ce document).",
         "Ortografia: o Varium verifica as palavras com um dicionário Hunspell, o formato do LibreOffice. Utiliza os que já estão instalados no computador (LibreOffice, dicionários do sistema); caso contrário, Revisão → Ortografia propõe transferir o do idioma a partir dos dicionários do LibreOffice (cada um com a sua licença livre, apresentada) ou importar um (.aff e .dic, ou extensão .oxt). As palavras desconhecidas são sublinhadas com uma linha ondulada vermelha; um clique direito propõe correções, «Adicionar ao dicionário» (dicionário pessoal, para todos os documentos) ou «Ignorar» (para este documento).",
+    ),
+    (
+        "Ou collez les réponses reçues (une par ligne), puis comptez :",
+        "Ou cole as respostas recebidas (uma por linha) e conte:",
     ),
     (
         "Ou reprendre un champ existant :",
@@ -1484,6 +1621,7 @@ pub static T: &[(&str, &str)] = &[
         "PDF (une page par diapositive)",
         "PDF (uma página por diapositivo)",
     ),
+    ("PDF de comparaison", "PDF de comparação"),
     ("Page ({pages})", "Página ({pages})"),
     ("Page seule", "Só a página"),
     ("Page web (.html)", "Página web (.html)"),
@@ -1537,6 +1675,10 @@ pub static T: &[(&str, &str)] = &[
         "Pendant le diaporama : L ou clic droit maintenu = laser, P = stylo (1 à 4 couleurs, E efface), Z = zoom, G = toutes les diapositives, numéro + Entrée = aller à",
         "Durante a apresentação: L ou clique direito mantido = laser, P = caneta (cores 1 a 4, E apaga), Z = zoom, G = todos os diapositivos, número + Enter = ir para",
     ),
+    (
+        "Pendant le diaporama, un clic, un appui ou la touche R révèle la bonne réponse",
+        "Durante a apresentação, um clique, um toque ou a tecla R revela a resposta certa",
+    ),
     ("Phrases", "Frases"),
     (
         "Phrases courtes et mots simples : compris de tous, dès l'école primaire.",
@@ -1557,7 +1699,9 @@ pub static T: &[(&str, &str)] = &[
         "Coloque-se numa tabela com uma linha de títulos e dados.",
     ),
     ("Plage", "Intervalo"),
+    ("Plage examinée : {r}", "Intervalo examinado: {r}"),
     ("Plan", "Estrutura"),
+    ("Plan du site {#fig:plan}", "Planta do local {#fig:plan}"),
     ("Planning de Gantt", "Cronograma de Gantt"),
     ("Plein écran", "Ecrã inteiro"),
     ("Plus", "Mais"),
@@ -1589,6 +1733,11 @@ pub static T: &[(&str, &str)] = &[
     ("Première ligne", "Primeira linha"),
     ("Première version", "Primeira versão"),
     ("Prendre la sélection", "Usar a seleção"),
+    (
+        "Prendre la sélection de la feuille",
+        "Usar a seleção da folha",
+    ),
+    ("Prix fictif", "Preço sombra"),
     ("Proportions d'origine", "Proporções originais"),
     ("Précédent", "Anterior"),
     ("Présentation", "Apresentação"),
@@ -1611,6 +1760,8 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Présentation d'exemple", "Apresentação de exemplo"),
     ("Présenter à partir d'ici", "Projetar a partir daqui"),
+    ("Prévision", "Previsão"),
+    ("Prévoir", "Prever"),
     ("Prêt à envoyer ?", "Pronto para enviar?"),
     ("Prêt à envoyer…", "Pronto para enviar…"),
     ("Publipostage", "Impressão em série"),
@@ -1626,6 +1777,7 @@ pub static T: &[(&str, &str)] = &[
     ("Quitter Varium", "Sair do Varium"),
     ("Quitter le diaporama", "Sair da apresentação"),
     ("Quitter le mode kiosque ?", "Sair do modo quiosque?"),
+    ("Quiz", "Questionário"),
     ("Raccourcis clavier", "Atalhos de teclado"),
     (
         "Raccourcis clavier — {module}",
@@ -1633,6 +1785,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Radial", "Radial"),
     ("Rallumer l'écran (B)", "Voltar a ligar o ecrã (B)"),
+    ("Rapport de sensibilité", "Relatório de sensibilidade"),
     ("Recherche", "Pesquisa"),
     ("Rechercher", "Localizar"),
     ("Rechercher et remplacer", "Localizar e substituir"),
@@ -1653,6 +1806,7 @@ pub static T: &[(&str, &str)] = &[
     ("Rectangle", "Retângulo"),
     ("Rectangle arrondi", "Retângulo arredondado"),
     ("Redémarrer après inactivité", "Recomeçar após inatividade"),
+    ("Rejouer en boucle", "Repetir em ciclo"),
     (
         "Relevé bancaire (CSV, OFX, QIF)",
         "Extrato bancário (CSV, OFX, QIF)",
@@ -1660,6 +1814,10 @@ pub static T: &[(&str, &str)] = &[
     ("Relire le classeur", "Rever a pasta"),
     ("Relire le classeur…", "Rever a pasta…"),
     ("Relire à nouveau", "Rever de novo"),
+    (
+        "Remettre les valeurs d'origine des cellules variables",
+        "Repor os valores originais das células variáveis",
+    ),
     ("Remplacement", "Substituição"),
     ("Remplacement du document", "Substituição do documento"),
     ("Remplacer", "Substituir"),
@@ -1688,6 +1846,8 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Renommer", "Mudar o nome"),
     ("Renommer partout", "Mudar o nome em todo o lado"),
+    ("Renvoi…", "Referência cruzada…"),
+    ("Renvoyer à :", "Remeter para:"),
     ("Renvoyer à la ligne", "Moldar texto"),
     ("Reprendre", "Retomar"),
     ("Respecter la casse", "Diferenciar maiúsculas/minúsculas"),
@@ -1703,6 +1863,8 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Retirer", "Remover"),
     ("Retirer l'objectif", "Remover a meta"),
+    ("Retirer la contrainte", "Remover a restrição"),
+    ("Retirer la réponse", "Remover a resposta"),
     ("Retirer le filtre automatique", "Remover filtro automático"),
     ("Retrait à droite", "Recuo à direita"),
     ("Retrait à gauche", "Recuo à esquerda"),
@@ -1724,6 +1886,10 @@ pub static T: &[(&str, &str)] = &[
     ("Règles…", "Regras…"),
     ("Récemment utilisées", "Usados recentemente"),
     (
+        "Référence de cellule incorrecte : {r}",
+        "Referência de célula incorreta: {r}",
+    ),
+    (
         "Répondez aux questions : la page se remplit à mesure. Tab passe à la question suivante.",
         "Responda às perguntas: a página vai sendo preenchida. Tab passa à pergunta seguinte.",
     ),
@@ -1731,6 +1897,7 @@ pub static T: &[(&str, &str)] = &[
         "Répondez à quelques questions, Varium écrit le document. Vos propres modèles : Fichier → Créer un modèle à partir de ce document.",
         "Responda a algumas perguntas e o Varium escreve o documento. Os seus modelos: Ficheiro → Criar um modelo a partir deste documento.",
     ),
+    ("Réponse", "Resposta"),
     ("Répéter le minutage", "Ensaiar intervalos"),
     ("Répétition", "Repetição"),
     ("Résoudre", "Resolver"),
@@ -1743,6 +1910,7 @@ pub static T: &[(&str, &str)] = &[
         "Résultat, écrit à partir de la cellule {cellule} :",
         "Resultado, escrito a partir da célula {cellule}:",
     ),
+    ("Résultats", "Resultados"),
     ("Rétablir", "Refazer"),
     ("Rétablir (Ctrl+Y)", "Refazer (Ctrl+Y)"),
     (
@@ -1760,6 +1928,12 @@ pub static T: &[(&str, &str)] = &[
         "Aplica-se ao parágrafo do cursor ou aos parágrafos selecionados ({: …} no início da linha).",
     ),
     ("Sable", "Areia"),
+    ("Saisonnalité", "Sazonalidade"),
+    ("Sans avis", "Sem opinião"),
+    (
+        "Sans bonne réponse : c'est un sondage.",
+        "Sem resposta certa: é uma sondagem.",
+    ),
     (
         "Sans enregistrement, elles seront perdues.",
         "Sem guardar, perder-se-ão.",
@@ -1771,6 +1945,7 @@ pub static T: &[(&str, &str)] = &[
         "Se lit sans effort : convient au grand public.",
         "Lê-se sem esforço: adequado ao grande público.",
     ),
+    ("Second membre", "Segundo membro"),
     ("Secteurs", "Circular"),
     ("Section", "Secção"),
     ("Services", "Serviços"),
@@ -1783,6 +1958,12 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Simple", "Simples"),
     ("Site de Varium", "Site do Varium"),
+    (
+        "Solution trouvée : {c} = {v} ({f} vaut {r})",
+        "Solução encontrada: {c} = {v} ({f} vale {r})",
+    ),
+    ("Solveur", "Solver"),
+    ("Solveur…", "Solver…"),
     ("Sombre", "Escuro"),
     ("Somme (colonne à droite)", "Soma (coluna à direita)"),
     ("Somme (ligne dessous)", "Soma (linha abaixo)"),
@@ -1828,6 +2009,10 @@ pub static T: &[(&str, &str)] = &[
     ("Supprimer la feuille", "Eliminar a folha"),
     ("Supprimer la ligne", "Eliminar a linha"),
     ("Supprimer la règle", "Eliminar a regra"),
+    (
+        "Supprimer les doublons ({n} ligne(s))",
+        "Remover duplicados ({n} linha(s))",
+    ),
     ("Surlignage", "Realce"),
     (
         "Survolez un choix pour l'aperçu dans la feuille ; cliquez pour l'appliquer.",
@@ -1906,6 +2091,10 @@ pub static T: &[(&str, &str)] = &[
         "Texto centrado (**negrito**, {{campo}}…)",
     ),
     (
+        "Texte de la légende, ex. Plan du site",
+        "Texto da legenda, p. ex. Planta do local",
+    ),
+    (
         "Texte de spécialiste (juridique, scientifique). Coupez les longues phrases et préférez les mots courts.",
         "Texto de especialista (jurídico, científico). Divida as frases longas e prefira palavras curtas.",
     ),
@@ -1941,10 +2130,18 @@ pub static T: &[(&str, &str)] = &[
     ("Titre du document", "Título do documento"),
     ("Titre et contenu", "Título e conteúdo"),
     ("Titre seul", "Só título"),
+    (
+        "Titres numérotés 1, 1.1, 1.1.1… ; les renvois {@sec:nom} suivent",
+        "Títulos numerados 1, 1.1, 1.1.1…; as referências {@sec:nome} acompanham",
+    ),
     ("Total", "Total"),
     ("Total\n{v}", "Total\n{v}"),
     ("Totaux", "Totais"),
     ("Totaux généraux", "Totais gerais"),
+    (
+        "Touchez une remarque pour aller à la cellule.",
+        "Toque numa observação para ir para a célula.",
+    ),
     ("Tout", "Tudo"),
     (
         "Tout (contenu et mise en forme)",
@@ -1968,8 +2165,13 @@ pub static T: &[(&str, &str)] = &[
         "Todos os esquemas, campos e uma tabela",
     ),
     ("Trait", "Contorno"),
+    (
+        "Tramage (dégradés plus doux)",
+        "Pontilhado (gradientes mais suaves)",
+    ),
     ("Trame de fond des champs", "Sombreado dos campos"),
     ("Transition", "Transição"),
+    ("Transitions", "Transições"),
     (
         "Transposer (lignes ↔ colonnes)",
         "Transpor (linhas ↔ colunas)",
@@ -2025,8 +2227,16 @@ pub static T: &[(&str, &str)] = &[
         "Um documento. Todas as suas possibilidades.",
     ),
     (
+        "Un fichier par destinataire (ZIP)",
+        "Um ficheiro por destinatário (ZIP)",
+    ),
+    (
         "Un thème différent pour chaque module",
         "Um tema diferente para cada módulo",
+    ),
+    (
+        "Une barre par réponse, à remplir avec les votes",
+        "Uma barra por resposta, a preencher com os votos",
     ),
     (
         "Une diapositive par image, classées par date de prise de vue (sinon par nom).",
@@ -2045,16 +2255,26 @@ pub static T: &[(&str, &str)] = &[
         "Um movimento cuja descrição contém a palavra-chave vai para a categoria (ganha a palavra-chave mais longa).",
     ),
     (
+        "Une ou deux colonnes : les dates (facultatives) puis les valeurs. La prévision suit la tendance et la saison (lissage exponentiel, PREVISION.ETS).",
+        "Uma ou duas colunas: as datas (opcionais) e depois os valores. A previsão segue a tendência e a sazonalidade (suavização exponencial, PREVISAO.ETS).",
+    ),
+    (
         "Unités : =CONVERTIR(10; \"km\"; \"mi\"), =CONVERTIR(20; \"C\"; \"F\"), =CONVERTIR(1; \"Go\"; \"Mo\").",
         "Unidades: =CONVERTIR(10; \"km\"; \"mi\"), =CONVERTIR(20; \"C\"; \"F\"), =CONVERTIR(1; \"GB\"; \"MB\").",
     ),
+    ("Utiliser le minutage répété", "Usar os tempos ensaiados"),
     ("Valeur", "Valor"),
+    ("Valeur :", "Valor:"),
+    ("Valeur cible", "Atingir objetivo"),
+    ("Valeur cible…", "Atingir objetivo…"),
     ("Valeur d'un champ", "Valor de um campo"),
     (
         "Valeur lue dans le fichier du publipostage",
         "Valor lido do ficheiro da impressão em série",
     ),
+    ("Valeur à atteindre", "Valor a atingir"),
     ("Valeurs", "Valores"),
+    ("Valeurs d'origine restaurées", "Valores originais repostos"),
     (
         "Valeurs effacées · Ctrl+Z pour les retrouver",
         "Valores limpos · Ctrl+Z para os recuperar",
@@ -2068,6 +2288,10 @@ pub static T: &[(&str, &str)] = &[
     ("Valeur…", "Valor…"),
     ("Valider et aller à droite", "Confirmar e ir para a direita"),
     ("Valider et descendre", "Confirmar e descer"),
+    (
+        "Variables sans contrainte non négatives",
+        "Tornar não negativas as variáveis sem restrições",
+    ),
     (
         "Varium a repéré des valeurs qui peuvent devenir des champs {{…}} : on les remplit ensuite une seule fois, ou depuis un tableur, pour tous les documents du même type.",
         "O Varium encontrou valores que podem tornar-se campos {{…}}: depois preenchem-se uma só vez, ou a partir de uma folha de cálculo, para todos os documentos do mesmo tipo.",
@@ -2099,6 +2323,7 @@ pub static T: &[(&str, &str)] = &[
     ("Vide", "Vazio"),
     ("Vignettes des pages", "Miniaturas das páginas"),
     ("Votre nom", "O seu nome"),
+    ("Votre question ?", "A sua pergunta?"),
     ("Votre remarque…", "A sua observação…"),
     ("Votre réponse…", "A sua resposta…"),
     ("Vérifier pendant la frappe", "Verificar durante a escrita"),
@@ -2124,6 +2349,7 @@ pub static T: &[(&str, &str)] = &[
     ("aucune version", "nenhuma versão"),
     ("aujourd'hui {h}", "hoje {h}"),
     ("bas", "inferior"),
+    ("binaire", "binário"),
     ("caractères", "caracteres"),
     ("caractères (Ctrl+B, Ctrl+I)", "caracteres (Ctrl+B, Ctrl+I)"),
     ("caractères (Ctrl+U)", "caracteres (Ctrl+U)"),
@@ -2163,6 +2389,7 @@ pub static T: &[(&str, &str)] = &[
         "tempo esgotado (ligação demasiado lenta?)",
     ),
     ("en pourcentage", "em percentagem"),
+    ("entier", "inteiro"),
     ("entre", "entre"),
     ("espace insécable", "espaço não separável"),
     ("espagnol", "espanhol"),
@@ -2217,6 +2444,7 @@ pub static T: &[(&str, &str)] = &[
         "la date du jour, automatiquement",
         "a data de hoje, automaticamente",
     ),
+    ("la page", "a página"),
     ("la sélection", "a seleção"),
     ("la version précédente", "a versão anterior"),
     ("le contraire de {a}", "o contrário de {a}"),
@@ -2226,12 +2454,15 @@ pub static T: &[(&str, &str)] = &[
     ("le jour de {a}", "o dia de {a}"),
     ("le mois de {a}", "o mês de {a}"),
     ("le nombre π", "o número π"),
+    ("le numéro (« figure 3 »)", "o número («figura 3»)"),
+    ("le numéro seul", "só o número"),
     ("le paragraphe", "o parágrafo"),
     ("le premier caractère de {a}", "o primeiro caractere de {a}"),
     (
         "le serveur a répondu {statut}",
         "o servidor respondeu {statut}",
     ),
+    ("le titre", "o título"),
     ("lecture {t}", "leitura {t}"),
     ("les 10 premiers", "os 10 primeiros"),
     (
@@ -2249,6 +2480,10 @@ pub static T: &[(&str, &str)] = &[
         "lista com marcas (2 espaços = submarca)",
     ),
     ("listes (Maj+F12, F12)", "listas (Shift+F12, F12)"),
+    (
+        "légende numérotée « Figure 1 : Plan du site » ({#tab:…} pour un tableau)",
+        "legenda numerada «Figura 1: Planta do local» ({#tab:…} para uma tabela)",
+    ),
     ("marque", "marca"),
     ("marque déposée", "marca registada"),
     ("maximum", "máximo"),
@@ -2293,6 +2528,7 @@ pub static T: &[(&str, &str)] = &[
         "nombre de valeurs numériques dans {all}",
         "quantidade de números em {all}",
     ),
+    ("nombre ou cellule", "número ou célula"),
     ("non comprise entre", "não compreendida entre"),
     ("non précisée", "não indicada"),
     ("ou une autre réponse…", "ou outra resposta…"),
@@ -2330,10 +2566,20 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("remplacement proposé", "substituição proposta"),
     (
+        "renvoi : « figure 1 », « Figure 1 » en début de phrase (lien)",
+        "referência: «figura 1», «Figura 1» no início da frase (ligação)",
+    ),
+    (
+        "renvoi au numéro de page, au numéro seul ou au titre",
+        "referência ao número da página, só ao número ou ao título",
+    ),
+    (
         "reste de la division de {a} par {b}",
         "resto da divisão de {a} por {b}",
     ),
     ("retouches", "retoques"),
+    ("saison de {m} pas", "estação de {m} passos"),
+    ("sans saison", "sem sazonalidade"),
     (
         "saut de page (Ctrl+Entrée)",
         "quebra de página (Ctrl+Enter)",
@@ -2373,6 +2619,10 @@ pub static T: &[(&str, &str)] = &[
     ("taux du {date}", "taxas de {date}"),
     ("tiret cadratin", "travessão"),
     ("tiret demi-cadratin", "meia-risca"),
+    (
+        "titre repérable (numérotation des titres : Document → Mise en page)",
+        "título com etiqueta (numeração dos títulos: Documento → Configuração da página)",
+    ),
     (
         "titres (Ctrl+1, Ctrl+2, Ctrl+3)",
         "títulos (Ctrl+1, Ctrl+2, Ctrl+3)",
@@ -2514,6 +2764,8 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("{h} h {m}", "{h} h {m}"),
     ("{i} sur {n}", "{i} de {n}"),
+    ("{k} ligne(s) ignorée(s)", "{k} linha(s) ignorada(s)"),
+    ("{k} ligne(s) incomplète(s)", "{k} linha(s) incompleta(s)"),
     (
         "{lieu} : ce nombre est écrit comme du texte, les totaux l'ignoreraient.",
         "{lieu}: este número está escrito como texto, os totais ignorá-lo-iam.",
@@ -2571,6 +2823,10 @@ pub static T: &[(&str, &str)] = &[
         "{n} diapositivo(s) harmonizado(s)",
     ),
     (
+        "{n} fichier(s) dans l'archive",
+        "{n} ficheiro(s) no arquivo",
+    ),
+    (
         "{n} image(s) dans « {dossier} »",
         "{n} imagem(ns) em «{dossier}»",
     ),
@@ -2579,6 +2835,10 @@ pub static T: &[(&str, &str)] = &[
         "{n} imagem(ns) guardada(s) em {dossier}",
     ),
     ("{n} ko", "{n} KB"),
+    (
+        "{n} ligne(s) en double supprimée(s)",
+        "{n} linha(s) duplicada(s) removida(s)",
+    ),
     ("{n} marque(s)", "{n} marca(s)"),
     (
         "{n} marque(s) acceptée(s) · Ctrl+Z pour annuler",
@@ -2641,6 +2901,10 @@ pub static T: &[(&str, &str)] = &[
     ("{{nom}}", "{{nome}}"),
     ("{{qr:https://exemple.fr}}", "{{qr:https://exemplo.pt}}"),
     (
+        "« Afficher les modifications » remplace le texte par la version révisée où chaque différence est une modification suivie, à accepter ou refuser dans le panneau « Modifications » (Ctrl+Z pour revenir).",
+        "«Mostrar as alterações» substitui o texto pela versão revista, em que cada diferença é uma alteração controlada, a aceitar ou rejeitar no painel «Alterações» (Ctrl+Z para voltar).",
+    ),
+    (
         "« Ajouter au dictionnaire » y range un mot, pour tous les documents.",
         "«Adicionar ao dicionário» guarda lá uma palavra, para todos os documentos.",
     ),
@@ -2701,6 +2965,14 @@ pub static T: &[(&str, &str)] = &[
         "«{name}» aberto e convertido · Guardar cria um documento Varium, o original não é alterado",
     ),
     (
+        "« {nom} » est la version d'origine",
+        "«{nom}» é a versão original",
+    ),
+    (
+        "« {nom} » est la version révisée",
+        "«{nom}» é a versão revista",
+    ),
+    (
         "« {path} » est introuvable (déplacé ou supprimé)",
         "«{path}» não foi encontrado (movido ou eliminado)",
     ),
@@ -2735,6 +3007,7 @@ pub static T: &[(&str, &str)] = &[
     ("Écran noir", "Ecrã preto"),
     ("Écran noir (B)", "Ecrã preto (B)"),
     ("Écran noir pour le public", "Ecrã preto para o público"),
+    ("Écrire", "Escrever"),
     (
         "Écrire ce document en {native}",
         "Escrever este documento em {native}",
@@ -2780,7 +3053,13 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Édition", "Editar"),
     ("Élégant", "Elegante"),
+    ("Équation", "Equação"),
     ("Étendre la sélection", "Alargar a seleção"),
+    ("Étiquette", "Etiqueta"),
+    (
+        "Étiquette déjà employée ou incorrecte (lettres, chiffres, tirets, sans espace)",
+        "Etiqueta já usada ou incorreta (letras, algarismos, hífenes, sem espaços)",
+    ),
     ("× {n}", "× {n}"),
     (
         "écriture impossible sur le disque",
@@ -2788,6 +3067,8 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("égal à", "igual a"),
     ("égale à (=)", "igual a (=)"),
+    ("élément {n}", "elemento {n}"),
+    ("équation numérotée « (1) »", "equação numerada «(1)»"),
     ("Σ Somme", "Σ Soma"),
     ("— Ligne", "— Linha"),
     ("… (100 premiers mots)", "… (primeiras 100 palavras)"),
@@ -2830,6 +3111,11 @@ pub static T: &[(&str, &str)] = &[
         "✏ Caneta — 1 a 4: cor, E: apagar, P: terminar",
     ),
     ("✔ Accepter", "✔ Aceitar"),
+    (
+        "✔ Aucune anomalie repérée.",
+        "✔ Nenhuma anomalia encontrada.",
+    ),
+    ("✔ Aucune ligne en double.", "✔ Nenhuma linha duplicada."),
     ("✔ Dictionnaire {locale}", "✔ Dicionário {locale}"),
     (
         "✔ Rien à signaler : le classeur est prêt.",
@@ -2843,6 +3129,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "✔ Tout est rempli. Exportez le document (Fichier → Exporter) ou terminez.",
         "✔ Tudo preenchido. Exporte o documento (Ficheiro → Exportar) ou termine.",
+    ),
+    (
+        "✔ Toutes les lignes sont complètes.",
+        "✔ Todas as linhas estão completas.",
     ),
     ("✔ colonne « {v} »", "✔ coluna «{v}»"),
     ("✖ Refuser", "✖ Rejeitar"),

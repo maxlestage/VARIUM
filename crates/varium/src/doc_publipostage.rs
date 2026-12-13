@@ -90,7 +90,7 @@ impl VariumApp {
             ui.horizontal_wrapped(|ui| {
                 for h in entetes.iter().take(8) {
                     let champ = merge::normalize(h);
-                    if varium_core::is_valid_name(&champ) && ui.small_button(h).clicked() {
+                    if varium_core::is_valid_name(&champ) && ui.button(h).clicked() {
                         if !p.modele.is_empty() && !p.modele.ends_with(' ') {
                             p.modele.push(' ');
                         }
@@ -107,7 +107,11 @@ impl VariumApp {
                 v.set(merge::normalize(h), cell.unwrap_or_default());
             }
             v.set("numero_de_ligne", "1");
-            let exemple = merge::file_name(&self.publipostage.modele, &v, self.publipostage.format.extension());
+            let exemple = merge::file_name(
+                &self.publipostage.modele,
+                &v,
+                self.publipostage.format.extension(),
+            );
             ui.label(
                 RichText::new(trf!("Exemple : {nom}", nom = exemple))
                     .small()

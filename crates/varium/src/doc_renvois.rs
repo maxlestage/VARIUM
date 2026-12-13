@@ -49,7 +49,7 @@ pub(super) fn nom_depuis(texte: &str) -> String {
         } else if !s.ends_with('-') && !s.is_empty() {
             s.push('-');
         }
-        if s.len() >= 24 {
+        if s.len() >= 32 {
             break;
         }
     }
@@ -193,7 +193,10 @@ impl VariumApp {
         let mut keep = true;
         ui.horizontal(|ui| {
             let ok = valide && !l.texte.trim().is_empty();
-            if ui.add_enabled(ok, egui::Button::new(tr("Insérer"))).clicked() {
+            if ui
+                .add_enabled(ok, egui::Button::new(tr("Insérer")))
+                .clicked()
+            {
                 let texte = l.texte.trim();
                 let ligne = if equation {
                     format!("$$ {texte} $$ {{#{cle}}}")
@@ -276,7 +279,11 @@ impl VariumApp {
                 2 => a.titre.clone(),
                 _ => a.numero.clone(),
             };
-            ui.label(RichText::new(trf!("Aperçu : {apercu}", apercu)).italics().weak());
+            ui.label(
+                RichText::new(trf!("Aperçu : {apercu}", apercu))
+                    .italics()
+                    .weak(),
+            );
         }
         ui.horizontal(|ui| {
             if ui
@@ -318,7 +325,10 @@ mod tests {
     #[test]
     fn noms_d_etiquettes() {
         assert_eq!(nom_depuis("Plan du site"), "plan-du-site");
-        assert_eq!(nom_depuis("Évolution des ventes (2026)"), "evolution-des-ventes-2026");
+        assert_eq!(
+            nom_depuis("Évolution des ventes (2026)"),
+            "evolution-des-ventes-2026"
+        );
         assert_eq!(nom_depuis("  "), "");
         let ex = vec!["fig:plan".to_string(), "fig:1".to_string()];
         assert_eq!(nom_unique("fig", "plan", &ex), "plan-2");

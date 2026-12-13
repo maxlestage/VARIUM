@@ -21,7 +21,11 @@ const VERT: Color32 = Color32::from_rgb(40, 150, 70);
 /// Un nombre lisible, « ∞ » pour les bornes infinies du rapport de sensibilité.
 fn nombre(x: f64) -> String {
     if x.is_infinite() || x.abs() >= 1e29 {
-        if x < 0.0 { "−∞".into() } else { "∞".into() }
+        if x < 0.0 {
+            "−∞".into()
+        } else {
+            "∞".into()
+        }
     } else {
         number_text(x)
     }
@@ -47,7 +51,7 @@ fn champ_ref(ui: &mut egui::Ui, valeur: &mut String, selection: &str, largeur: f
             .font(egui::TextStyle::Monospace),
     );
     if ui
-        .small_button("⬚")
+        .button("⬚")
         .on_hover_text(tr("Prendre la sélection de la feuille"))
         .clicked()
     {
@@ -231,7 +235,7 @@ impl CalcApp {
         let mut lancer = false;
         let mut garder = false;
         let mut restaurer = false;
-        crate::tactile::fenetre(egui::Window::new(tr("Valeur cible")), ctx)
+        crate::tactile::fenetre_haute(egui::Window::new(tr("Valeur cible")), ctx, 330.0)
             .id(egui::Id::unique("calc-valeur-cible"))
             .open(&mut open)
             .default_width(380.0)
@@ -283,7 +287,10 @@ impl CalcApp {
                     trf!("Référence de cellule incorrecte : {r}", r = d.modifier),
                     false,
                 ),
-                (_, None, _) => (tr("La valeur à atteindre doit être un nombre").into(), false),
+                (_, None, _) => (
+                    tr("La valeur à atteindre doit être un nombre").into(),
+                    false,
+                ),
                 (Some(f), Some(t), Some(c)) => {
                     self.snapshot();
                     match self.wb.goal_seek(self.sheet, f, t, c) {
@@ -371,7 +378,7 @@ impl CalcApp {
         let mut resoudre = false;
         let mut garder = false;
         let mut restaurer = false;
-        crate::tactile::fenetre(egui::Window::new(tr("Solveur")), ctx)
+        crate::tactile::fenetre_haute(egui::Window::new(tr("Solveur")), ctx, 640.0)
             .id(egui::Id::unique("calc-solveur"))
             .open(&mut open)
             .default_width(480.0)
@@ -418,7 +425,7 @@ impl CalcApp {
                                 );
                             }
                             if ui
-                                .small_button("✕")
+                                .button("✕")
                                 .on_hover_text(tr("Retirer la contrainte"))
                                 .clicked()
                             {
@@ -430,8 +437,14 @@ impl CalcApp {
                         d.contraintes.remove(i);
                     }
                     if ui.button(tr("+ Ajouter une contrainte")).clicked() {
+                        // Le plus souvent, une borne sur les cellules variables.
+                        let cellules = if d.variables.trim().is_empty() {
+                            sel.clone()
+                        } else {
+                            d.variables.clone()
+                        };
                         d.contraintes.push(Contrainte {
-                            cellules: sel.clone(),
+                            cellules,
                             genre: ConstraintKind::LessEq,
                             second: String::new(),
                         });
@@ -464,7 +477,9 @@ impl CalcApp {
                         garder = ui.button(tr("Garder la solution")).clicked();
                         restaurer = ui
                             .button(tr("Restaurer"))
-                            .on_hover_text(tr("Remettre les valeurs d'origine des cellules variables"))
+                            .on_hover_text(tr(
+                                "Remettre les valeurs d'origine des cellules variables",
+                            ))
                             .clicked();
                     }
                     Some(_) => {
@@ -540,7 +555,7 @@ impl CalcApp {
         }
         let mut open = true;
         let mut creer = false;
-        crate::tactile::fenetre(egui::Window::new(tr("Feuille de prévision")), ctx)
+        crate::tactile::fenetre_haute(egui::Window::new(tr("Feuille de prévision")), ctx, 640.0)
             .id(egui::Id::unique("calc-prevision"))
             .open(&mut open)
             .default_width(460.0)
@@ -567,6 +582,8 @@ impl CalcApp {
                             egui::DragValue::new(&mut d.confiance)
                                 .range(50.0..=99.9)
                                 .speed(0.5)
+                                .custom_formatter(|v, _| number_text(v))
+                                .custom_parser(varium_calc::parse_number)
                                 .suffix(" %"),
                         );
                         ui.end_row();
@@ -692,7 +709,9 @@ impl CalcApp {
             if d.anomalies.is_empty() {
                 ui.colored_label(VERT, tr("✔ Aucune anomalie repérée."));
             } else {
-                ui.label(RichText::new(tr("Touchez une remarque pour aller à la cellule.")).small());
+                ui.label(
+                    RichText::new(tr("Touchez une remarque pour aller à la cellule.")).small(),
+                );
             }
             egui::ScrollArea::vertical()
                 .id_salt("calc-anomalies-liste")
@@ -760,14 +779,18 @@ impl CalcApp {
                 |ui| contenu(ui, &mut d, &mut aller, &mut supprimer, &mut relancer),
             );
         } else {
-            crate::tactile::fenetre(egui::Window::new(tr("Anomalies et doublons")), ctx)
-                .id(egui::Id::unique("calc-anomalies"))
-                .open(&mut ouvert)
-                .default_width(500.0)
-                .resizable(true)
-                .show(ctx, |ui| {
-                    contenu(ui, &mut d, &mut aller, &mut supprimer, &mut relancer)
-                });
+            crate::tactile::fenetre_haute(
+                egui::Window::new(tr("Anomalies et doublons")),
+                ctx,
+                600.0,
+            )
+            .id(egui::Id::unique("calc-anomalies"))
+            .open(&mut ouvert)
+            .default_width(500.0)
+            .resizable(true)
+            .show(ctx, |ui| {
+                contenu(ui, &mut d, &mut aller, &mut supprimer, &mut relancer)
+            });
         }
         if let Some(c) = aller
             && d.feuille < self.wb.sheets.len()
@@ -797,7 +820,12 @@ impl CalcApp {
     /// Retire de la plage les lignes en double (la première de chaque groupe est
     /// gardée) : les lignes suivantes remontent dans la plage, le reste de la
     /// feuille ne bouge pas. Annulable. Renvoie le nombre de lignes retirées.
-    fn supprimer_doublons(&mut self, feuille: usize, plage: Range, groupes: &[DuplicateGroup]) -> usize {
+    fn supprimer_doublons(
+        &mut self,
+        feuille: usize,
+        plage: Range,
+        groupes: &[DuplicateGroup],
+    ) -> usize {
         let retirees: std::collections::BTreeSet<u32> = groupes
             .iter()
             .flat_map(|g| g.rows.iter().skip(1).copied())
@@ -946,7 +974,10 @@ fn dessiner_prevision(ui: &egui::Ui, r: Rect, rep: &ForecastReport) {
     let mut lo = f64::INFINITY;
     let mut hi = f64::NEG_INFINITY;
     for row in &rep.rows {
-        for v in [row.value, row.forecast, row.lower, row.upper].into_iter().flatten() {
+        for v in [row.value, row.forecast, row.lower, row.upper]
+            .into_iter()
+            .flatten()
+        {
             if v.is_finite() {
                 lo = lo.min(v);
                 hi = hi.max(v);

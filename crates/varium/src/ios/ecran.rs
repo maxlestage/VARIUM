@@ -29,8 +29,16 @@ pub fn relever(mtm: MainThreadMarker, ctx: &egui::Context, raw: &egui::RawInput)
     let zoom = ctx.zoom_factor().max(0.1);
     if let Some(vue) = super::controleur(mtm).and_then(|c| c.viewIfLoaded()) {
         let m = vue.safeAreaInsets();
+        let mut change = false;
         for (a, v) in MARGES.iter().zip([m.top, m.left, m.bottom, m.right]) {
-            a.store((v as f32 / zoom).to_bits(), Ordering::Relaxed);
+            let bits = (v as f32 / zoom).to_bits();
+            change |= a.swap(bits, Ordering::Relaxed) != bits;
+        }
+        // Les marges arrivent après la première image (et changent à chaque
+        // rotation, Split View ou Stage Manager) : sans nouvelle image, la barre du
+        // haut resterait sous la barre d'état.
+        if change {
+            ctx.request_repaint();
         }
     }
     for e in &raw.events {

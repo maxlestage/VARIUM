@@ -98,7 +98,10 @@ impl SlidesApp {
             transition,
             ..Slide::new_quiz(
                 tr("Votre question ?"),
-                Quiz::new([String::new(), String::new(), String::new(), String::new()], None),
+                Quiz::new(
+                    [String::new(), String::new(), String::new(), String::new()],
+                    None,
+                ),
             )
         };
         self.current = at;
@@ -177,7 +180,7 @@ impl SlidesApp {
                     );
                     if q2.answers.len() > MIN_ANSWERS
                         && ui
-                            .small_button("✕")
+                            .button("✕")
                             .on_hover_text(tr("Retirer la réponse"))
                             .clicked()
                     {
@@ -268,7 +271,7 @@ impl SlidesApp {
                             .speed(1.0)
                             .max_decimals(1),
                     );
-                    if ui.small_button("✕").clicked() {
+                    if ui.button("✕").clicked() {
                         retirer = Some(k);
                     }
                     ui.end_row();
@@ -319,7 +322,10 @@ impl SlidesApp {
         let texte = self.resultats_texte.trim().to_string();
         ui.horizontal_wrapped(|ui| {
             if ui
-                .add_enabled(!texte.is_empty(), egui::Button::new(tr("Compter les lignes")))
+                .add_enabled(
+                    !texte.is_empty(),
+                    egui::Button::new(tr("Compter les lignes")),
+                )
                 .clicked()
             {
                 let kind = r2.kind;
@@ -371,14 +377,16 @@ impl SlidesApp {
             match res {
                 Ok(octets) => {
                     let taille = octets.len();
-                    self.io
-                        .save(ctx, format!("{}.gif", self.stem()), "image/gif", octets, false);
+                    self.io.save(
+                        ctx,
+                        format!("{}.gif", self.stem()),
+                        "image/gif",
+                        octets,
+                        false,
+                    );
                     self.notify(
                         ctx,
-                        trf!(
-                            "GIF animé prêt ({ko} Ko)",
-                            ko = taille.div_ceil(1024)
-                        ),
+                        trf!("GIF animé prêt ({ko} Ko)", ko = taille.div_ceil(1024)),
                         false,
                     );
                     return;
@@ -392,7 +400,7 @@ impl SlidesApp {
         let mut annuler = false;
         let minutage = self.deck.total_duration().is_some();
         let duree = self.deck.animation_duration(&d.options.animation);
-        crate::tactile::fenetre(egui::Window::new(tr("GIF animé")), ctx)
+        crate::tactile::fenetre_haute(egui::Window::new(tr("GIF animé")), ctx, 600.0)
             .id(egui::Id::unique("slides-gif"))
             .open(&mut open)
             .default_width(380.0)
