@@ -20,6 +20,7 @@ use varium_calc::{
     PivotField, PivotFilter, PivotGroup, PivotTable, PivotValue, QuestionError, QuickFormat,
     QuickTotal, Range, Remarque, Value, Workbook,
 };
+use varium_calc::{Explication, NatureChangement, Repere, SourceChangee};
 
 use crate::io::{Event, Io, OpenKind};
 
@@ -200,6 +201,10 @@ pub enum CalcAction {
     ForecastSheet,
     /// « Anomalies et doublons… ».
     Anomalies,
+    /// « Pourquoi cette valeur a changé ? » pour la cellule active.
+    Pourquoi,
+    /// Prendre les valeurs actuelles comme nouveau point de comparaison.
+    NouveauRepere,
 }
 
 impl CalcAction {
@@ -317,6 +322,11 @@ pub struct CalcApp {
     anomalies: Option<analyse::Anomalies>,
     /// Faire défiler la grille jusqu'à la cellule active à la prochaine image.
     voir_cellule: bool,
+    /// « Pourquoi cette valeur a changé ? » : le classeur tel qu'il était à
+    /// l'ouverture (ou au dernier « Repartir d'ici »).
+    repere: Repere,
+    /// Fenêtre ouverte : l'explication et la génération du classeur expliquée.
+    pourquoi: Option<(Explication, u64)>,
 }
 
 impl CalcApp {
@@ -382,7 +392,16 @@ impl CalcApp {
             prevision: None,
             anomalies: None,
             voir_cellule: false,
+            repere: Repere::default(),
+            pourquoi: None,
         }
+        .avec_repere()
+    }
+
+    /// Prend le repère de « Pourquoi cette valeur a changé ? » au démarrage.
+    fn avec_repere(mut self) -> Self {
+        self.repere = self.wb.repere();
+        self
     }
 
     pub fn save(&self, storage: &mut dyn eframe::Storage) {
@@ -793,6 +812,7 @@ impl CalcApp {
         self.wizard_ui(&ctx);
         self.question_ui(&ctx);
         self.relecture_ui(&ctx);
+        self.pourquoi_ui(&ctx);
         self.templates_ui(&ctx);
         self.pivot_ui(&ctx);
         self.rules_ui(&ctx);
@@ -861,6 +881,7 @@ impl CalcApp {
         item(ui, tr("Trier par ordre croissant"), A::SortAsc);
         item(ui, tr("Trier par ordre décroissant"), A::SortDesc);
         item(ui, tr("Analyse rapide… (Ctrl+Q)"), A::QuickAnalysis);
+        item(ui, tr("Pourquoi cette valeur a changé ?…"), A::Pourquoi);
         choisie
     }
 
@@ -1047,6 +1068,7 @@ impl CalcApp {
             self.entry(ui, tr("Analyse rapide… (Ctrl+Q)"), A::QuickAnalysis);
             self.entry(ui, tr("Poser une question… (Ctrl+Maj+Q)"), A::AskQuestion);
             self.entry(ui, tr("Relire le classeur…"), A::Relire);
+            self.entry(ui, tr("Pourquoi cette valeur a changé ?…"), A::Pourquoi);
             self.entry_if(
                 ui,
                 !self.questions.is_empty(),
@@ -1088,13 +1110,13 @@ impl CalcApp {
                 self.snapshot();
                 self.wb = Workbook::new();
                 self.path = None;
-                self.sheet = 0;
+                self.after_load();
             }
             A::Sample => {
                 self.snapshot();
                 self.wb = Workbook::sample();
                 self.path = None;
-                self.sheet = 0;
+                self.after_load();
             }
             A::Open => self.io.open(ctx, OpenKind::Workbook),
             A::Save => self.save_file(ctx, false),
@@ -1194,6 +1216,8 @@ impl CalcApp {
                 self.commit();
                 self.relecture = Some(self.wb.relire());
             }
+            A::Pourquoi => self.ouvrir_pourquoi(),
+            A::NouveauRepere => self.nouveau_repere(ctx),
             A::QuickAnalysis => self.open_quick_analysis(ctx, None),
             A::FormatAsTable => {
                 self.snapshot();
@@ -1945,6 +1969,64 @@ impl CalcApp {
                         Color32::from_rgb(0x4A, 0x8A, 0xD8)
                     };
                     vague(&painter.with_clip_rect(zone), cr, couleur, gp.k);
+                }
+            }
+            // « Pourquoi cette valeur a changé ? » : les causes encadrées en orange,
+            // les étapes en pointillés bleus, la cellule étudiée en vert.
+            if let Some((e, _)) = &self.pourquoi
+                && self.qa_preview.is_none()
+            {
+                let etudiee = (e.feuille, e.cellule, None);
+                for (feuille, at, cause) in e
+                    .cellules()
+                    .map(|(f, c, cause)| (f, c, Some(cause)))
+                    .chain(std::iter::once(etudiee))
+                {
+                    if feuille != self.sheet
+                        || at.row >= rows
+                        || at.col >= cols
+                        || hidden.contains(&at.row)
+                    {
+                        continue;
+                    }
+                    let cr = cell_rect(at.row, at.col);
+                    let zone = area_of(at).intersect(clip);
+                    if !zone.intersects(cr) {
+                        continue;
+                    }
+                    let p = painter.with_clip_rect(zone);
+                    let r = cr.shrink(1.5);
+                    match cause {
+                        Some(true) => {
+                            let orange = Color32::from_rgb(0xE0, 0x8A, 0x10);
+                            p.rect_filled(r, 0.0, orange.gamma_multiply(0.18));
+                            p.rect_stroke(
+                                r,
+                                0.0,
+                                Stroke::new(2.0, orange),
+                                egui::StrokeKind::Inside,
+                            );
+                        }
+                        Some(false) => {
+                            let bleu = Color32::from_rgb(0x4A, 0x8A, 0xD8);
+                            p.extend(egui::Shape::dashed_line(
+                                &[
+                                    r.left_top(),
+                                    r.right_top(),
+                                    r.right_bottom(),
+                                    r.left_bottom(),
+                                    r.left_top(),
+                                ],
+                                Stroke::new(1.5, bleu),
+                                4.0,
+                                3.0,
+                            ));
+                        }
+                        None => {
+                            let vert = Color32::from_rgb(40, 150, 70);
+                            p.rect_stroke(r, 0.0, Stroke::new(2.5, vert), egui::StrokeKind::Inside);
+                        }
+                    }
                 }
             }
             // Séparation des volets figés
@@ -5303,6 +5385,249 @@ impl CalcApp {
     }
 }
 
+// ---------------------------------------------------------------- Pourquoi cette valeur a changé ?
+
+impl CalcApp {
+    /// Ouvre « Pourquoi cette valeur a changé ? » pour la cellule active.
+    fn ouvrir_pourquoi(&mut self) {
+        self.commit();
+        let e = self.wb.pourquoi(self.sheet, self.cur, &self.repere);
+        self.pourquoi = Some((e, self.wb.generation()));
+    }
+
+    /// « Repartir d'ici » : les valeurs actuelles deviennent le point de comparaison.
+    fn nouveau_repere(&mut self, ctx: &egui::Context) {
+        self.commit();
+        self.repere = self.wb.repere();
+        if let Some((e, _)) = &self.pourquoi {
+            let (f, c) = (e.feuille, e.cellule);
+            self.pourquoi = Some((self.wb.pourquoi(f, c, &self.repere), self.wb.generation()));
+        }
+        self.notify(
+            ctx,
+            tr("Les valeurs actuelles servent désormais de point de comparaison."),
+            false,
+        );
+    }
+
+    /// Valeur d'une cellule écrite avec son format, « (vide) » pour une cellule vide.
+    fn valeur_lisible(&self, feuille: usize, cellule: CellRef, v: &Value) -> String {
+        if v.is_empty() {
+            return tr("(vide)").to_string();
+        }
+        varium_calc::format_value(v, self.wb.format(feuille, cellule).number)
+    }
+
+    /// Écart signé (« +30,00 », « −12 ») écrit avec le format de la cellule.
+    fn ecart_lisible(&self, feuille: usize, cellule: CellRef, ecart: Option<f64>) -> String {
+        match ecart {
+            Some(d) if d != 0.0 => {
+                let n = varium_calc::format_value(
+                    &Value::Number(d.abs()),
+                    self.wb.format(feuille, cellule).number,
+                );
+                format!(" ({}{n})", if d > 0.0 { "+" } else { "−" })
+            }
+            _ => String::new(),
+        }
+    }
+
+    fn lieu(&self, feuille: usize, cellule: CellRef) -> String {
+        if feuille == self.sheet {
+            cellule.name()
+        } else {
+            let nom = self.wb.sheets.get(feuille).map_or("", |f| f.name.as_str());
+            format!("{nom}!{}", cellule.name())
+        }
+    }
+
+    /// Une ligne de la liste : lien vers la cellule, ancienne → nouvelle valeur.
+    fn ligne_source(&self, ui: &mut egui::Ui, s: &SourceChangee) -> bool {
+        let mut clic = false;
+        ui.horizontal_wrapped(|ui| {
+            let (icone, couleur) = match s.nature {
+                NatureChangement::Saisie => ("✏", Color32::from_rgb(0xE0, 0x8A, 0x10)),
+                NatureChangement::Formule => ("ƒ", Color32::from_rgb(0xE0, 0x8A, 0x10)),
+                NatureChangement::Recalcul => ("↻", Color32::from_rgb(0x4A, 0x8A, 0xD8)),
+            };
+            ui.label(RichText::new(icone).color(couleur));
+            clic = ui
+                .link(self.lieu(s.feuille, s.cellule))
+                .on_hover_text(tr("Aller à la cellule"))
+                .clicked();
+            let avant = self.valeur_lisible(s.feuille, s.cellule, &s.avant);
+            let apres = self.valeur_lisible(s.feuille, s.cellule, &s.apres);
+            let ecart = self.ecart_lisible(s.feuille, s.cellule, s.ecart());
+            ui.label(format!("{avant} → {apres}{ecart}"));
+            if s.nature == NatureChangement::Formule {
+                let vide = tr("(vide)");
+                let f = |t: &str| {
+                    if t.is_empty() {
+                        vide.to_string()
+                    } else {
+                        t.to_string()
+                    }
+                };
+                ui.label(
+                    RichText::new(trf!(
+                        "formule réécrite : {avant} → {apres}",
+                        avant = f(&s.saisie_avant),
+                        apres = f(&s.saisie_apres)
+                    ))
+                    .weak(),
+                );
+            }
+        });
+        clic
+    }
+
+    fn pourquoi_ui(&mut self, ctx: &egui::Context) {
+        let Some((mut e, generation)) = self.pourquoi.take() else {
+            return;
+        };
+        // Le classeur a changé depuis : l'explication est refaite.
+        if generation != self.wb.generation() {
+            e = self.wb.pourquoi(e.feuille, e.cellule, &self.repere);
+        }
+        let mut open = true;
+        let mut aller: Option<(usize, CellRef)> = None;
+        let mut action: Option<CalcAction> = None;
+        crate::tactile::fenetre(egui::Window::new(tr("Pourquoi cette valeur a changé ?")), ctx)
+            .id(egui::Id::unique("calc-pourquoi"))
+            .open(&mut open)
+            .default_width(480.0)
+            // À droite, pour laisser voir la grille et ses cellules encadrées.
+            .pivot(Align2::RIGHT_TOP)
+            .default_pos(ctx.content_rect().right_top() + Vec2::new(-16.0, 130.0))
+            .resizable(true)
+            .show(ctx, |ui| {
+                let lieu = self.lieu(e.feuille, e.cellule);
+                let avant = self.valeur_lisible(e.feuille, e.cellule, &e.avant);
+                let apres = self.valeur_lisible(e.feuille, e.cellule, &e.apres);
+                if e.a_change() {
+                    let ecart = self.ecart_lisible(e.feuille, e.cellule, e.ecart());
+                    ui.label(RichText::new(format!("{lieu} : {avant} → {apres}{ecart}")).strong().size(16.0));
+                } else {
+                    ui.label(RichText::new(format!("{lieu} : {apres}")).strong().size(16.0));
+                    ui.label(if e.causes.is_empty() {
+                        tr("Cette valeur n'a pas changé depuis l'ouverture du classeur.")
+                    } else {
+                        tr("Même valeur qu'à l'ouverture, mais des modifications se compensent :")
+                    });
+                }
+                ui.label(
+                    RichText::new(tr(
+                        "Comparé au classeur tel qu'il était à l'ouverture (ou au dernier « Repartir d'ici »).",
+                    ))
+                    .weak()
+                    .small(),
+                );
+                ui.separator();
+                if e.causes.is_empty() {
+                    if e.a_change() {
+                        ui.label(tr(
+                            "Aucune saisie n'a changé : la valeur dépend de la date du jour, du hasard ou de taux de change (AUJOURDHUI, ALEA, DEVISE…).",
+                        ));
+                    } else if !e.etapes.is_empty() {
+                        ui.label(tr("Des calculs intermédiaires ont bougé, mais pas leurs données."));
+                    }
+                } else {
+                    ui.label(
+                        RichText::new(if e.causes.len() == 1 {
+                            tr("Ce qui a été modifié (1 cellule) :").to_string()
+                        } else {
+                            trf!("Ce qui a été modifié ({n} cellules) :", n = e.causes.len())
+                        })
+                        .strong(),
+                    );
+                    egui::ScrollArea::vertical()
+                        .id_salt("pourquoi-causes")
+                        .max_height(240.0)
+                        .show(ui, |ui| {
+                            for s in &e.causes {
+                                if self.ligne_source(ui, s) {
+                                    aller = Some((s.feuille, s.cellule));
+                                }
+                            }
+                        });
+                }
+                if !e.etapes.is_empty() {
+                    egui::CollapsingHeader::new(trf!(
+                        "Étapes du calcul qui ont suivi ({n})",
+                        n = e.etapes.len()
+                    ))
+                    .id_salt("pourquoi-etapes")
+                    .show(ui, |ui| {
+                        egui::ScrollArea::vertical()
+                            .id_salt("pourquoi-etapes-liste")
+                            .max_height(160.0)
+                            .show(ui, |ui| {
+                                for s in &e.etapes {
+                                    if self.ligne_source(ui, s) {
+                                        aller = Some((s.feuille, s.cellule));
+                                    }
+                                }
+                            });
+                    });
+                }
+                if e.tronque {
+                    ui.label(
+                        RichText::new(tr(
+                            "Classeur très grand : seule une partie des cellules a été examinée.",
+                        ))
+                        .weak(),
+                    );
+                }
+                if !e.causes.is_empty() || !e.etapes.is_empty() {
+                    ui.label(
+                        RichText::new(tr(
+                            "Dans la grille : les modifications sont encadrées en orange, les étapes en pointillés bleus.",
+                        ))
+                        .weak()
+                        .small(),
+                    );
+                }
+                ui.add_space(6.0);
+                ui.horizontal_wrapped(|ui| {
+                    if (self.sheet, self.cur) != (e.feuille, e.cellule)
+                        && ui
+                            .button(trf!(
+                                "Expliquer {cellule}",
+                                cellule = self.lieu(self.sheet, self.cur)
+                            ))
+                            .on_hover_text(tr("Expliquer la cellule sélectionnée dans la grille."))
+                            .clicked()
+                    {
+                        action = Some(CalcAction::Pourquoi);
+                    }
+                    if ui
+                        .button(tr("Repartir d'ici"))
+                        .on_hover_text(tr(
+                            "Les valeurs actuelles deviennent le point de comparaison : les changements déjà faits sont oubliés.",
+                        ))
+                        .clicked()
+                    {
+                        action = Some(CalcAction::NouveauRepere);
+                    }
+                });
+            });
+        if let Some((feuille, cellule)) = aller
+            && feuille < self.wb.sheets.len()
+        {
+            self.sheet = feuille;
+            self.cur = cellule;
+            self.anchor = cellule;
+            self.voir_cellule = true;
+        }
+        if open {
+            self.pourquoi = Some((e, self.wb.generation()));
+            if let Some(a) = action {
+                self.perform(ctx, a);
+            }
+        }
+    }
+}
+
 // ---------------------------------------------------------------- Mise en forme conditionnelle
 
 /// État de la boîte « Mise en forme conditionnelle ».
@@ -6618,6 +6943,8 @@ impl CalcApp {
         self.anchor = self.cur;
         self.chart = None;
         self.show_sheet_chart();
+        self.repere = self.wb.repere();
+        self.pourquoi = None;
     }
 
     // ---------------- Modèles ----------------
@@ -7590,6 +7917,7 @@ pub fn native_menus(b: &mut crate::menubar::Builder) -> muda::Result<Vec<muda::S
             ),
             &b.item(tr("Questions fréquentes…"), A::RecentQuestions, None),
             &b.item(tr("Relire le classeur…"), A::Relire, None),
+            &b.item(tr("Pourquoi cette valeur a changé ?…"), A::Pourquoi, None),
             &sep(),
             &b.item(tr("Tableau croisé dynamique…"), A::Pivot, None),
             &b.item(
@@ -7920,6 +8248,20 @@ impl CalcApp {
                 false,
             ),
             (A::Relire, n_("Relire le classeur…"), donnees, None, false),
+            (
+                A::Pourquoi,
+                n_("Pourquoi cette valeur a changé ?…"),
+                donnees,
+                None,
+                false,
+            ),
+            (
+                A::NouveauRepere,
+                n_("Repartir d'ici (oublier les changements)"),
+                donnees,
+                None,
+                false,
+            ),
             (
                 A::NewFromTemplate,
                 n_("Nouveau depuis un modèle…"),

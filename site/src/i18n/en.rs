@@ -153,6 +153,10 @@ pub const TEXTES: Textes = Textes {
             texte: "Before sending, Data → Review the workbook: cells in error, numbers written as text, forgotten formulas in a column, duplicate rows. One click goes to the cell, another fixes everything: the number becomes a number again, the formula is copied down, the duplicate disappears. And while you type, it proofreads itself: a wavy line underlines the doubtful cell, like a spelling mistake.",
         },
         Item {
+            titre: "Why did this total change?",
+            texte: "Your total is different and you don't know why? Data → Why did this value change: Varium follows the formulas, even across sheets, and shows what moved since the workbook was opened — the retyped value, the emptied cell, the rewritten formula — with old and new values, framed in the grid.",
+        },
+        Item {
             titre: "The slideshow proofreads itself",
             texte: "Before presenting, Slide → Review slideshow: empty slides, overflowing text, missing images, fields without a value, spelling mistakes and forgotten notes. One click takes you to the slide.",
         },

@@ -153,6 +153,10 @@ pub const TEXTES: Textes = Textes {
             texte: "Vor dem Senden: Daten → Arbeitsmappe prüfen: Zellen mit Fehlern, als Text geschriebene Zahlen, vergessene Formeln in einer Spalte, doppelte Zeilen. Ein Klick springt zur Zelle, ein weiterer behebt alles: Die Zahl wird wieder eine Zahl, die Formel wird übernommen, das Duplikat verschwindet. Und während Sie tippen, prüft sie sich selbst: Eine Wellenlinie unterstreicht die fragliche Zelle wie einen Rechtschreibfehler.",
         },
         Item {
+            titre: "Warum hat sich die Summe geändert?",
+            texte: "Ihre Summe stimmt nicht mehr und Sie wissen nicht, warum? Daten → Warum hat sich dieser Wert geändert: Varium verfolgt die Formeln, auch über Tabellenblätter hinweg, und zeigt, was sich seit dem Öffnen geändert hat – der neu getippte Wert, die geleerte Zelle, die umgeschriebene Formel – mit altem und neuem Wert, im Raster umrandet.",
+        },
+        Item {
             titre: "Die Präsentation prüft sich selbst",
             texte: "Vor dem Vortrag: Folie → Präsentation prüfen: leere Folien, überlaufender Text, fehlende Bilder, Felder ohne Wert, Rechtschreibfehler und vergessene Notizen. Ein Klick springt zur Folie.",
         },

@@ -186,6 +186,7 @@ pub static T: &[(&str, &str)] = &[
     ("Aller au mot", "Ir para a palavra"),
     ("Aller au texte", "Ir para o texto"),
     ("Aller à ce titre", "Ir para este título"),
+    ("Aller à la cellule", "Ir para a célula"),
     ("Aller à la diapositive n", "Ir para o diapositivo n"),
     (
         "Aller à la diapositive {n} (Entrée)",
@@ -317,6 +318,10 @@ pub static T: &[(&str, &str)] = &[
         "Aucune règle sur cette feuille.",
         "Nenhuma regra nesta folha.",
     ),
+    (
+        "Aucune saisie n'a changé : la valeur dépend de la date du jour, du hasard ou de taux de change (AUJOURDHUI, ALEA, DEVISE…).",
+        "Nenhuma entrada mudou: o valor depende da data de hoje, do acaso ou de taxas de câmbio (HOJE, ALEATÓRIO…).",
+    ),
     ("Aucune suggestion", "Sem sugestões"),
     (
         "Aucune synthèse vocale trouvée : installez espeak-ng (ou speech-dispatcher), par exemple « sudo apt install espeak-ng »",
@@ -407,6 +412,14 @@ pub static T: &[(&str, &str)] = &[
         "O que escreve fica marcado; clique para abrir o painel",
     ),
     (
+        "Ce qui a été modifié (1 cellule) :",
+        "O que foi alterado (1 célula):",
+    ),
+    (
+        "Ce qui a été modifié ({n} cellules) :",
+        "O que foi alterado ({n} células):",
+    ),
+    (
         "Ce type de fichier n'est pas pris en charge",
         "Este tipo de ficheiro não é suportado",
     ),
@@ -430,6 +443,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Cette extension ne contient aucun dictionnaire Hunspell (.aff + .dic) pour le français, l'anglais, l'espagnol, l'allemand, l'italien ou le portugais.",
         "Esta extensão não contém nenhum dicionário Hunspell (.aff + .dic) para francês, inglês, espanhol, alemão, italiano ou português.",
+    ),
+    (
+        "Cette valeur n'a pas changé depuis l'ouverture du classeur.",
+        "Este valor não mudou desde a abertura da pasta de trabalho.",
     ),
     ("Cette version", "Esta versão"),
     ("Champ", "Campo"),
@@ -472,6 +489,10 @@ pub static T: &[(&str, &str)] = &[
         "Folha de cálculo (Varium, Excel, OpenDocument, CSV)",
     ),
     ("Classeur d'exemple", "Folha de cálculo de exemplo"),
+    (
+        "Classeur très grand : seule une partie des cellules a été examinée.",
+        "Pasta de trabalho muito grande: só uma parte das células foi examinada.",
+    ),
     (
         "Classeur → Champs du document",
         "Folha de cálculo → Campos do documento",
@@ -542,6 +563,10 @@ pub static T: &[(&str, &str)] = &[
     ("Comparer avec", "Comparar com"),
     ("Comparer avec « {nom} »", "Comparar com «{nom}»"),
     ("Comparer avec…", "Comparar com…"),
+    (
+        "Comparé au classeur tel qu'il était à l'ouverture (ou au dernier « Repartir d'ici »).",
+        "Comparado com a pasta de trabalho tal como estava ao abrir (ou no último «Recomeçar daqui»).",
+    ),
     (
         "Compte les mots du texte (sans les mots courants)",
         "Conta as palavras do texto (sem as palavras comuns)",
@@ -648,6 +673,10 @@ pub static T: &[(&str, &str)] = &[
     ("Ctrl+Y", "Ctrl+Y"),
     ("Ctrl+Z", "Ctrl+Z"),
     ("Côte à côte", "Lado a lado"),
+    (
+        "Dans la grille : les modifications sont encadrées en orange, les étapes en pointillés bleus.",
+        "Na grelha: as alterações ficam enquadradas a laranja e os passos a tracejado azul.",
+    ),
     ("Dans le texte", "No texto"),
     ("Dans le texte : {code}", "No texto: {code}"),
     ("Date", "Data"),
@@ -664,6 +693,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Dernière valeur prévue : {p} (de {lo} à {hi})",
         "Último valor previsto: {p} (de {lo} a {hi})",
+    ),
+    (
+        "Des calculs intermédiaires ont bougé, mais pas leurs données.",
+        "Alguns cálculos intermédios mudaram, mas não os seus dados.",
     ),
     (
         "Des classeurs prêts à l'emploi, avec formules, mises en forme et graphiques.",
@@ -871,6 +904,11 @@ pub static T: &[(&str, &str)] = &[
         "Exemples : « moyenne de B », « combien de clients », « maximum des ventes », « total des ventes par région ».",
         "Exemplos: «média de B», «quantos clientes», «máximo das vendas», «total de vendas por região».",
     ),
+    (
+        "Expliquer la cellule sélectionnée dans la grille.",
+        "Explicar a célula selecionada na grelha.",
+    ),
+    ("Expliquer {cellule}", "Explicar {cellule}"),
     ("Export annulé", "Exportação cancelada"),
     ("Exporter", "Exportar"),
     (
@@ -1335,6 +1373,14 @@ pub static T: &[(&str, &str)] = &[
         "As regras aplicam-se por ordem: a primeira condição verificada dá o seu estilo; as escalas de cores e as barras de dados juntam-se.",
     ),
     (
+        "Les valeurs actuelles deviennent le point de comparaison : les changements déjà faits sont oubliés.",
+        "Os valores atuais passam a ser o ponto de comparação: as alterações já feitas são esquecidas.",
+    ),
+    (
+        "Les valeurs actuelles servent désormais de point de comparaison.",
+        "Os valores atuais passam a ser o ponto de comparação.",
+    ),
+    (
         "Les valeurs choisies deviennent des champs vides, et chacun reçoit une question. « Nouveau à partir d'un modèle » posera ces questions une à une pour écrire un nouveau document.",
         "Os valores escolhidos tornam-se campos vazios, cada um com uma pergunta. «Novo a partir de um modelo» fará estas perguntas uma a uma para escrever um novo documento.",
     ),
@@ -1505,6 +1551,10 @@ pub static T: &[(&str, &str)] = &[
     ("Moyenne : {v}", "Média: {v}"),
     ("Médiane", "Mediana"),
     ("Méthode", "Método"),
+    (
+        "Même valeur qu'à l'ouverture, mais des modifications se compensent :",
+        "O mesmo valor que na abertura, mas algumas alterações compensam-se:",
+    ),
     (
         "Navigateur introuvable ({e}) : ouvrez {path}",
         "Navegador não encontrado ({e}): abra {path}",
@@ -1767,6 +1817,14 @@ pub static T: &[(&str, &str)] = &[
         "Para um total por mês, trimestre, semana ou ano é preciso uma coluna de datas.",
     ),
     ("Pourcentage", "Percentagem"),
+    (
+        "Pourquoi cette valeur a changé ?",
+        "Por que este valor mudou?",
+    ),
+    (
+        "Pourquoi cette valeur a changé ?…",
+        "Por que este valor mudou?…",
+    ),
     ("PowerPoint", "PowerPoint"),
     ("Premier plan", "Trazer para a frente"),
     ("Première ligne", "Primeira linha"),
@@ -1896,6 +1954,11 @@ pub static T: &[(&str, &str)] = &[
     ("Renvoi…", "Referência cruzada…"),
     ("Renvoyer à :", "Remeter para:"),
     ("Renvoyer à la ligne", "Moldar texto"),
+    ("Repartir d'ici", "Recomeçar daqui"),
+    (
+        "Repartir d'ici (oublier les changements)",
+        "Recomeçar daqui (esquecer as alterações)",
+    ),
     ("Reprendre", "Retomar"),
     ("Respecter la casse", "Diferenciar maiúsculas/minúsculas"),
     ("Restaurer", "Restaurar"),
@@ -2477,6 +2540,10 @@ pub static T: &[(&str, &str)] = &[
     ("finit par", "termina com"),
     ("flèche", "seta"),
     ("formule", "fórmula"),
+    (
+        "formule réécrite : {avant} → {apres}",
+        "fórmula reescrita: {avant} → {apres}",
+    ),
     (
         "formules LaTeX, en ligne ou centrées",
         "fórmulas LaTeX, na linha ou centradas",
@@ -3171,6 +3238,10 @@ pub static T: &[(&str, &str)] = &[
     ("Édition", "Editar"),
     ("Élégant", "Elegante"),
     ("Équation", "Equação"),
+    (
+        "Étapes du calcul qui ont suivi ({n})",
+        "Passos do cálculo que acompanharam ({n})",
+    ),
     ("Étendre la sélection", "Alargar a seleção"),
     ("Étiquette", "Etiqueta"),
     (

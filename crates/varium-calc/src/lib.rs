@@ -83,6 +83,7 @@ mod optim;
 mod parser;
 mod paste;
 mod pivot;
+mod pourquoi;
 mod prevision;
 mod question;
 mod refs;
@@ -122,6 +123,9 @@ pub use parser::check_formula;
 pub use paste::{PasteOptions, PasteSource, PasteWhat, parse_table, smart_input};
 pub use pivot::{
     PivotAgg, PivotCell, PivotError, PivotField, PivotFilter, PivotGroup, PivotTable, PivotValue,
+};
+pub use pourquoi::{
+    Explication, MAX_PARCOURS, MAX_SOURCES, NatureChangement, Repere, SourceChangee,
 };
 pub use prevision::{Ets, PrevErreur, Regression, detect_season, linest};
 pub use question::{Answer, MAX_GROUPS, Operation, Period, QuestionError};

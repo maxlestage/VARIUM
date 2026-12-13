@@ -153,6 +153,10 @@ pub const TEXTES: Textes = Textes {
             texte: "Antes de enviar, Dados → Rever a pasta: células com erro, números escritos como texto, fórmulas esquecidas numa coluna, linhas duplicadas. Um clique leva à célula, outro corrige tudo: o número volta a ser número, a fórmula é copiada, o duplicado desaparece. E enquanto escreve, revê-se sozinha: uma linha ondulada sublinha a célula duvidosa, como um erro de ortografia.",
         },
         Item {
+            titre: "Porque é que este total mudou?",
+            texte: "O seu total já não é o mesmo? Dados → Por que este valor mudou: o Varium segue as fórmulas, mesmo entre folhas, e mostra o que mudou desde a abertura — o valor reescrito, a célula esvaziada, a fórmula alterada — com o valor antigo e o novo, enquadrados na grelha.",
+        },
+        Item {
             titre: "A apresentação revê-se sozinha",
             texte: "Antes de apresentar, Diapositivo → Rever a apresentação: diapositivos vazios, texto que transborda, imagens em falta, campos sem valor, erros ortográficos e notas esquecidas. Um clique leva ao diapositivo.",
         },
