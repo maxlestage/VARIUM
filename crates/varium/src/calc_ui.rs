@@ -633,43 +633,90 @@ impl CalcApp {
             self.sheet = 0;
         }
 
+        // Fenêtre étroite (iPad en portrait, Split View) : menus dans « ☰ », barre
+        // d'outils en bas (comme Numbers), panneaux en tiroirs.
+        let etroit = crate::tactile::etroit(&ctx);
+        let tiroirs = crate::tactile::tiroirs(&ctx);
         if !self.native_menu {
             egui::Panel::top("calc-menu").show(ui, |ui| {
                 ui.add_space(2.0);
-                egui::MenuBar::new().ui(ui, |ui| self.menus(ui));
+                if etroit {
+                    ui.horizontal(|ui| {
+                        ui.menu_button(RichText::new("☰").size(20.0), |ui| self.menus(ui));
+                        ui.label(RichText::new(self.wb.title.as_str()).strong());
+                    });
+                } else {
+                    egui::MenuBar::new().ui(ui, |ui| self.menus(ui));
+                }
             });
         }
-        egui::Panel::top("calc-tools").show(ui, |ui| {
-            ui.add_space(3.0);
-            self.toolbar(ui);
-            ui.add_space(3.0);
-        });
+        if !etroit {
+            egui::Panel::top("calc-tools").show(ui, |ui| {
+                ui.add_space(3.0);
+                self.toolbar(ui);
+                ui.add_space(3.0);
+            });
+        }
         egui::Panel::top("calc-formula").show(ui, |ui| {
             ui.add_space(3.0);
             self.formula_bar(ui);
             ui.add_space(3.0);
         });
+        if etroit {
+            egui::Panel::bottom("calc-tools-bas").show(ui, |ui| {
+                egui::ScrollArea::horizontal()
+                    .id_salt("calc-tools-bas")
+                    .show(ui, |ui| {
+                        ui.add_space(2.0);
+                        ui.horizontal(|ui| self.toolbar(ui));
+                        ui.add_space(2.0);
+                    });
+            });
+        }
         egui::Panel::bottom("calc-status").show(ui, |ui| {
             ui.add_space(2.0);
-            self.status(ui);
+            egui::ScrollArea::horizontal()
+                .id_salt("calc-status")
+                .show(ui, |ui| self.status(ui));
         });
         egui::Panel::bottom("calc-sheets").show(ui, |ui| {
             ui.add_space(2.0);
-            self.sheet_tabs(ui);
+            egui::ScrollArea::horizontal()
+                .id_salt("calc-sheets")
+                .show(ui, |ui| self.sheet_tabs(ui));
             ui.add_space(2.0);
         });
-        if self.chart.is_some() {
-            egui::Panel::right("calc-chart")
-                .resizable(true)
-                .default_size(380.0)
-                .size_range(260.0..=700.0)
-                .show(ui, |ui| self.chart_panel(ui));
-        }
-        if self.functions_open {
-            egui::Panel::right("calc-fx")
-                .resizable(true)
-                .default_size(300.0)
-                .show(ui, |ui| self.functions_panel(ui));
+        if tiroirs {
+            if self.chart.is_some() {
+                let mut ouvert = true;
+                crate::tactile::tiroir(&ctx, "calc-chart", tr("Graphique"), &mut ouvert, |ui| {
+                    self.chart_panel(ui)
+                });
+                if !ouvert {
+                    self.chart = None;
+                }
+            }
+            if self.functions_open {
+                let mut ouvert = true;
+                crate::tactile::tiroir(&ctx, "calc-fx", tr("Liste des fonctions"), &mut ouvert, |ui| {
+                    self.functions_panel(ui)
+                });
+                self.functions_open &= ouvert;
+            }
+        } else {
+            if self.chart.is_some() {
+                egui::Panel::right("calc-chart")
+                    .resizable(true)
+                    .default_size(380.0)
+                    .size_range(260.0..=700.0)
+                    .show(ui, |ui| self.chart_panel(ui));
+            }
+            if self.functions_open {
+                egui::Panel::right("calc-fx")
+                    .resizable(true)
+                    .default_size(300.0)
+                    .show(ui, |ui| self.functions_panel(ui));
+            }
         }
         egui::CentralPanel::default()
             .frame(egui::Frame::NONE)
@@ -722,6 +769,81 @@ impl CalcApp {
             }
         }
         self.toast_ui(&ctx);
+    }
+
+    /// Le menu d'une cellule ou d'un en-tête (clic droit, appui long au doigt).
+    fn menu_cellule(&self, ui: &mut egui::Ui) -> Option<CalcAction> {
+        use CalcAction as A;
+        let mut choisie = None;
+        let mut item = |ui: &mut egui::Ui, label: &str, a: CalcAction| {
+            if ui.button(label).clicked() {
+                choisie = Some(a);
+                ui.close();
+            }
+        };
+        if crate::tactile::actif() && self.edit.is_none() {
+            if ui.button(tr("Modifier la cellule")).clicked() {
+                ui.close();
+                return Some(A::FormulaWizard).filter(|_| false).or(Some(A::Functions)).and(None).or_else(|| {
+                    None
+                });
+            }
+        }
+        item(ui, tr("Couper"), A::Cut);
+        item(ui, tr("Copier"), A::Copy);
+        item(ui, tr("Coller"), A::Paste);
+        item(ui, tr("Collage spécial… (Ctrl+Maj+V)"), A::PasteSpecial);
+        item(ui, tr("Effacer le contenu"), A::Clear);
+        ui.separator();
+        item(ui, tr("Ligne au-dessus"), A::InsertRow);
+        item(ui, tr("Colonne à gauche"), A::InsertCol);
+        item(ui, tr("Supprimer la ligne"), A::DeleteRow);
+        item(ui, tr("Supprimer la colonne"), A::DeleteCol);
+        ui.separator();
+        item(ui, tr("Trier par ordre croissant"), A::SortAsc);
+        item(ui, tr("Trier par ordre décroissant"), A::SortDesc);
+        item(ui, tr("Analyse rapide… (Ctrl+Q)"), A::QuickAnalysis);
+        choisie
+    }
+
+    /// La rangée d'accessoires au-dessus du clavier (mode tablette), pendant la
+    /// saisie d'une cellule ou dans la barre de formule : signes des formules et
+    /// fonctions courantes.
+    pub fn accessoires(&mut self, ui: &mut egui::Ui) {
+        let ctx = ui.ctx().clone();
+        ui.spacing_mut().item_spacing.x = 4.0;
+        for s in ["=", "(", ")", ";", ":", "$", "\"", "+", "-", "*", "/", "&", "<", ">"] {
+            if ui
+                .add(egui::Button::new(RichText::new(s).monospace().strong()).min_size(Vec2::splat(crate::tactile::CIBLE)))
+                .clicked()
+            {
+                crate::tactile::taper(&ctx, s);
+            }
+        }
+        ui.separator();
+        let courantes = [
+            "SOMME", "MOYENNE", "SI", "NB", "NBVAL", "MIN", "MAX", "ARRONDI", "RECHERCHEV", "AUJOURDHUI",
+            "CONCAT",
+        ];
+        for f in varium_calc::functions()
+            .iter()
+            .filter(|f| courantes.contains(&f.fr))
+        {
+            if ui
+                .button(RichText::new(f.fr).monospace())
+                .on_hover_text(f.syntax)
+                .clicked()
+            {
+                crate::tactile::taper(&ctx, &format!("{}(", f.fr));
+            }
+        }
+        if ui
+            .button(RichText::new("ƒx …").italics().strong())
+            .on_hover_text(tr("Liste des fonctions"))
+            .clicked()
+        {
+            self.functions_open = true;
+        }
     }
 
     /// Un élément de menu egui qui lance une action.
