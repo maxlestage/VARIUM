@@ -167,7 +167,7 @@ pub fn boxes(layout: Layout) -> SlideLayoutBoxes {
             body_anchor: Anchor::Bottom,
             ..vide
         },
-        Layout::TitleOnly | Layout::Quiz | Layout::Results => SlideLayoutBoxes {
+        Layout::TitleOnly => SlideLayoutBoxes {
             title: Some(TITRE_HAUT),
             accent: Some(FILET_HAUT),
             ..vide

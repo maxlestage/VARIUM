@@ -136,11 +136,6 @@ pub enum Layout {
     TitleOnly,
     /// Vide : pas de titre ; le corps, s'il est rempli, occupe toute la diapositive.
     Blank,
-    /// Quiz : la question en titre, 2 à 6 réponses colorées, minuteur
-    /// ([`Slide::quiz`]) ; interactif dans l'export HTML.
-    Quiz,
-    /// Résultats d'un sondage : barres ou nuage de mots ([`Slide::results`]).
-    Results,
 }
 
 identifiants!(Layout {
@@ -151,12 +146,10 @@ identifiants!(Layout {
     Quote => "quote",
     TitleOnly => "title_only",
     Blank => "blank",
-    Quiz => "quiz",
-    Results => "results",
 });
 
 impl Layout {
-    pub const ALL: [Layout; 9] = [
+    pub const ALL: [Layout; 7] = [
         Layout::Title,
         Layout::TitleContent,
         Layout::TwoColumns,
@@ -164,8 +157,6 @@ impl Layout {
         Layout::Quote,
         Layout::TitleOnly,
         Layout::Blank,
-        Layout::Quiz,
-        Layout::Results,
     ];
 
     pub fn label(self) -> &'static str {
@@ -177,8 +168,6 @@ impl Layout {
             Layout::Quote => "Citation",
             Layout::TitleOnly => "Titre seul",
             Layout::Blank => "Vide",
-            Layout::Quiz => "Quiz",
-            Layout::Results => "Résultats",
         }
     }
 }
@@ -306,14 +295,15 @@ pub struct Slide {
         skip_serializing_if = "Option::is_none"
     )]
     pub duration: Option<f32>,
-    /// Quiz de la disposition [`Layout::Quiz`] (la question est le titre).
+    /// Quiz : la diapositive (disposition « Titre seul », la question en titre)
+    /// montre 2 à 6 réponses et un minuteur ; voir [`Slide::new_quiz`].
     #[serde(
         default,
         deserialize_with = "quiz::quiz_tolerant",
         skip_serializing_if = "Option::is_none"
     )]
     pub quiz: Option<Quiz>,
-    /// Résultats de la disposition [`Layout::Results`].
+    /// Résultats d'un sondage (barres ou nuage de mots) ; voir [`Slide::new_results`].
     #[serde(
         default,
         deserialize_with = "quiz::resultats_tolerants",
@@ -684,10 +674,7 @@ impl Deck {
         if self.slides.is_empty() {
             return std::borrow::Cow::Owned(vec![Slide::new(Layout::Blank)]);
         }
-        let genere = |s: &Slide| {
-            (s.layout == Layout::Quiz && s.quiz.is_some())
-                || (s.layout == Layout::Results && s.results.is_some())
-        };
+        let genere = |s: &Slide| s.quiz.is_some() || s.results.is_some();
         if !self.slides.iter().any(genere) {
             return std::borrow::Cow::Borrowed(&self.slides);
         }

@@ -1,6 +1,8 @@
 //! Sondages et quiz, sans réseau : une diapositive « Quiz » (question, 2 à 6
 //! réponses, bonne réponse, minuteur) et une diapositive « Résultats » (barres
-//! ou nuage de mots) alimentée par des comptes.
+//! ou nuage de mots) alimentée par des comptes. Ce sont des diapositives
+//! « Titre seul » qui portent un [`Quiz`] ou des [`Results`] (la disposition
+//! reste l'une des sept existantes, pour la compatibilité des fichiers).
 //!
 //! La mise en page est calculée ici, indépendamment de tout dessin : chaque
 //! réponse, barre ou mot devient un [`Object`] (forme et texte) ajouté aux
@@ -280,7 +282,7 @@ impl Slide {
         Slide {
             title: question.to_string(),
             quiz: Some(quiz.normalized()),
-            ..Slide::new(Layout::Quiz)
+            ..Slide::new(Layout::TitleOnly)
         }
     }
 
@@ -289,17 +291,28 @@ impl Slide {
         Slide {
             title: title.to_string(),
             results: Some(results),
-            ..Slide::new(Layout::Results)
+            ..Slide::new(Layout::TitleOnly)
         }
     }
 
-    /// Les objets dessinés pour le quiz ou les résultats de cette diapositive
-    /// (vide pour les autres dispositions), dans un thème et un format donnés :
-    /// les exports les ajoutent sous les objets de la diapositive.
+    /// Diapositive de quiz ([`Slide::quiz`]).
+    pub fn is_quiz(&self) -> bool {
+        self.quiz.is_some()
+    }
+
+    /// Diapositive de résultats ([`Slide::results`], sans quiz).
+    pub fn is_results(&self) -> bool {
+        self.quiz.is_none() && self.results.is_some()
+    }
+
+    /// Les objets dessinés pour le quiz (prioritaire) ou les résultats de cette
+    /// diapositive (vide sinon), dans un thème et un format donnés : les exports
+    /// les ajoutent sous les objets de la diapositive. Ils occupent la zone
+    /// [`AREA`] sous le titre (disposition « Titre seul » conseillée).
     pub fn generated_objects(&self, palette: &Palette, aspect: Aspect) -> Vec<Object> {
-        match (self.layout, &self.quiz, &self.results) {
-            (Layout::Quiz, Some(q), _) => objets_quiz(&q.normalized(), palette, aspect),
-            (Layout::Results, _, Some(r)) => match r.kind {
+        match (&self.quiz, &self.results) {
+            (Some(q), _) => objets_quiz(&q.normalized(), palette, aspect),
+            (None, Some(r)) => match r.kind {
                 ResultsKind::Bars => objets_barres(r, palette),
                 ResultsKind::WordCloud => objets_nuage(r, palette, aspect),
             },
@@ -668,7 +681,7 @@ mod tests {
         let j = d.to_json();
         let relu = Deck::from_json(&j).unwrap();
         assert_eq!(relu.slides[1].quiz, Some(q.normalized()));
-        assert_eq!(relu.slides[1].layout, Layout::Quiz);
+        assert_eq!(relu.slides[1].layout, Layout::TitleOnly);
         assert!(relu.slides[2].results.is_some());
         let abime = j.replace("\"answers\"", "\"answers\":42,\"x\"");
         let relu = Deck::from_json(&abime).unwrap();

@@ -555,11 +555,7 @@ fn deviner_layout(
     centre: bool,
 ) -> Layout {
     let mut meilleur = (f32::INFINITY, Layout::TitleContent);
-    // Quiz et résultats ont les zones de « Titre seul » : jamais devinés.
-    for l in Layout::ALL
-        .into_iter()
-        .filter(|l| !matches!(l, Layout::Quiz | Layout::Results))
-    {
+    for l in Layout::ALL {
         let b = boxes(l);
         let mut score = 0.0f32;
         let mut role = |zone: Option<&Zone>, cadre: Option<Frame>| match (zone, cadre) {
