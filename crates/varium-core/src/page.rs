@@ -113,6 +113,9 @@ pub struct PageSetup {
     pub langue: crate::lang::Lang,
     /// Auteur (métadonnées des exports PDF, ODT, DOCX, EPUB).
     pub auteur: String,
+    /// Numérotation des titres : vide (aucune), `1`, `1.1` ou `1.1.1` (nombre de
+    /// niveaux numérotés) ; voir [`crate::renvois`].
+    pub numerotation: String,
 }
 
 impl Default for PageSetup {
@@ -134,6 +137,7 @@ impl Default for PageSetup {
             typographie: true,
             langue: crate::lang::Lang::Fr,
             auteur: String::new(),
+            numerotation: String::new(),
         }
     }
 }

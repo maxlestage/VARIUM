@@ -68,6 +68,9 @@ struct Medias {
     /// Contenu des notes de bas de page (`footnotes.xml`), numérotées à partir de 1.
     notes: Vec<String>,
     signets: usize,
+    langue: crate::lang::Lang,
+    /// Numéro de page de chaque étiquette (renvois `{@…|page}`).
+    pages_ancres: std::collections::HashMap<String, usize>,
 }
 
 /// Une image PNG en ligne, de `l` × `h` millimètres.
@@ -118,6 +121,35 @@ fn runs_xml(runs: &[Run], d: &Rendered, m: &mut Medias) -> String {
                 }
             }
             Run::Math { tex, .. } if m.actif => crate::formule::omml_formule(tex, false),
+            // Renvoi au numéro de page : champ PAGEREF (Word le met à jour).
+            _ if m.actif && r.renvoi_page().is_some() => {
+                let nom = r.renvoi_page().unwrap_or_default();
+                let n = m
+                    .pages_ancres
+                    .get(nom)
+                    .map_or_else(|| "?".to_string(), usize::to_string);
+                format!(
+                    "{}<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText xml:space=\"preserve\"> PAGEREF {} \\h </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r>{}<w:r><w:fldChar w:fldCharType=\"end\"/></w:r>",
+                    run_xml(&format!("{} ", crate::renvois::mot_page(m.langue)), r, false),
+                    crate::renvois::signet_docx(nom),
+                    run_xml(&n, r, false)
+                )
+            }
+            // Renvoi interne (`#fig:plan`) : lien vers le signet.
+            _ if m.actif && r.lien().is_some_and(|(u, _)| u.starts_with('#')) => {
+                let (url, label) = r.lien().unwrap_or_default();
+                let mut x = run_xml(label, r, false);
+                x = x.replacen(
+                    "<w:r>",
+                    "<w:r><w:rPr><w:color w:val=\"1F5FBF\"/></w:rPr>",
+                    1,
+                );
+                x = x.replacen("</w:rPr><w:rPr>", "", 1);
+                format!(
+                    "<w:hyperlink w:anchor=\"{}\" w:history=\"1\">{x}</w:hyperlink>",
+                    crate::renvois::signet_docx(&url[1..])
+                )
+            }
             _ if m.actif && r.lien().is_some() => {
                 let (url, label) = r.lien().unwrap_or_default();
                 m.liens.push(crate::doc::adresse_lien(url));
@@ -287,6 +319,8 @@ fn body_xml(docs: &[Rendered], page: &PageSetup, m: &mut Medias) -> String {
     } else {
         Vec::new()
     };
+    m.pages_ancres = crate::mise_en_page::pages_des_ancres(docs, page);
+    m.langue = page.langue;
     let mut s = String::new();
     for (i, d) in docs.iter().enumerate() {
         if i > 0 {
@@ -323,6 +357,7 @@ fn body_xml(docs: &[Rendered], page: &PageSetup, m: &mut Medias) -> String {
                 pi = j;
                 continue;
             }
+            let debut_para = s.len();
             match p {
                 Para::Text { align, runs } => {
                     let a = if *align == Align::Left { default_jc } else { *align };
@@ -374,6 +409,27 @@ fn body_xml(docs: &[Rendered], page: &PageSetup, m: &mut Medias) -> String {
                 Para::Table(t) => s.push_str(&table_xml(t, text_width, d, m)),
                 Para::Rule => s.push_str("<w:p><w:pPr><w:pBdr><w:bottom w:val=\"single\" w:sz=\"6\" w:space=\"1\" w:color=\"auto\"/></w:pBdr></w:pPr></w:p>"),
                 Para::PageBreak => s.push_str(page_break),
+            }
+            // Étiquettes `{#genre:nom}` : signets au début du paragraphe.
+            let mut signets = String::new();
+            for a in d.ancres.iter().filter(|a| a.para == pi) {
+                m.signets += 1;
+                let id = m.signets;
+                signets.push_str(&format!(
+                    "<w:bookmarkStart w:id=\"{id}\" w:name=\"{}\"/><w:bookmarkEnd w:id=\"{id}\"/>",
+                    crate::renvois::signet_docx(&a.nom)
+                ));
+            }
+            if !signets.is_empty()
+                && let Some(rel) = s[debut_para..].find("<w:p>")
+            {
+                let p0 = debut_para + rel;
+                let fin_p = s[p0..].find("</w:p>").map_or(s.len(), |f| p0 + f);
+                let apres = match s[p0..fin_p].find("</w:pPr>") {
+                    Some(k) => p0 + k + "</w:pPr>".len(),
+                    None => p0 + "<w:p>".len(),
+                };
+                s.insert_str(apres, &signets);
             }
             pi += 1;
         }

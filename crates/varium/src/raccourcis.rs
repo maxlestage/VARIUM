@@ -95,6 +95,9 @@ pub fn repartir(lignes: &[Ligne], n: usize) -> Vec<usize> {
 /// Les raccourcis en colonnes, sans recherche (aperçu quand ⌘ est tenue sur iPad).
 pub fn colonnes(ui: &mut egui::Ui, lignes: &[Ligne], n: usize) {
     let debuts = repartir(lignes, n);
+    // Des lignes serrées : c'est un aperçu à lire, pas à toucher.
+    ui.spacing_mut().interact_size.y = 16.0;
+    ui.spacing_mut().item_spacing.y = 2.0;
     ui.columns(debuts.len(), |cols| {
         for (k, col) in cols.iter_mut().enumerate() {
             let fin = debuts.get(k + 1).copied().unwrap_or(lignes.len());

@@ -1466,6 +1466,35 @@ mod tests {
             true,
         );
         assert_eq!(t.len(), 1);
+        // Outil fermé (`doigts` faux) : seul le stylet dessine, la souris non plus.
+        let mut e = Encreur::default();
+        assert!(
+            e.lire_contacts(
+                &[c(7, TouchPhase::Start, 100.0, None)],
+                None,
+                zone,
+                30.0,
+                false
+            )
+            .is_empty()
+        );
+        assert_eq!(
+            e.lire_contacts(
+                &[c(8, TouchPhase::Start, 120.0, Some(0.3))],
+                None,
+                zone,
+                30.1,
+                false
+            )
+            .len(),
+            1
+        );
+        let mut e = Encreur::default();
+        let p0 = Some(Pos2::new(10.0, 10.0));
+        assert!(
+            e.lire_contacts(&[], Some((true, true, p0)), zone, 0.0, false)
+                .is_empty()
+        );
         // La souris.
         let mut e = Encreur::default();
         let p = Some(Pos2::new(10.0, 10.0));

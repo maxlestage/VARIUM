@@ -426,6 +426,7 @@ pub(crate) fn branch_and_bound(lp: &Lp, entieres: &[Vec<f64>], max_nodes: usize)
 pub(crate) struct NmResult {
     pub x: Vec<f64>,
     pub value: f64,
+    #[cfg_attr(not(test), allow(dead_code))]
     pub evaluations: usize,
     pub converged: bool,
 }

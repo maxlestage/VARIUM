@@ -3066,6 +3066,12 @@ fn trailing_ident(text: &str) -> Option<&str> {
     (!is_ref && !in_string && "=+-*/^&<>(;: ".contains(before)).then_some(ident)
 }
 
+/// La barre de formule ou la saisie dans une cellule (les accessoires du clavier
+/// leur proposent les signes et les fonctions).
+pub fn champ_formule(id: egui::Id) -> bool {
+    id == egui::Id::unique("calc-formula-bar") || id == egui::Id::unique("calc-cell-edit")
+}
+
 /// Fonctions dont le nom (français ou anglais) commence par `ident`.
 fn function_matches(ident: &str) -> Vec<&'static FunctionInfo> {
     let q = varium_core::merge::normalize(ident).to_uppercase();

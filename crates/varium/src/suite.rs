@@ -1457,11 +1457,21 @@ impl Suite {
                     .id_salt("suite-accessoires-defile")
                     .show(ui, |ui| {
                         ui.horizontal(|ui| {
+                            // La mise en forme du module, seulement pour ses propres
+                            // champs (pas pour la palette ou un champ de l'inspecteur).
+                            let id = saisie.map(|s| s.0);
                             match self.module {
-                                _ if self.show_accueil => {}
-                                Module::Documents => self.doc.accessoires(ui),
-                                Module::Classeur => self.calc.accessoires(ui),
+                                _ if self.show_accueil || self.palette.open || self.aide.open => {}
+                                Module::Documents if id == Some(crate::app::id_editeur()) => {
+                                    self.doc.accessoires(ui)
+                                }
+                                Module::Classeur
+                                    if id.is_some_and(crate::calc_ui::champ_formule) =>
+                                {
+                                    self.calc.accessoires(ui)
+                                }
                                 Module::Presentation => self.slides.accessoires(ui),
+                                _ => {}
                             }
                             ui.separator();
                             Self::edition(ui, true);
@@ -1593,7 +1603,6 @@ impl Suite {
                         );
                     });
             });
-        eprintln!("DEBUG overlay {} lignes={} ", ctx.input(|i| i.time), lignes.len());
     }
 
     /// La palette et l'aide-mémoire, par-dessus le module.

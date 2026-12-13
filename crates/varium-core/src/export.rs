@@ -20,6 +20,9 @@ pub struct Rendered {
     pub notes: Vec<Vec<Run>>,
     /// Signatures manuscrites citées par le document, par nom.
     pub signatures: std::collections::BTreeMap<String, crate::signature::Signature>,
+    /// Étiquettes `{#genre:nom}` (figures, tableaux, équations, titres) et leur
+    /// paragraphe ; voir [`crate::renvois`].
+    pub ancres: Vec<crate::renvois::Ancre>,
 }
 
 impl Rendered {
@@ -44,9 +47,17 @@ pub fn prepare(src: &str, values: &Values, page: &PageSetup) -> Rendered {
         let src = &crate::critic::pour_export(src);
         let doc::Document {
             mut paras,
-            formats,
+            mut formats,
             mut notes,
         } = doc::document_complet(src, values);
+        // Étiquettes, numérotation et renvois (avant la typographie).
+        let ancres = crate::renvois::numeroter(
+            &mut paras,
+            &mut formats,
+            &mut notes,
+            &page.numerotation,
+            page.langue,
+        );
         let mut header = doc::inline(&page.header, values);
         let mut footer = doc::inline(&page.footer, values);
         if page.typographie {
@@ -88,6 +99,7 @@ pub fn prepare(src: &str, values: &Values, page: &PageSetup) -> Rendered {
             formats,
             notes,
             signatures,
+            ancres,
         }
     })
 }
@@ -316,6 +328,10 @@ impl Html<'_> {
                     continue;
                 }
             };
+            // Étiquettes `{#genre:nom}` : cibles des renvois `href="#genre:nom"`.
+            for a in self.d.ancres.iter().filter(|a| a.para == i) {
+                out.push_str(&format!("<a id=\"{}\"></a>", xml_escape(&a.nom)));
+            }
             out.push_str(&html);
             out.push('\n');
         }

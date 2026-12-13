@@ -49,6 +49,7 @@ pub mod police;
 pub mod project;
 pub mod qr;
 pub mod render;
+pub mod renvois;
 pub mod rtf;
 pub mod signature;
 pub mod spell;

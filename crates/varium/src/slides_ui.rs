@@ -808,10 +808,21 @@ impl SlidesApp {
                 if etroit {
                     ui.horizontal(|ui| {
                         ui.menu_button(RichText::new("☰").size(20.0), |ui| self.menus(ui));
-                        ui.label(RichText::new(self.deck.title.as_str()).strong());
-                        // Présenter reste en haut à droite, comme dans Keynote.
+                        // Présenter reste en haut à droite, comme dans Keynote ; le titre
+                        // prend la place qui reste.
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            self.boutons_presenter(ui, &ctx)
+                            self.boutons_presenter(ui, &ctx);
+                            ui.with_layout(
+                                egui::Layout::left_to_right(egui::Align::Center),
+                                |ui| {
+                                    ui.add(
+                                        egui::Label::new(
+                                            RichText::new(self.deck.title.as_str()).strong(),
+                                        )
+                                        .truncate(),
+                                    );
+                                },
+                            );
                         });
                     });
                 } else {
@@ -1406,10 +1417,12 @@ impl SlidesApp {
         {
             self.start(ctx, self.current);
         }
-        if ui
-            .button(tr("🖥 Présentateur"))
-            .on_hover_text(tr("Mode présentateur sur deuxième écran"))
-            .clicked()
+        // Largeur compacte : le mode présentateur (deuxième écran) reste dans le menu.
+        if ctx.content_rect().width() >= crate::tactile::COMPACTE
+            && ui
+                .button(tr("🖥 Présentateur"))
+                .on_hover_text(tr("Mode présentateur sur deuxième écran"))
+                .clicked()
         {
             self.start_presenter(ctx, self.current);
         }
@@ -5894,6 +5907,40 @@ mod tests {
         );
         assert_eq!(f.width(), 1000.0);
         assert!((f.height() - 562.5).abs() < 0.01);
+    }
+
+    #[test]
+    fn pincer_la_diapositive() {
+        let cadre = Rect::from_min_size(Pos2::new(100.0, 50.0), Vec2::new(400.0, 225.0));
+        // Pincer autour d'un coin : ce point reste sous les doigts.
+        let doigts = Pos2::new(150.0, 80.0);
+        let (z, pan) = zoom_canevas(cadre, 1.0, Vec2::ZERO, 2.0, Vec2::ZERO, doigts);
+        assert_eq!(z, 2.0);
+        let vue = Rect::from_center_size(cadre.center() + pan, cadre.size() * z);
+        let f = (doigts - vue.min) / vue.size();
+        assert!((f.x - 0.125).abs() < 1e-4 && (f.y - (30.0 / 225.0)).abs() < 1e-4);
+        // La diapositive couvre toujours le cadre.
+        assert!(vue.contains_rect(cadre));
+        // Déplacer à deux doigts, sans sortir du cadre.
+        let (_, pan2) = zoom_canevas(cadre, z, pan, 1.0, Vec2::new(5000.0, 0.0), doigts);
+        assert_eq!(pan2.x, 200.0);
+        // Revenir à 100 % : centré, pas de décalage ; jamais en dessous.
+        let (z0, pan0) = zoom_canevas(cadre, z, pan2, 0.1, Vec2::ZERO, doigts);
+        assert_eq!((z0, pan0), (1.0, Vec2::ZERO));
+    }
+
+    #[test]
+    fn encre_avec_pression() {
+        let k = InkStroke {
+            slide: 0,
+            color: 1,
+            pts: vec![(0.1, 0.1), (0.2, 0.2)],
+            forces: vec![0.2, 0.9],
+        };
+        assert_eq!(k.forces.len(), k.pts.len());
+        assert!(
+            crate::tactile::epaisseur(2.0, Some(0.9)) > crate::tactile::epaisseur(2.0, Some(0.2))
+        );
     }
 
     #[test]
