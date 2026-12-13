@@ -3,3 +3,5 @@
 /site/dist
 /target-*
 /crates/varium/src/tr/.verrou
+/dist
+/captures

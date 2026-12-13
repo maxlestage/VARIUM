@@ -7,6 +7,11 @@
 //! Sous-module de `app`.
 
 use std::ops::Range;
+// iPadOS : pas de processus ; chaque phrase est un énoncé d'AVSpeechSynthesizer,
+// derrière les mêmes noms (voir `ios::voix`).
+#[cfg(target_os = "ios")]
+use crate::ios::voix::{Child, Command, Stdio};
+#[cfg(not(target_os = "ios"))]
 use std::process::{Child, Command, Stdio};
 
 use varium_core::{Lang, Missing, Values};
@@ -73,6 +78,10 @@ pub(super) fn voix_say(liste: &str, lang: Lang) -> Option<String> {
 
 /// Cherche la synthèse vocale du système.
 pub(super) fn trouver_moteur(lang: Lang) -> Option<Moteur> {
+    // iPadOS : AVSpeechSynthesizer, avec une voix de la langue (« -v fr-FR »).
+    if cfg!(target_os = "ios") {
+        return Some(Moteur::Say(Some(lang.tag())));
+    }
     if cfg!(target_os = "macos") {
         let liste = Command::new("say")
             .args(["-v", "?"])

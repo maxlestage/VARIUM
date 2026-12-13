@@ -49,7 +49,11 @@
 //! modèles prêts à l'emploi ([`templates`], [`Workbook::from_template`]),
 //! import de relevés bancaires ([`Workbook::import_bank_statement`]),
 //! plannings de Gantt ([`Workbook::make_gantt`]), conversions d'unités et de
-//! monnaies (`CONVERTIR`, `DEVISE`, [`RatesTable`]). Les libellés écrits et
+//! monnaies (`CONVERTIR`, `DEVISE`, [`RatesTable`]), Valeur cible et Solveur
+//! ([`Workbook::goal_seek`], [`Workbook::solve`]), prévisions
+//! (`PREVISION.LINEAIRE`, `TENDANCE`, `CROISSANCE`, `DROITEREG`,
+//! `PREVISION.ETS`, [`Workbook::forecast_sheet`]), anomalies et doublons
+//! ([`Workbook::detect_anomalies`], [`Workbook::find_duplicates`]). Les libellés écrits et
 //! les messages du moteur existent dans les six langues de l'interface
 //! ([`loc`], [`message_in`]).
 //!
@@ -57,12 +61,14 @@
 //! dans les tableurs.
 
 mod analysis;
+mod anomalies;
 mod bank;
 mod cond;
 mod convert;
 mod csv;
 mod eval;
 mod explain;
+mod feuille_prevision;
 mod filter;
 mod flash;
 mod format;
@@ -73,14 +79,17 @@ mod import;
 mod lexer;
 mod ods;
 mod ods_read;
+mod optim;
 mod parser;
 mod paste;
 mod pivot;
+mod prevision;
 mod question;
 mod refs;
 mod relecture;
 mod rewrite;
 mod sample;
+mod solveur;
 mod templates;
 mod value;
 mod workbook;
@@ -90,12 +99,16 @@ mod xml;
 mod xmltree;
 
 pub use analysis::{DataShape, QuickFormat, QuickTotal};
+pub use anomalies::{Anomaly, AnomalyKind, DuplicateGroup, MAX_ANOMALIES, MAX_ANOMALY_ROWS};
 pub use bank::{
     BankImport, CATEGORIES, CategoryRule, Transaction, categorize, default_rules, parse_statement,
 };
 pub use cond::{CompareOp, CondFormat, CondFormatter, CondPaint, CondRule, CondStyle};
 pub use convert::{ECB_DAILY_URL, Quantity, RatesTable, convert, parse_ecb_xml, unit_quantity};
 pub use explain::{BinOp, ErrorCause, FormulaNode};
+pub use feuille_prevision::{
+    ForecastError, ForecastOptions, ForecastReport, ForecastRow, MAX_FORECAST_HORIZON,
+};
 pub use filter::{AutoFilter, ColumnFilter, FilterCondition};
 pub use flash::{FlashProgram, autocomplete, flash_fill};
 pub use format::{
@@ -110,10 +123,16 @@ pub use paste::{PasteOptions, PasteSource, PasteWhat, parse_table, smart_input};
 pub use pivot::{
     PivotAgg, PivotCell, PivotError, PivotField, PivotFilter, PivotGroup, PivotTable, PivotValue,
 };
+pub use prevision::{Ets, PrevErreur, Regression, detect_season, linest};
 pub use question::{Answer, MAX_GROUPS, Operation, Period, QuestionError};
 pub use refs::{CellRef, MAX_COLS, MAX_ROWS, Range, col_index, col_name, quote_sheet_name};
 pub use relecture::{MAX_REMARQUES, Remarque};
 pub use rewrite::{shift_formula, translate_to_english};
+pub use solveur::{
+    ConstraintKind, ConstraintRhs, ConstraintSensitivity, GoalSeek, GoalSeekError,
+    MAX_SOLVER_CONSTRAINTS, MAX_SOLVER_VARIABLES, Sensitivity, SolverConstraint, SolverGoal,
+    SolverMethod, SolverModel, SolverResult, SolverStatus, VariableSensitivity,
+};
 pub use templates::{TemplateInfo, templates};
 pub use value::{CalcError, Value};
 pub use varium_core::Lang;

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Droits de Varium pour l'App Store et TestFlight. build.sh remplace @TEAM_ID@
+     (identifiant d'équipe Apple, lu dans le profil de provisionnement) et
+     @BETA_REPORTS@ (true avec un profil App Store). Aucune capacité particulière :
+     pas d'iCloud, pas de notifications ; l'app Fichiers suffit (Info.plist). -->
+<plist version="1.0">
+<dict>
+  <key>application-identifier</key><string>@TEAM_ID@.io.github.maxlestage.varium</string>
+  <key>com.apple.developer.team-identifier</key><string>@TEAM_ID@</string>
+  <key>get-task-allow</key><false/>
+  <key>beta-reports-active</key><@BETA_REPORTS@/>
+</dict>
+</plist>

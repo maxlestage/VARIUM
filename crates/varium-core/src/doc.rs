@@ -211,10 +211,25 @@ impl Run {
         }
     }
 
-    /// Un lien : (adresse, texte affiché).
+    /// Un lien : (adresse, texte affiché). Un renvoi (`{@fig:plan}`, voir
+    /// [`crate::renvois`]) est un lien vers `#fig:plan`.
     pub fn lien(&self) -> Option<(&str, &str)> {
         match self {
-            Run::Value { name, text, .. } => name.strip_prefix(LIEN).map(|u| (u, text.as_str())),
+            Run::Value { name, text, .. } => name
+                .strip_prefix(LIEN)
+                .or_else(|| name.strip_prefix(crate::renvois::RENVOI_PAGE))
+                .map(|u| (u, text.as_str())),
+            _ => None,
+        }
+    }
+
+    /// Un renvoi au numéro de page (`{@fig:plan|page}`) : l'étiquette visée
+    /// (`fig:plan`).
+    pub fn renvoi_page(&self) -> Option<&str> {
+        match self {
+            Run::Value { name, .. } => name
+                .strip_prefix(crate::renvois::RENVOI_PAGE)
+                .and_then(|n| n.strip_prefix('#')),
             _ => None,
         }
     }

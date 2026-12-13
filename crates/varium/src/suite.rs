@@ -77,6 +77,22 @@ const AIDE_KEYS: [KeyboardShortcut; 2] = [
     KeyboardShortcut::new(Modifiers::COMMAND, Key::Slash),
 ];
 
+/// Une touche de modification (⌘, Ctrl, Maj, Option) : la tenir seule n'est pas
+/// « une autre touche » pour l'aperçu des raccourcis.
+fn touche_de_modification(k: Key) -> bool {
+    matches!(
+        k,
+        Key::ShiftLeft
+            | Key::ShiftRight
+            | Key::ControlLeft
+            | Key::ControlRight
+            | Key::AltLeft
+            | Key::AltRight
+            | Key::SuperLeft
+            | Key::SuperRight
+    )
+}
+
 /// Un raccourci pris par la suite, qui n'atteint donc jamais les modules.
 fn reserved(s: &KeyboardShortcut) -> bool {
     PALETTE_KEYS.contains(s) || AIDE_KEYS.contains(s)
@@ -121,7 +137,8 @@ pub struct Suite {
     aide: AideMemoire,
     apparence: Apparence,
     zoom_interface: f32,
-    apparence_appliquee: Option<(Apparence, f32)>,
+    /// Thème, zoom, mode tablette et fenêtre étroite appliqués au style d'egui.
+    apparence_appliquee: Option<(Apparence, f32, bool, bool)>,
     /// « Apparence selon l'heure ».
     soir: apparence::Soir,
     /// Un thème par module (sinon celui de la suite pour tous).
@@ -148,6 +165,23 @@ pub struct Suite {
     prev_focus: Option<egui::Id>,
     /// Dernière bascule de la palette ou de l'aide-mémoire (barre native et clavier).
     last_toggle: f64,
+    /// Mode tablette : gestes triés avant chaque image.
+    defileur: crate::tactile::Defileur,
+    /// Marges sûres données par egui-winit (avant celles de la plateforme).
+    marges_base: egui::epaint::MarginF32,
+    /// Délai avant la prochaine image demandée par le défileur.
+    reveil: Option<f64>,
+    /// Le champ de texte qui avait le clavier à l'image précédente : (identifiant,
+    /// cadre du champ, cadre du curseur).
+    saisie: Option<(egui::Id, egui::Rect, egui::Rect)>,
+    /// Les barres tactiles de l'image précédente (un appui y garde le clavier au champ).
+    barres: Vec<egui::Rect>,
+    /// La barre de sélection à l'image précédente (un appui dessus la garde).
+    barre_sel: Option<egui::Rect>,
+    /// L'appui en cours a commencé sur une barre tactile.
+    appui_barre: bool,
+    /// ⌘ tenue seule depuis cet instant (aide-mémoire au bout d'une seconde).
+    commande_tenue: Option<f64>,
     /// Barre de menus native de macOS (reconstruite quand le module ou la langue change).
     #[cfg(target_os = "macos")]
     native: Option<crate::menubar::NativeBar>,
@@ -201,6 +235,18 @@ impl Suite {
             .and_then(|s| eframe::get_value::<Vec<String>>(s, apparence::MODULES_KEY))
             .unwrap_or_default();
         let apparence_modules = apparence::modules_depuis(&codes_modules);
+        // Mode tablette : le choix mémorisé (automatique sur iPadOS).
+        let tactile = cc
+            .storage
+            .and_then(|s| s.get_string(crate::tactile::CHOIX_KEY))
+            .and_then(|c| crate::tactile::Choix::depuis_code(&c))
+            .unwrap_or_default();
+        crate::tactile::choisir(tactile);
+        crate::tactile::definir_stylet_seul(
+            cc.storage
+                .and_then(|s| eframe::get_value::<bool>(s, crate::tactile::STYLET_KEY))
+                .unwrap_or(false),
+        );
         let file_arg = !crate::ouverture::arguments().is_empty();
         crate::ouverture::installer(&cc.egui_ctx);
         #[allow(unused_mut)]
@@ -231,6 +277,14 @@ impl Suite {
             hover: None,
             last_toggle: f64::NEG_INFINITY,
             prev_focus: None,
+            defileur: crate::tactile::Defileur::default(),
+            marges_base: Default::default(),
+            reveil: None,
+            saisie: None,
+            barres: Vec::new(),
+            commande_tenue: None,
+            barre_sel: None,
+            appui_barre: false,
             #[cfg(target_os = "macos")]
             native: None,
             #[cfg(target_os = "macos")]
@@ -510,6 +564,28 @@ impl Suite {
             String::new(),
         );
         push(
+            Cmd::Tactile,
+            "g:tactile".into(),
+            if crate::tactile::actif() {
+                n_("Désactiver l'interface tactile (mode tablette)")
+            } else {
+                n_("Activer l'interface tactile (mode tablette)")
+            },
+            n_("Affichage"),
+            String::new(),
+        );
+        push(
+            Cmd::StyletSeul,
+            "g:stylet".into(),
+            if crate::tactile::stylet_seul() {
+                n_("Dessiner aussi avec le doigt")
+            } else {
+                n_("Dessiner avec le stylet uniquement")
+            },
+            n_("Affichage"),
+            String::new(),
+        );
+        push(
             Cmd::Shortcuts,
             "g:raccourcis".into(),
             n_("Aide-mémoire des raccourcis"),
@@ -589,6 +665,8 @@ impl Suite {
             Cmd::OpenAny => depot::choisir(ctx, &self.picked),
             Cmd::OpenRecent(m, path) => self.open_in(ctx, m, Path::new(&path)),
             Cmd::Convert(c) => self.convert(ctx, c),
+            Cmd::Tactile => crate::tactile::basculer(),
+            Cmd::StyletSeul => crate::tactile::definir_stylet_seul(!crate::tactile::stylet_seul()),
         }
         ctx.request_repaint();
     }
@@ -998,6 +1076,32 @@ impl Suite {
                 self.zoom_interface = 1.0;
             }
         });
+        ui.separator();
+        Self::menu_tactile(ui);
+    }
+
+    /// Interface tactile : automatique, activée ou désactivée ; stylet uniquement.
+    fn menu_tactile(ui: &mut egui::Ui) {
+        ui.label(RichText::new(tr("Interface tactile")).strong())
+            .on_hover_text(tr(
+                "Grandes cibles, gestes (pincer, balayer, appui long) et tiroirs : automatique sur iPad",
+            ));
+        let choix = crate::tactile::choix();
+        for c in crate::tactile::Choix::TOUS {
+            if ui.radio(choix == c, c.nom()).clicked() {
+                crate::tactile::choisir(c);
+            }
+        }
+        let mut stylet = crate::tactile::stylet_seul();
+        if ui
+            .checkbox(&mut stylet, tr("Dessiner avec le stylet uniquement"))
+            .on_hover_text(tr(
+                "Les doigts font défiler et naviguer ; seul l'Apple Pencil dessine (signature, encre du diaporama)",
+            ))
+            .changed()
+        {
+            crate::tactile::definir_stylet_seul(stylet);
+        }
     }
 
     /// macOS, barre de titre unifiée : le sélecteur de modules est dessiné dans
@@ -1028,14 +1132,20 @@ impl Suite {
 
     fn switcher(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
+        let tactile = crate::tactile::actif();
+        // Fenêtre étroite (Split View, Slide Over, iPad en portrait) : sélecteur
+        // compact (icônes) et le reste dans « ⋯ ».
+        let compact = ui.available_width() < if tactile { 1100.0 } else { 760.0 };
+        let h = if tactile { 36.0 } else { 26.0 };
         ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 4.0;
+            ui.spacing_mut().item_spacing.x = if tactile { 6.0 } else { 4.0 };
             #[cfg(target_os = "macos")]
             Self::barre_de_titre(ui);
-            let accueil = egui::Button::new(RichText::new("🏠").size(14.0))
-                .min_size(Vec2::new(30.0, 26.0))
-                .corner_radius(13.0)
-                .selected(self.show_accueil);
+            let accueil =
+                egui::Button::new(RichText::new("🏠").size(if tactile { 17.0 } else { 14.0 }))
+                    .min_size(Vec2::new(if tactile { h + 8.0 } else { 30.0 }, h))
+                    .corner_radius(h / 2.0)
+                    .selected(self.show_accueil);
             if ui
                 .add(accueil)
                 .on_hover_text(tr("Accueil — centre de démarrage"))
@@ -1043,52 +1153,51 @@ impl Suite {
             {
                 self.show_accueil = !self.show_accueil;
             }
-            for m in Module::ALL {
-                let on = self.module == m && !self.show_accueil;
-                let text = RichText::new(format!("{}  {}", m.icon(), m.label())).size(13.5);
-                let text = if on {
-                    text.strong().color(Color32::WHITE)
-                } else {
-                    text
-                };
-                let mut b = egui::Button::new(text)
-                    .min_size(Vec2::new(128.0, 26.0))
-                    .corner_radius(13.0);
-                if on {
-                    b = b.fill(m.color());
-                }
-                if ui.add(b).clicked() {
-                    self.switch(m);
-                }
-            }
-            ui.add_space(8.0);
-            ui.menu_button(format!("⇄ {}", tr("Convertir")), |ui| {
-                for c in Conversion::ALL {
-                    if ui.button(tr(c.label_fr())).clicked() {
-                        self.convert(&ctx, c);
-                        ui.close();
+            if compact {
+                self.selecteur_compact(ui, h);
+            } else {
+                for m in Module::ALL {
+                    let on = self.module == m && !self.show_accueil;
+                    let text = RichText::new(format!("{}  {}", m.icon(), m.label()))
+                        .size(if tactile { 15.5 } else { 13.5 });
+                    let text = if on {
+                        text.strong().color(Color32::WHITE)
+                    } else {
+                        text
+                    };
+                    let mut b = egui::Button::new(text)
+                        .min_size(Vec2::new(if tactile { 150.0 } else { 128.0 }, h))
+                        .corner_radius(h / 2.0);
+                    if on {
+                        b = b.fill(m.color());
+                    }
+                    if ui.add(b).clicked() {
+                        self.switch(m);
                     }
                 }
-            })
-            .response
-            .on_hover_text(tr("Passer le contenu d'un module à un autre"));
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let current = tr::choice();
-                let label = current.map_or(tr("Automatique"), |l| l.native());
-                ui.menu_button(format!("🌐 {label}"), |ui| {
-                    ui.label(RichText::new(tr("Langue de l'interface")).strong());
-                    ui.separator();
-                    for (c, name) in tr::choices() {
-                        if ui.radio(current == c, name).clicked() {
-                            tr::set_choice(c);
-                            ui.close();
-                        }
-                    }
+                ui.add_space(8.0);
+                ui.menu_button(format!("⇄ {}", tr("Convertir")), |ui| {
+                    self.menu_convertir(ui)
                 })
                 .response
-                .on_hover_text(tr("Langue de l'interface"));
+                .on_hover_text(tr("Passer le contenu d'un module à un autre"));
+            }
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if compact {
+                    ui.menu_button(RichText::new("⋯").size(20.0).strong(), |ui| {
+                        self.menu_debordement(ui, &ctx)
+                    })
+                    .response
+                    .on_hover_text(tr("Plus"));
+                    return;
+                }
+                let current = tr::choice();
+                let label = current.map_or(tr("Automatique"), |l| l.native());
+                ui.menu_button(format!("🌐 {label}"), Self::menu_langue)
+                    .response
+                    .on_hover_text(tr("Langue de l'interface"));
                 let nom = match self.apparence_appliquee {
-                    Some((a, _)) if a != self.apparence_choisie() => {
+                    Some((a, ..)) if a != self.apparence_choisie() => {
                         format!("{} 🌙", self.apparence_choisie().nom())
                     }
                     _ => self.apparence_choisie().nom().to_string(),
@@ -1116,6 +1225,93 @@ impl Suite {
                 }
             });
         });
+    }
+
+    /// Sélecteur de modules compact : un contrôle segmenté d'icônes (le module
+    /// actif garde son nom s'il y a la place).
+    fn selecteur_compact(&mut self, ui: &mut egui::Ui, h: f32) {
+        let large = ui.available_width() > 420.0;
+        egui::Frame::new()
+            .fill(ui.visuals().extreme_bg_color)
+            .corner_radius(h / 2.0 + 3.0)
+            .inner_margin(egui::Margin::same(3))
+            .show(ui, |ui| {
+                ui.spacing_mut().item_spacing.x = 2.0;
+                for m in Module::ALL {
+                    let on = self.module == m && !self.show_accueil;
+                    let txt = if on && large {
+                        format!("{} {}", m.icon(), m.label())
+                    } else {
+                        m.icon().to_string()
+                    };
+                    let mut t = RichText::new(txt).size(15.0);
+                    if on {
+                        t = t.strong().color(Color32::WHITE);
+                    }
+                    let mut b = egui::Button::new(t)
+                        .min_size(Vec2::new(h + 8.0, h - 2.0))
+                        .corner_radius(h / 2.0)
+                        .frame(on);
+                    if on {
+                        b = b.fill(m.color());
+                    }
+                    if ui.add(b).on_hover_text(m.label()).clicked() {
+                        self.switch(m);
+                    }
+                }
+            });
+    }
+
+    fn menu_convertir(&mut self, ui: &mut egui::Ui) {
+        let ctx = ui.ctx().clone();
+        for c in Conversion::ALL {
+            if ui.button(tr(c.label_fr())).clicked() {
+                self.convert(&ctx, c);
+                ui.close();
+            }
+        }
+    }
+
+    fn menu_langue(ui: &mut egui::Ui) {
+        let current = tr::choice();
+        ui.label(RichText::new(tr("Langue de l'interface")).strong());
+        ui.separator();
+        for (c, name) in tr::choices() {
+            if ui.radio(current == c, name).clicked() {
+                tr::set_choice(c);
+                ui.close();
+            }
+        }
+    }
+
+    /// Le menu « ⋯ » de la barre compacte : tout ce qui ne tient plus à droite.
+    fn menu_debordement(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        ui.set_min_width(240.0);
+        if ui.button(format!("🔍 {}", tr("Commandes"))).clicked() {
+            self.toggle_palette(ctx);
+            ui.close();
+        }
+        if ui
+            .button(format!("⌨ {}", tr("Aide-mémoire des raccourcis")))
+            .clicked()
+        {
+            self.toggle_aide(ctx);
+            ui.close();
+        }
+        ui.menu_button(format!("⇄ {}", tr("Convertir")), |ui| {
+            self.menu_convertir(ui)
+        });
+        ui.menu_button(format!("🎨 {}", tr("Apparence")), |ui| {
+            self.menu_apparence(ui)
+        });
+        ui.menu_button(format!("🌐 {}", tr("Langue de l'interface")), |ui| {
+            Self::menu_langue(ui)
+        });
+        ui.separator();
+        let mut on = crate::tactile::actif();
+        if ui.checkbox(&mut on, tr("Interface tactile")).changed() {
+            crate::tactile::basculer();
+        }
     }
 
     fn toast_ui(&mut self, ctx: &egui::Context) {
@@ -1200,6 +1396,215 @@ impl Suite {
         }
     }
 
+    // ---------------- Mode tablette ----------------
+
+    /// Un appui dans une barre tactile (accessoires, sélection) ne retire pas le
+    /// clavier au champ de texte : sinon le clavier virtuel se replierait.
+    fn garder_le_clavier(&mut self, ctx: &egui::Context) {
+        let (presse, bas, relache, origine) = ctx.input(|i| {
+            (
+                i.pointer.any_pressed(),
+                i.pointer.any_down(),
+                i.pointer.any_released(),
+                i.pointer.press_origin(),
+            )
+        });
+        // De l'appui au relâchement (le clic), tant qu'il a commencé sur une barre.
+        if presse {
+            self.appui_barre = origine.is_some_and(|p| self.barres.iter().any(|r| r.contains(p)));
+        }
+        let garder = self.appui_barre && (presse || bas || relache);
+        if !presse && !bas && !relache {
+            self.appui_barre = false;
+        }
+        let voulu = if garder {
+            egui::SurrenderFocusOn::Never
+        } else {
+            egui::SurrenderFocusOn::default()
+        };
+        if ctx.options(|o| o.input_options.surrender_focus_on) != voulu {
+            ctx.options_mut(|o| o.input_options.surrender_focus_on = voulu);
+        }
+    }
+
+    /// Couper, copier, coller, tout sélectionner : pour le champ qui a le clavier.
+    fn edition(ui: &mut egui::Ui, tout: bool) {
+        let ctx = ui.ctx().clone();
+        if ui.button(tr("Couper")).clicked() {
+            crate::tactile::injecter(&ctx, egui::Event::Cut);
+        }
+        if ui.button(tr("Copier")).clicked() {
+            crate::tactile::injecter(&ctx, egui::Event::Copy);
+        }
+        if ui.button(tr("Coller")).clicked() {
+            ctx.send_viewport_cmd(egui::ViewportCommand::RequestPaste);
+        }
+        if tout && ui.button(tr("Tout sélectionner")).clicked() {
+            crate::tactile::touche(&ctx, Key::A, Modifiers::COMMAND);
+        }
+    }
+
+    /// La rangée d'accessoires au-dessus du clavier : la mise en forme du module,
+    /// puis l'édition et « masquer le clavier ».
+    fn accessoires(&mut self, ui: &mut egui::Ui) {
+        let saisie = self.saisie;
+        let r = egui::Panel::bottom("suite-accessoires")
+            .frame(
+                egui::Frame::side_top_panel(ui.style()).inner_margin(egui::Margin::symmetric(8, 4)),
+            )
+            .show(ui, |ui| {
+                egui::ScrollArea::horizontal()
+                    .id_salt("suite-accessoires-defile")
+                    .show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            // La mise en forme du module, seulement pour ses propres
+                            // champs (pas pour la palette ou un champ de l'inspecteur).
+                            let id = saisie.map(|s| s.0);
+                            match self.module {
+                                _ if self.show_accueil || self.palette.open || self.aide.open => {}
+                                Module::Documents if id == Some(crate::app::id_editeur()) => {
+                                    self.doc.accessoires(ui)
+                                }
+                                Module::Classeur
+                                    if id.is_some_and(crate::calc_ui::champ_formule) =>
+                                {
+                                    self.calc.accessoires(ui)
+                                }
+                                Module::Presentation => self.slides.accessoires(ui),
+                                _ => {}
+                            }
+                            ui.separator();
+                            Self::edition(ui, true);
+                            ui.separator();
+                            if ui
+                                .button("⌨ ⏷")
+                                .on_hover_text(tr("Masquer le clavier"))
+                                .clicked()
+                                && let Some((id, ..)) = saisie
+                            {
+                                ui.memory_mut(|m| m.surrender_focus(id));
+                            }
+                        });
+                    });
+            })
+            .response
+            .rect;
+        self.barres.push(r);
+    }
+
+    /// La barre de sélection, au-dessus du texte sélectionné (comme sur iPad) :
+    /// couper, copier, coller, tout sélectionner ; gras et italique dans un document.
+    fn barre_selection(&mut self, ctx: &egui::Context) {
+        let Some((id, _, curseur)) = self.saisie else {
+            return;
+        };
+        let selection = egui::text_edit::TextEditState::load(ctx, id)
+            .and_then(|s| s.cursor.char_range())
+            .is_some_and(|r| r.primary.index != r.secondary.index);
+        // Cachée pendant qu'on tire la sélection, pas pendant qu'on touche la barre.
+        let tire = ctx.input(|i| {
+            i.pointer.any_down()
+                && !i
+                    .pointer
+                    .press_origin()
+                    .is_some_and(|p| self.barre_sel.is_some_and(|r| r.contains(p)))
+        });
+        self.barre_sel = None;
+        if !selection || tire {
+            return;
+        }
+        let ecran = ctx.content_rect();
+        let (pos, pivot) = if curseur.top() - 60.0 > ecran.top() + 40.0 {
+            (
+                curseur.center_top() - Vec2::new(0.0, 10.0),
+                egui::Align2::CENTER_BOTTOM,
+            )
+        } else {
+            (
+                curseur.center_bottom() + Vec2::new(0.0, 10.0),
+                egui::Align2::CENTER_TOP,
+            )
+        };
+        let document = self.module == Module::Documents && id == crate::app::id_editeur();
+        let r = egui::Area::new(egui::Id::unique("suite-barre-selection"))
+            .order(egui::Order::Foreground)
+            .pivot(pivot)
+            .fixed_pos(pos)
+            .constrain(true)
+            .show(ctx, |ui| {
+                egui::Frame::popup(ui.style())
+                    .corner_radius(12.0)
+                    .show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            Self::edition(ui, true);
+                            if document {
+                                ui.separator();
+                                if ui.button(RichText::new(tr("Gras")).strong()).clicked() {
+                                    self.doc.run_act(Act::Wrap("**"));
+                                }
+                                if ui.button(RichText::new(tr("Italique")).italics()).clicked() {
+                                    self.doc.run_act(Act::Wrap("*"));
+                                }
+                            }
+                        });
+                    });
+            })
+            .response
+            .rect;
+        self.barres.push(r);
+        self.barre_sel = Some(r);
+    }
+
+    /// Mode tablette, clavier matériel : ⌘ tenue seule une seconde montre les
+    /// raccourcis du module (comme sur iPad), relâchée elle les cache.
+    fn raccourcis_tenus(&mut self, ctx: &egui::Context) {
+        let (cmd, autre, now) = ctx.input(|i| {
+            (
+                i.modifiers.command,
+                i.keys_down.iter().any(|k| !touche_de_modification(*k))
+                    || i.pointer.any_down()
+                    || i.modifiers.shift
+                    || i.modifiers.alt,
+                i.time,
+            )
+        });
+        if !crate::tactile::actif() || !cmd || autre || self.palette.open || self.aide.open {
+            self.commande_tenue = None;
+            return;
+        }
+        let t0 = *self.commande_tenue.get_or_insert(now);
+        if now - t0 < 1.0 {
+            ctx.request_repaint_after(std::time::Duration::from_secs_f64(1.0 - (now - t0) + 0.01));
+            return;
+        }
+        let lignes = self.shortcut_lines(ctx);
+        let titre = self.aide_title();
+        let ecran = ctx.content_rect();
+        // Rien ne bouge pendant que ⌘ est tenue : on garde des images (apparition).
+        ctx.request_repaint_after(std::time::Duration::from_millis(100));
+        egui::Area::new(egui::Id::unique("suite-raccourcis-tenus"))
+            .order(egui::Order::Foreground)
+            .pivot(egui::Align2::CENTER_TOP)
+            .fixed_pos(egui::pos2(ecran.center().x, ecran.top() + 40.0))
+            .show(ctx, |ui| {
+                egui::Frame::popup(ui.style())
+                    .corner_radius(16.0)
+                    .inner_margin(egui::Margin::same(16))
+                    .show(ui, |ui| {
+                        let w = (ecran.width() - 48.0).min(900.0);
+                        ui.set_width(w);
+                        ui.set_max_height(ecran.height() - 80.0);
+                        ui.heading(titre);
+                        ui.add_space(6.0);
+                        raccourcis::colonnes(
+                            ui,
+                            &lignes,
+                            (w / 290.0).floor().clamp(1.0, 3.0) as usize,
+                        );
+                    });
+            });
+    }
+
     /// La palette et l'aide-mémoire, par-dessus le module.
     fn overlays(&mut self, ctx: &egui::Context) {
         let was_open = self.palette.open || self.aide.open;
@@ -1257,6 +1662,19 @@ impl Suite {
 
 impl eframe::App for Suite {
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
+        // La racine d'egui couvre tout l'écran ; la zone sûre (hors barre d'état,
+        // encoche, barre d'accueil et clavier virtuel) est `content_rect`. La suite
+        // est posée dedans, le reste reçoit le fond des panneaux.
+        let zone = ui.ctx().content_rect();
+        let mut zone_sure;
+        let ui: &mut egui::Ui = if zone != ui.max_rect() && zone.is_positive() {
+            let fond = ui.visuals().panel_fill;
+            ui.painter().rect_filled(ui.max_rect(), 0.0, fond);
+            zone_sure = ui.new_child(egui::UiBuilder::new().max_rect(zone));
+            &mut zone_sure
+        } else {
+            ui
+        };
         let ctx = ui.ctx().clone();
         #[cfg(target_os = "macos")]
         {
@@ -1264,10 +1682,18 @@ impl eframe::App for Suite {
             self.native_actions(&ctx);
         }
         let effective = self.apparence_effective(&ctx);
-        if self.apparence_appliquee != Some((effective, self.zoom_interface)) {
+        let tactile = crate::tactile::mettre_a_jour();
+        let mobile = ctx.content_rect().width() < crate::app::MOBILE_WIDTH;
+        let style = (effective, self.zoom_interface, tactile, mobile);
+        if self.apparence_appliquee != Some(style) {
             apparence::appliquer(&ctx, effective, self.zoom_interface);
-            self.apparence_appliquee = Some((effective, self.zoom_interface));
+            crate::tactile::appliquer(&ctx, tactile, mobile);
+            self.apparence_appliquee = Some(style);
         }
+        if let Some(d) = self.reveil.take() {
+            ctx.request_repaint_after(std::time::Duration::from_secs_f64(d.max(0.0)));
+        }
+        self.garder_le_clavier(&ctx);
         // Fichiers demandés par le système (arguments, Finder, Dock).
         for p in crate::ouverture::prendre() {
             self.show_accueil = false;
@@ -1313,14 +1739,22 @@ impl eframe::App for Suite {
         self.drag_and_drop(&ctx);
         self.track_recents();
 
+        self.barres.clear();
         if !presenting {
             egui::Panel::top("suite-switcher")
                 .frame(
-                    egui::Frame::side_top_panel(ui.style())
-                        .inner_margin(egui::Margin::symmetric(8, 5)),
+                    egui::Frame::side_top_panel(ui.style()).inner_margin(if tactile {
+                        egui::Margin::symmetric(12, 6)
+                    } else {
+                        egui::Margin::symmetric(8, 5)
+                    }),
                 )
                 .show(ui, |ui| self.switcher(ui));
             self.overlays(&ctx);
+            // Un champ de texte a le clavier : la rangée d'accessoires au-dessus.
+            if tactile && self.saisie.is_some() {
+                self.accessoires(ui);
+            }
         }
         if self.show_accueil && !presenting {
             if let Some(c) = self.accueil.show(ui, &mut self.slides, &self.recents) {
@@ -1357,7 +1791,41 @@ impl eframe::App for Suite {
             let text = depot::annonce(*cible, self.module, paths.len());
             depot::voile(&ctx, *cible, &text);
         }
+        // Le champ qui a le clavier (pour l'image suivante) et sa sélection.
+        let ime = ctx.output(|o| o.ime.as_ref().map(|i| (i.rect, i.cursor_rect)));
+        self.saisie = ctx
+            .memory(|m| m.focused())
+            .zip(ime)
+            .map(|(id, (r, c))| (id, r, c));
+        if tactile && !presenting {
+            self.barre_selection(&ctx);
+        }
+        self.raccourcis_tenus(&ctx);
         self.toast_ui(&ctx);
+    }
+
+    /// Avant chaque image : marges sûres (et clavier virtuel), gestes tactiles
+    /// triés, frappes des barres tactiles.
+    fn raw_input_hook(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
+        let tactile = crate::tactile::mettre_a_jour();
+        if let Some(s) = raw.safe_area_insets {
+            self.marges_base = s.0;
+        }
+        let clavier = if tactile {
+            crate::tactile::hauteur_clavier(ctx)
+        } else {
+            0.0
+        };
+        raw.safe_area_insets = Some(egui::SafeAreaInsets(crate::tactile::marges_combinees(
+            self.marges_base,
+            crate::plateforme::marges_sures(),
+            clavier,
+        )));
+        let zones = crate::tactile::prendre_zones(ctx);
+        if tactile || self.defileur.occupe() {
+            self.reveil = self.defileur.filtrer(raw, &zones);
+        }
+        raw.events.extend(crate::tactile::prendre_frappes(ctx));
     }
 
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
@@ -1381,6 +1849,15 @@ impl eframe::App for Suite {
             &apparence::modules_codes(&modules),
         );
         eframe::set_value(storage, apparence::ZOOM_KEY, &self.zoom_interface);
+        storage.set_string(
+            crate::tactile::CHOIX_KEY,
+            crate::tactile::choix().code().to_string(),
+        );
+        eframe::set_value(
+            storage,
+            crate::tactile::STYLET_KEY,
+            &crate::tactile::stylet_seul(),
+        );
         storage.set_string(tr::STORAGE_KEY, tr::choice_code(tr::choice()).to_string());
     }
 

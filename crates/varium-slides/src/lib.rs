@@ -67,6 +67,7 @@ macro_rules! identifiants {
 }
 
 mod album;
+mod anime;
 mod depuis_document;
 mod depuis_texte;
 mod embellir;
@@ -81,6 +82,7 @@ mod odp;
 mod pdf;
 mod plan;
 mod pptx;
+mod quiz;
 mod texte;
 mod theme;
 mod xml;
@@ -89,6 +91,7 @@ pub use album::{
     AlbumImage, AlbumOptions, MAX_ALBUM_IMAGES, caption_from_name, exif_date, exif_orientation,
     natural_key,
 };
+pub use anime::{AnimationError, AnimationOptions, Frames, GifOptions, MAX_FRAMES};
 pub use depuis_document::deck_from_document;
 pub use depuis_texte::{Closing, deck_from_text};
 pub use embellir::{Design, MAX_SUGGESTIONS, Suggestion, design_suggestions, suggestions};
@@ -104,6 +107,10 @@ pub use objets::{
 };
 pub use pdf::{HandoutNotes, HandoutOptions, HandoutPaper, PNG_HEIGHT, RasterFonts};
 pub use plan::{COLUMN_BREAK, OutlineEntry, outline_text, parse_outline};
+pub use quiz::{
+    ANSWER_COLORS, AREA as QUIZ_AREA, MAX_ANSWERS, MAX_RESULT_ITEMS, MIN_ANSWERS, Quiz, ResultItem,
+    Results, ResultsKind, answer_frames, timer_frame,
+};
 pub use texte::{MISSING_COLOR, hex_color, parse_color, readable_on, text_lines};
 pub use theme::{Palette, Theme};
 
@@ -288,6 +295,21 @@ pub struct Slide {
         skip_serializing_if = "Option::is_none"
     )]
     pub duration: Option<f32>,
+    /// Quiz : la diapositive (disposition « Titre seul », la question en titre)
+    /// montre 2 à 6 réponses et un minuteur ; voir [`Slide::new_quiz`].
+    #[serde(
+        default,
+        deserialize_with = "quiz::quiz_tolerant",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub quiz: Option<Quiz>,
+    /// Résultats d'un sondage (barres ou nuage de mots) ; voir [`Slide::new_results`].
+    #[serde(
+        default,
+        deserialize_with = "quiz::resultats_tolerants",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub results: Option<Results>,
 }
 
 impl Slide {
@@ -646,12 +668,30 @@ impl Deck {
     }
 
     /// Les diapositives à exporter : jamais aucune (une diapositive vide sinon).
+    /// Les quiz et résultats y reçoivent leurs objets dessinés
+    /// ([`Slide::generated_objects`]), sous ceux de la diapositive.
     fn exported(&self) -> std::borrow::Cow<'_, [Slide]> {
         if self.slides.is_empty() {
-            std::borrow::Cow::Owned(vec![Slide::new(Layout::Blank)])
-        } else {
-            std::borrow::Cow::Borrowed(&self.slides)
+            return std::borrow::Cow::Owned(vec![Slide::new(Layout::Blank)]);
         }
+        let genere = |s: &Slide| s.quiz.is_some() || s.results.is_some();
+        if !self.slides.iter().any(genere) {
+            return std::borrow::Cow::Borrowed(&self.slides);
+        }
+        std::borrow::Cow::Owned(
+            self.slides
+                .iter()
+                .map(|s| {
+                    let mut s = s.clone();
+                    let mut objets = s.generated_objects(&s.palette(self.theme), self.aspect);
+                    if !objets.is_empty() {
+                        objets.append(&mut s.objects);
+                        s.objects = objets;
+                    }
+                    s
+                })
+                .collect(),
+        )
     }
 }
 

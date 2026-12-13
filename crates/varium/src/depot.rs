@@ -8,6 +8,8 @@ use std::sync::{Arc, Mutex};
 
 use egui::{Align2, Color32, FontId};
 
+#[cfg(target_os = "ios")]
+use crate::ios::rfd;
 use crate::suite::Module;
 use crate::tr::tr;
 

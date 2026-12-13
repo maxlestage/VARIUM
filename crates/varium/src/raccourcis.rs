@@ -74,6 +74,51 @@ padding:0 .35em;background:#f4f4f4;font-family:inherit}}\
     out
 }
 
+/// Répartit les lignes en `n` colonnes de hauteurs voisines, sans couper un groupe :
+/// les indices de début de chaque colonne.
+pub fn repartir(lignes: &[Ligne], n: usize) -> Vec<usize> {
+    let n = n.max(1);
+    let cible = lignes.len().div_ceil(n);
+    let mut debuts = vec![0];
+    let mut dans = 0;
+    for i in 0..lignes.len() {
+        let nouveau_groupe = i > 0 && lignes[i].0 != lignes[i - 1].0;
+        if nouveau_groupe && dans >= cible && debuts.len() < n {
+            debuts.push(i);
+            dans = 0;
+        }
+        dans += 1;
+    }
+    debuts
+}
+
+/// Les raccourcis en colonnes, sans recherche (aperçu quand ⌘ est tenue sur iPad).
+pub fn colonnes(ui: &mut egui::Ui, lignes: &[Ligne], n: usize) {
+    let debuts = repartir(lignes, n);
+    // Des lignes serrées : c'est un aperçu à lire, pas à toucher.
+    ui.spacing_mut().interact_size.y = 16.0;
+    ui.spacing_mut().item_spacing.y = 2.0;
+    ui.columns(debuts.len(), |cols| {
+        for (k, col) in cols.iter_mut().enumerate() {
+            let fin = debuts.get(k + 1).copied().unwrap_or(lignes.len());
+            let mut groupe: Option<&str> = None;
+            for (g, l, t) in &lignes[debuts[k]..fin] {
+                if groupe != Some(g.as_str()) {
+                    col.add_space(4.0);
+                    col.label(RichText::new(g).strong());
+                    groupe = Some(g);
+                }
+                col.horizontal(|ui| {
+                    ui.label(RichText::new(l).small());
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        ui.label(RichText::new(t).small().monospace());
+                    });
+                });
+            }
+        }
+    });
+}
+
 #[derive(Default)]
 pub struct AideMemoire {
     pub open: bool,
@@ -183,6 +228,15 @@ mod tests {
         assert_eq!(filtrer(&l, "fichier").len(), 2);
         assert_eq!(filtrer(&l, "ÉNREG").len(), 1);
         assert!(filtrer(&l, "zzz").is_empty());
+    }
+
+    #[test]
+    fn colonnes_sans_couper_les_groupes() {
+        let l = lignes();
+        assert_eq!(repartir(&l, 1), [0]);
+        assert_eq!(repartir(&l, 2), [0, 2]);
+        assert_eq!(repartir(&l, 3), [0, 2]);
+        assert_eq!(repartir(&[], 3), [0]);
     }
 
     #[test]

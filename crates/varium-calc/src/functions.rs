@@ -84,6 +84,13 @@ pub(crate) enum F {
     Na,
     Convertir,
     Devise,
+    PrevisionLineaire,
+    Tendance,
+    Croissance,
+    DroiteReg,
+    PrevisionEts,
+    PrevisionEtsConfint,
+    PrevisionEtsSaison,
 }
 
 macro_rules! catalogue {
@@ -226,6 +233,20 @@ catalogue! {
         "Convertit une mesure d'une unité dans une autre : longueurs (\"m\", \"km\", \"mi\", \"pouce\"), masses (\"kg\", \"lbm\"), volumes (\"l\", \"gal\"), températures (\"C\", \"F\", \"K\"), durées, surfaces, vitesses, énergies, données (\"Mo\", \"GiB\").";
     Devise, "DEVISE", "CURRENCY", "DEVISE(montant; de; vers; date)",
         "Convertit un montant d'une monnaie dans une autre (\"EUR\", \"USD\"…) avec la table des taux de change du classeur (Données → Taux de change) ; la date choisit des taux enregistrés à cette date.";
+    PrevisionLineaire, "PREVISION.LINEAIRE", "FORECAST.LINEAR", "PREVISION.LINEAIRE(x; y_connus; x_connus)",
+        "Prévoit la valeur de y pour x en prolongeant la droite des moindres carrés des points connus.";
+    Tendance, "TENDANCE", "TREND", "TENDANCE(y_connus; x_connus; x_nouveaux; constante)",
+        "Valeurs sur la droite des moindres carrés (régression multiple possible) pour de nouveaux x ; tableau.";
+    Croissance, "CROISSANCE", "GROWTH", "CROISSANCE(y_connus; x_connus; x_nouveaux; constante)",
+        "Valeurs sur la courbe exponentielle ajustée aux points connus (y > 0) pour de nouveaux x ; tableau.";
+    DroiteReg, "DROITEREG", "LINEST", "DROITEREG(y_connus; x_connus; constante; statistiques)",
+        "Coefficients de la régression linéaire (pentes en ordre inverse, puis l'ordonnée à l'origine) et, avec statistiques = VRAI, erreurs types, R², F, degrés de liberté et sommes des carrés ; tableau (INDEX(DROITEREG(…); ligne; colonne) pour une valeur).";
+    PrevisionEts, "PREVISION.ETS", "FORECAST.ETS", "PREVISION.ETS(date_cible; valeurs; chronologie; saisonnalité; complétion; agrégation)",
+        "Prévision par lissage exponentiel triple (Holt-Winters additif) : saisonnalité 1 = détectée automatiquement, 0 = aucune, n = longueur de la saison ; complétion 1 = trous interpolés, 0 = zéros ; agrégation des dates en double (1 moyenne… 7 somme).";
+    PrevisionEtsConfint, "PREVISION.ETS.CONFINT", "FORECAST.ETS.CONFINT", "PREVISION.ETS.CONFINT(date_cible; valeurs; chronologie; seuil_confiance; saisonnalité; complétion; agrégation)",
+        "Demi-largeur de l'intervalle de confiance (95 % par défaut) de PREVISION.ETS à la date cible : la valeur prévue ± ce nombre.";
+    PrevisionEtsSaison, "PREVISION.ETS.CARACTERISTIQUESAISONNIERE", "FORECAST.ETS.SEASONALITY", "PREVISION.ETS.CARACTERISTIQUESAISONNIERE(valeurs; chronologie; complétion; agrégation)",
+        "Longueur de la saison détectée dans la série (0 s'il n'y en a pas).";
 }
 
 /// Toutes les fonctions connues, dans l'ordre du catalogue.
@@ -306,7 +327,14 @@ fn category_of(id: F) -> FunctionCategory {
         | F::Ecartype
         | F::NbSi
         | F::MoyenneSi
-        | F::NbSiEns => C::Statistics,
+        | F::NbSiEns
+        | F::PrevisionLineaire
+        | F::Tendance
+        | F::Croissance
+        | F::DroiteReg
+        | F::PrevisionEts
+        | F::PrevisionEtsConfint
+        | F::PrevisionEtsSaison => C::Statistics,
         F::Si | F::SiErreur | F::Et | F::Ou | F::Non | F::Vrai | F::Faux => C::Logic,
         F::Concat
         | F::Concatener
@@ -357,6 +385,27 @@ const ALIASES: &[(&str, F)] = &[
     ("_XLFN.CONCAT", F::Concat),
     ("COM.MICROSOFT.CONCAT", F::Concat),
     ("_XLFN.STDEV.S", F::Ecartype),
+    ("PREVISION", F::PrevisionLineaire),
+    ("FORECAST", F::PrevisionLineaire),
+    ("_XLFN.FORECAST.LINEAR", F::PrevisionLineaire),
+    ("COM.MICROSOFT.FORECAST.LINEAR", F::PrevisionLineaire),
+    ("_XLFN.FORECAST.ETS", F::PrevisionEts),
+    ("COM.MICROSOFT.FORECAST.ETS", F::PrevisionEts),
+    ("ORG.LIBREOFFICE.FORECAST.ETS.ADD", F::PrevisionEts),
+    ("FORECAST.ETS.ADD", F::PrevisionEts),
+    ("PREVISION.ETS.ADD", F::PrevisionEts),
+    ("_XLFN.FORECAST.ETS.CONFINT", F::PrevisionEtsConfint),
+    ("COM.MICROSOFT.FORECAST.ETS.CONFINT", F::PrevisionEtsConfint),
+    (
+        "ORG.LIBREOFFICE.FORECAST.ETS.PI.ADD",
+        F::PrevisionEtsConfint,
+    ),
+    ("_XLFN.FORECAST.ETS.SEASONALITY", F::PrevisionEtsSaison),
+    (
+        "COM.MICROSOFT.FORECAST.ETS.SEASONALITY",
+        F::PrevisionEtsSaison,
+    ),
+    ("PREVISION.ETS.SAISONNALITE", F::PrevisionEtsSaison),
 ];
 
 /// Majuscules sans accents : `Médiane` → `MEDIANE`.
@@ -412,6 +461,9 @@ pub fn function_info(name: &str) -> Option<&'static FunctionInfo> {
 pub(crate) fn xlsx_name(id: F) -> String {
     match id {
         F::Concat => "_xlfn.CONCAT".into(),
+        F::PrevisionLineaire | F::PrevisionEts | F::PrevisionEtsConfint | F::PrevisionEtsSaison => {
+            format!("_xlfn.{}", info(id).en)
+        }
         _ => info(id).en.into(),
     }
 }
@@ -420,6 +472,9 @@ pub(crate) fn xlsx_name(id: F) -> String {
 pub(crate) fn odf_name(id: F) -> String {
     match id {
         F::Concat => "COM.MICROSOFT.CONCAT".into(),
+        F::PrevisionLineaire | F::PrevisionEts | F::PrevisionEtsConfint | F::PrevisionEtsSaison => {
+            format!("COM.MICROSOFT.{}", info(id).en)
+        }
         _ => info(id).en.into(),
     }
 }

@@ -21,6 +21,8 @@ use crate::secours;
 use crate::templates;
 
 // Outils d'écriture du module Documents (sous-modules de `app`, fichiers voisins).
+#[path = "doc_comparer.rs"]
+mod comparer;
 #[path = "doc_detection.rs"]
 mod detection;
 #[path = "doc_ecriture.rs"]
@@ -37,6 +39,10 @@ mod import;
 mod mise_en_forme;
 #[path = "doc_modeles.rs"]
 mod modeles;
+#[path = "doc_publipostage.rs"]
+mod publipostage;
+#[path = "doc_renvois.rs"]
+mod renvois;
 #[path = "doc_revision.rs"]
 mod revision;
 #[path = "doc_voix.rs"]
@@ -45,7 +51,7 @@ mod voix;
 const STORAGE_KEY: &str = "varium.project";
 const PREFS_KEY: &str = "varium.prefs";
 /// En dessous de cette largeur, l'interface passe en mode téléphone.
-const MOBILE_WIDTH: f32 = 720.0;
+pub const MOBILE_WIDTH: f32 = 720.0;
 /// Variable remplie automatiquement avec la date du jour.
 const TODAY: &str = "aujourdhui";
 
@@ -131,6 +137,12 @@ pub enum Act {
     /// « Lire à voix haute » (Pause / Reprendre pendant la lecture).
     LireVoix,
     ArreterVoix,
+    /// « Comparer avec… » un autre document.
+    CompareWith,
+    /// « Légende… » numérotée (figure, tableau, équation).
+    InsertCaption,
+    /// « Renvoi… » à une légende ou à un titre.
+    InsertCrossRef,
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -329,6 +341,12 @@ enum Dialog {
     Decouper(Box<modeles::Decoupe>),
     /// « Nouveau depuis un modèle » : les questions une à une.
     Assistant(Box<modeles::Assistant>),
+    /// « Comparer avec… » : le résumé des différences.
+    Comparer(Box<comparer::Comparaison>),
+    /// « Légende… ».
+    Legende(renvois::Legende),
+    /// « Renvoi… ».
+    Renvoi(renvois::Renvoi),
     /// Modifications non enregistrées : que faire avant de continuer ?
     Confirm(Pending),
     /// Une sauvegarde de secours existe (arrêt brutal ?) : la restaurer ?
@@ -405,7 +423,10 @@ pub struct VariumApp {
     queue: Vec<Act>,
     io: Io,
     pages: usize,
-    mobile_style: Option<bool>,
+    /// Décalage de la vue des pages (le pincement zoome autour des doigts).
+    page_offset: Vec2,
+    /// Mode tablette, fenêtre moyenne : l'inspecteur est un tiroir, ouvert ou non.
+    inspecteur_ouvert: bool,
     /// Fichier du document ouvert (Ctrl+S le réécrit).
     path: Option<std::path::PathBuf>,
     /// État au dernier enregistrement (pour l'indicateur de modifications).
@@ -432,6 +453,8 @@ pub struct VariumApp {
     outils: ecriture::Outils,
     /// Badge « champs possibles » et lecture à voix haute.
     etat: revision::Etat,
+    /// Publipostage « un fichier par destinataire » (ZIP).
+    publipostage: publipostage::Publipostage,
 }
 
 fn today() -> String {
@@ -482,7 +505,8 @@ impl VariumApp {
             queue: Vec::new(),
             io: Io::default(),
             pages: 1,
-            mobile_style: None,
+            page_offset: Vec2::ZERO,
+            inspecteur_ouvert: false,
             path: None,
             saved: Snapshot {
                 title: String::new(),
@@ -504,6 +528,7 @@ impl VariumApp {
             objectif: None,
             outils: ecriture::Outils::default(),
             etat: revision::Etat::default(),
+            publipostage: publipostage::Publipostage::default(),
         };
         app.restore(app.history.current.clone());
         app.saved = app.snapshot();
@@ -1098,6 +1123,9 @@ impl VariumApp {
             Act::DecouperModele => self.ouvrir_decoupe(),
             Act::LireVoix => self.lire_voix(ctx),
             Act::ArreterVoix => self.etat.voix.arreter(),
+            Act::CompareWith => self.io.open(ctx, OpenKind::Compare),
+            Act::InsertCaption => self.ouvrir_legende(),
+            Act::InsertCrossRef => self.ouvrir_renvoi(),
         }
     }
 
@@ -1188,6 +1216,7 @@ impl VariumApp {
                     ),
                     Ok(sheet) => {
                         let n = sheet.rows.len();
+                        self.publipostage.modele = publipostage::modele_par_defaut(&sheet.headers);
                         self.merge = Some(MergeState {
                             file: name.clone(),
                             sheet,
@@ -1202,6 +1231,12 @@ impl VariumApp {
                     }
                     Err(e) => self.notify(ctx, e, true),
                 },
+                Event::Opened {
+                    kind: OpenKind::Compare,
+                    name,
+                    content,
+                    ..
+                } => self.ouvrir_comparaison(ctx, &name, &content),
                 Event::Opened {
                     kind: OpenKind::Document,
                     name,
@@ -1370,6 +1405,7 @@ impl VariumApp {
             ui.separator();
             self.item(ui, tr("Historique des versions…"), Act::History);
             self.item(ui, tr("Marquer cette version…"), Act::MarkVersion);
+            self.item(ui, tr("Comparer avec…"), Act::CompareWith);
             ui.separator();
             self.item(ui, tr("Publipostage…"), Act::Merge);
             ui.separator();
@@ -1427,6 +1463,17 @@ impl VariumApp {
                 Act::ToggleStatus,
             );
             ui.separator();
+            let mut tactile = crate::tactile::actif();
+            if ui
+                .checkbox(&mut tactile, tr("Interface tactile"))
+                .on_hover_text(tr(
+                    "Grandes cibles, gestes (pincer, balayer, appui long) et tiroirs : automatique sur iPad",
+                ))
+                .changed()
+            {
+                crate::tactile::basculer();
+            }
+            ui.separator();
             self.check(
                 ui,
                 tr("Mode concentration"),
@@ -1471,6 +1518,9 @@ impl VariumApp {
             self.item(ui, tr("Tableau…"), Act::InsertTable);
             self.item(ui, tr("Saut de page"), Act::InsertPageBreak);
             self.item(ui, tr("Ligne horizontale"), Act::InsertRule);
+            ui.separator();
+            self.item(ui, tr("Légende…"), Act::InsertCaption);
+            self.item(ui, tr("Renvoi…"), Act::InsertCrossRef);
             ui.menu_button(tr("Formule"), |ui| {
                 self.item(ui, tr("En ligne  $…$"), Act::InsertMath(false));
                 self.item(ui, tr("Centrée  $$…$$"), Act::InsertMath(true));
@@ -1597,6 +1647,17 @@ impl VariumApp {
         let style = editor::line_style_at(&self.source, self.sel.1);
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 2.0;
+            // Mode tablette : l'inspecteur en tiroir s'ouvre d'ici, en tête de barre.
+            if !mobile && inspecteur_en_tiroir(ui.ctx()) {
+                if ui
+                    .selectable_label(self.inspecteur_ouvert, tr("ⓘ Inspecteur"))
+                    .on_hover_text(tr("Format, document, champs, plan et révision"))
+                    .clicked()
+                {
+                    self.inspecteur_ouvert = !self.inspecteur_ouvert;
+                }
+                sep(ui);
+            }
             if !mobile {
                 self.tool(ui, Icon::New, tr("Nouveau"), Act::New, false);
                 self.tool(ui, Icon::Open, tr("Ouvrir"), Act::Open, false);
@@ -1871,7 +1932,7 @@ impl VariumApp {
     /// L'éditeur. `focus` : mode concentration (texte plus grand, paragraphes autres
     /// que celui du curseur estompés, défilement « machine à écrire »).
     fn text_pane_ex(&mut self, ui: &mut egui::Ui, mobile: bool, focus: bool) {
-        let id = egui::Id::unique("varium-source");
+        let id = id_editeur();
         let ctx = ui.ctx().clone();
         // Collage intelligent : le texte collé (Ctrl+V) est converti avant que
         // l'éditeur l'insère, à sa place parmi les autres frappes.
@@ -1969,7 +2030,7 @@ impl VariumApp {
         let avant = self.source.clone();
         let sel_avant = self.sel;
         let hauteur = ui.available_height();
-        egui::ScrollArea::vertical()
+        let defile = egui::ScrollArea::vertical()
             .id_salt("source-scroll")
             .auto_shrink(false)
             .show(ui, |ui| {
@@ -2028,6 +2089,8 @@ impl VariumApp {
                     ui.add_space(hauteur * 0.45);
                 }
             });
+        // Au doigt, glisser dans le texte le fait défiler (l'appui long sélectionne).
+        crate::tactile::zone_defilement(&ctx, defile.inner_rect);
     }
 
     /// Orthographe dans l'éditeur : mots inconnus soulignés d'une vague rouge
@@ -2163,9 +2226,18 @@ impl VariumApp {
 
     /// L'inspecteur : Format, Document, Champs et Plan, comme la barre latérale de Pages.
     fn inspector(&mut self, ui: &mut egui::Ui) {
-        ui.horizontal(|ui| {
+        // Au doigt, les onglets sur deux rangées de trois (cibles de 44 points).
+        let tactile = crate::tactile::actif();
+        let onglets = |ui: &mut egui::Ui, f: &mut dyn FnMut(&mut egui::Ui)| {
+            if tactile {
+                ui.horizontal_wrapped(|ui| f(ui));
+            } else {
+                ui.horizontal(|ui| f(ui));
+            }
+        };
+        onglets(ui, &mut |ui: &mut egui::Ui| {
             ui.spacing_mut().item_spacing.x = 2.0;
-            let w = (ui.available_width() - 10.0) / 6.0;
+            let w = (ui.available_width() - 10.0) / if tactile { 3.0 } else { 6.0 };
             for (tab, label) in [
                 (Inspector::Format, tr("Format")),
                 (Inspector::Document, tr("Document")),
@@ -3131,21 +3203,30 @@ impl VariumApp {
         };
         egui::Frame::new().fill(desk).show(ui, |ui| {
             ui.set_min_size(ui.available_size());
-            egui::ScrollArea::both()
+            let zone = ui.max_rect();
+            let fit = ((ui.available_width() - 40.0) / pageview::page_width_px(&self.page))
+                .clamp(0.25, 3.0);
+            let avant = self.prefs.zoom.unwrap_or(fit.min(1.6));
+            let mut zoom = avant;
+            let mut defile = egui::ScrollArea::both()
                 .id_salt("page-scroll")
-                .auto_shrink(false)
-                .show(ui, |ui| {
-                    let fit = ((ui.available_width() - 40.0) / pageview::page_width_px(&self.page))
-                        .clamp(0.25, 3.0);
-                    let mut zoom = self.prefs.zoom.unwrap_or(fit.min(1.6));
-                    // Pincer (téléphone) ou Ctrl + molette (ordinateur) pour zoomer.
-                    let delta = ui.input(|i| i.zoom_delta());
-                    if (delta - 1.0).abs() > 0.001 && ui.rect_contains_pointer(ui.max_rect()) {
-                        zoom = (zoom * delta).clamp(0.3, 3.0);
-                        self.prefs.zoom = Some(zoom);
-                    }
-                    self.pages = pageview::show(ui, &View { zoom, ..view });
-                });
+                .auto_shrink(false);
+            // Pincer (tablette) ou Ctrl + molette (ordinateur) : zoom autour des
+            // doigts ou du pointeur.
+            if let Some((delta, _, centre)) = crate::tactile::pincement(ui, zone)
+                && (delta - 1.0).abs() > 0.0005
+            {
+                zoom = (avant * delta).clamp(0.3, 3.0);
+                self.prefs.zoom = Some(zoom);
+                let off =
+                    crate::tactile::decalage_zoom(self.page_offset, centre - zone.min, avant, zoom);
+                defile = defile.scroll_offset(off.max(Vec2::ZERO));
+            }
+            let sortie = defile.show(ui, |ui| {
+                self.pages = pageview::show(ui, &View { zoom, ..view });
+            });
+            self.page_offset = sortie.state.clamped_offset();
+            crate::tactile::zone_defilement(ui.ctx(), sortie.inner_rect);
         });
     }
 
@@ -3234,6 +3315,7 @@ impl VariumApp {
 
     fn dialogs(&mut self, ctx: &egui::Context) {
         self.signature_fenetre(ctx);
+        self.publipostage_tick(ctx);
         let Some(mut dialog) = self.dialog.take() else {
             return;
         };
@@ -3499,6 +3581,9 @@ impl VariumApp {
                 Dialog::Commentaire(texte) => keep = self.commentaire_dialogue(ui, texte),
                 Dialog::Decouper(d) => keep = self.decoupe_dialogue(ui, d),
                 Dialog::Assistant(a) => keep = self.assistant_dialogue(ui, a),
+                Dialog::Comparer(c) => keep = self.comparer_dialogue(ui, c),
+                Dialog::Legende(l) => keep = self.legende_dialogue(ui, l),
+                Dialog::Renvoi(r) => keep = self.renvoi_dialogue(ui, r),
                 Dialog::About => {
                     ui.heading("Varium");
                     ui.label(RichText::new(tr("Un document. Toutes ses possibilités.")).italics());
@@ -3706,6 +3791,7 @@ impl VariumApp {
                 });
             }
         }
+        self.publipostage_zip_ui(ui);
         if ui.button(tr("Fermer")).clicked() {
             keep = false;
         }
@@ -3738,22 +3824,44 @@ impl VariumApp {
             });
     }
 
-    fn apply_style(&mut self, ctx: &egui::Context, mobile: bool) {
-        if self.mobile_style == Some(mobile) {
-            return;
-        }
-        self.mobile_style = Some(mobile);
-        ctx.all_styles_mut(|s| {
-            if mobile {
-                s.spacing.interact_size.y = 34.0;
-                s.spacing.button_padding = Vec2::new(10.0, 6.0);
-                s.spacing.item_spacing = Vec2::new(8.0, 8.0);
-            } else {
-                s.spacing.interact_size.y = 22.0;
-                s.spacing.button_padding = Vec2::new(6.0, 3.0);
-                s.spacing.item_spacing = Vec2::new(8.0, 4.0);
+    /// La rangée d'accessoires au-dessus du clavier (mode tablette) : titres,
+    /// listes, gras, italique, champ.
+    pub fn accessoires(&mut self, ui: &mut egui::Ui) {
+        let style = editor::line_style_at(&self.source, self.sel.1);
+        ui.spacing_mut().item_spacing.x = 4.0;
+        for n in 1..=3 {
+            let st = LineStyle::Heading(n);
+            if ui.selectable_label(style == st, st.label()).clicked() {
+                self.queue
+                    .push(Act::Style(if style == st { LineStyle::Body } else { st }));
             }
-        });
+        }
+        sep(ui);
+        self.tool(
+            ui,
+            Icon::Bullets,
+            tr("Liste à puces"),
+            Act::Style(LineStyle::Bullet),
+            style == LineStyle::Bullet,
+        );
+        self.tool(
+            ui,
+            Icon::Numbers,
+            tr("Liste numérotée"),
+            Act::Style(LineStyle::Numbered),
+            style == LineStyle::Numbered,
+        );
+        sep(ui);
+        self.tool(ui, Icon::Bold, tr("Gras"), Act::Wrap("**"), false);
+        self.tool(ui, Icon::Italic, tr("Italique"), Act::Wrap("*"), false);
+        sep(ui);
+        self.tool(
+            ui,
+            Icon::Field,
+            tr("Insérer un champ {{…}}"),
+            Act::InsertField,
+            false,
+        );
     }
 
     // ---------------- Dispositions ----------------
@@ -3800,7 +3908,20 @@ impl VariumApp {
             });
         }
         let width = ui.available_width();
-        if self.prefs.fields_panel {
+        // Mode tablette, fenêtre moyenne (iPad en paysage, Split View) : l'inspecteur
+        // passe en tiroir pour laisser la place au texte et à la page.
+        if inspecteur_en_tiroir(ui.ctx()) {
+            let mut ouvert = self.inspecteur_ouvert;
+            crate::tactile::tiroir(
+                ui.ctx(),
+                "doc-inspecteur",
+                tr("Inspecteur"),
+                &mut ouvert,
+                false,
+                |ui| self.inspector(ui),
+            );
+            self.inspecteur_ouvert = ouvert;
+        } else if self.prefs.fields_panel {
             egui::Panel::right("fields")
                 .resizable(true)
                 .size_range(240.0..=420.0)
@@ -3984,8 +4105,14 @@ impl eframe::App for VariumApp {
             }
         }
 
-        let mobile = ctx.content_rect().width() < MOBILE_WIDTH;
-        self.apply_style(&ctx, mobile);
+        // En mode tablette, l'iPad en portrait et le Split View prennent la
+        // disposition à onglets (Texte, Champs, Page), comme Pages.
+        let mobile = ctx.content_rect().width()
+            < if crate::tactile::actif() {
+                900.0
+            } else {
+                MOBILE_WIDTH
+            };
         if mobile {
             self.mobile(ui);
         } else {
@@ -4041,6 +4168,16 @@ impl eframe::App for VariumApp {
     fn auto_save_interval(&self) -> std::time::Duration {
         std::time::Duration::from_secs(5)
     }
+}
+
+/// Mode tablette sous 1200 points : l'inspecteur des documents est un tiroir.
+fn inspecteur_en_tiroir(ctx: &egui::Context) -> bool {
+    crate::tactile::actif() && ctx.content_rect().width() < 1200.0
+}
+
+/// L'éditeur du document (la barre de sélection tactile le reconnaît).
+pub fn id_editeur() -> egui::Id {
+    egui::Id::unique("varium-source")
 }
 
 /// Le formulaire de mise en page (dialogue « Page… » et onglet Document de l'inspecteur).
@@ -4146,6 +4283,28 @@ fn page_form(ui: &mut egui::Ui, p: &mut PageSetup, id: &str) {
             ui.label(tr("Typographie"));
             ui.checkbox(&mut p.typographie, tr("Automatique (selon la langue)"))
                     .on_hover_text(tr("« guillemets », apostrophe ’, points de suspension …, espaces fines avant ; : ! ?"));
+            ui.end_row();
+            ui.label(tr("Numérotation des titres"));
+            let niveaux = varium_core::renvois::niveaux(&p.numerotation);
+            egui::ComboBox::from_id_salt((id, "numerotation"))
+                .selected_text(match niveaux {
+                    0 => tr("Aucune"),
+                    1 => "1",
+                    2 => "1.1",
+                    _ => "1.1.1",
+                })
+                .show_ui(ui, |ui| {
+                    for (v, l) in [("", tr("Aucune")), ("1", "1"), ("1.1", "1.1"), ("1.1.1", "1.1.1")] {
+                        if ui
+                            .selectable_label(varium_core::renvois::niveaux(v) == niveaux, l)
+                            .clicked()
+                        {
+                            p.numerotation = v.to_string();
+                        }
+                    }
+                })
+                .response
+                .on_hover_text(tr("Titres numérotés 1, 1.1, 1.1.1… ; les renvois {@sec:nom} suivent"));
             ui.end_row();
         });
 }
@@ -4281,7 +4440,7 @@ fn icon_button(ui: &mut egui::Ui, icon: Icon, on: bool) -> egui::Response {
     let ink = v.text_color();
     let s = Stroke::new(1.4, ink);
     let c = rect.center();
-    let u = side / 26.0; // unité
+    let u = side.min(34.0) / 26.0; // unité (en mode tablette, la cible grandit, pas le dessin)
     let r = |x0: f32, y0: f32, x1: f32, y1: f32| {
         Rect::from_min_max(c + Vec2::new(x0, y0) * u, c + Vec2::new(x1, y1) * u)
     };
@@ -4532,6 +4691,23 @@ const SYNTAX: &[(&str, &str)] = &[
         "{==texte==}{>>remarque<<}",
         n_("commentaire sur un passage (absent des exports)"),
     ),
+    (
+        n_("Plan du site {#fig:plan}"),
+        n_("légende numérotée « Figure 1 : Plan du site » ({#tab:…} pour un tableau)"),
+    ),
+    ("$$ E = mc^2 $$ {#eq:e}", n_("équation numérotée « (1) »")),
+    (
+        n_("# Introduction {#sec:intro}"),
+        n_("titre repérable (numérotation des titres : Document → Mise en page)"),
+    ),
+    (
+        "{@fig:plan}  {@Fig:plan}",
+        n_("renvoi : « figure 1 », « Figure 1 » en début de phrase (lien)"),
+    ),
+    (
+        "{@fig:plan|page}  |num  |titre",
+        n_("renvoi au numéro de page, au numéro seul ou au titre"),
+    ),
 ];
 
 fn act_label(a: Act) -> &'static str {
@@ -4624,6 +4800,7 @@ pub fn native_menus(b: &mut crate::menubar::Builder) -> muda::Result<Vec<muda::S
                 Some("Cmd+Shift+H"),
             ),
             &b.item(tr("Marquer cette version…"), Act::MarkVersion, None),
+            &b.item(tr("Comparer avec…"), Act::CompareWith, None),
             &sep(),
             &b.item(tr("Imprimer…"), Act::Print, Some("Cmd+P")),
         ],
@@ -4668,6 +4845,9 @@ pub fn native_menus(b: &mut crate::menubar::Builder) -> muda::Result<Vec<muda::S
             &b.item(tr("Ligne horizontale"), Act::InsertRule, None),
             &b.item(tr("Formule"), Act::InsertMath(false), None),
             &b.item(tr("Code QR…"), Act::InsertQr, None),
+            &sep(),
+            &b.item(tr("Légende…"), Act::InsertCaption, None),
+            &b.item(tr("Renvoi…"), Act::InsertCrossRef, None),
         ],
     )?;
     let format = Submenu::with_items(
@@ -4924,8 +5104,14 @@ impl VariumApp {
             (Act::LireVoix, n_("Lire à voix haute"), outils),
             (Act::ArreterVoix, n_("Arrêter la lecture"), outils),
         ];
+        let renvois: [(Act, &'static str, &'static str); 3] = [
+            (Act::CompareWith, n_("Comparer avec…"), fichier),
+            (Act::InsertCaption, n_("Légende…"), insertion),
+            (Act::InsertCrossRef, n_("Renvoi…"), insertion),
+        ];
         list.into_iter()
             .chain(revision)
+            .chain(renvois)
             .map(|(a, l, g)| (a, l, g, shortcut_for(a)))
             .collect()
     }

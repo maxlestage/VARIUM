@@ -67,6 +67,8 @@ struct Media {
     /// Styles de paragraphe : (propriétés, parent, nom).
     paras: Vec<(String, String, String)>,
     notes: usize,
+    /// Numéro de page de chaque étiquette (renvois `{@…|page}`).
+    pages_ancres: std::collections::HashMap<String, usize>,
 }
 
 impl Media {
@@ -246,6 +248,27 @@ fn runs_xml(runs: &[Run], d: Option<&Rendered>, page: &PageSetup, m: &mut Media)
             out.push_str(&formule(tex, false, page, m));
             continue;
         }
+        // Renvoi au numéro de page : vrai champ de référence (mis à jour par Writer).
+        if let Some(nom) = r.renvoi_page() {
+            let st = m.style_texte(r.style(), false);
+            let n = m
+                .pages_ancres
+                .get(nom)
+                .map_or_else(|| "?".to_string(), usize::to_string);
+            let champ = format!(
+                "{} <text:bookmark-ref text:reference-format=\"page\" text:ref-name=\"{}\">{n}</text:bookmark-ref>",
+                odf_text(crate::renvois::mot_page(page.langue)),
+                xml_escape(nom)
+            );
+            if st.is_empty() {
+                out.push_str(&champ);
+            } else {
+                out.push_str(&format!(
+                    "<text:span text:style-name=\"{st}\">{champ}</text:span>"
+                ));
+            }
+            continue;
+        }
         if let Some((url, label)) = r.lien() {
             let st = m.style_texte(r.style(), false);
             let texte = if st.is_empty() {
@@ -282,6 +305,28 @@ fn runs_xml(runs: &[Run], d: Option<&Rendered>, page: &PageSetup, m: &mut Media)
         }
     }
     out
+}
+
+/// Insère `x` au début du premier paragraphe (balise parmi `balises`) écrit
+/// depuis `debut` ; un paragraphe vide `<…/>` est ouvert pour l'accueillir.
+pub(crate) fn inserer_au_debut(s: &mut String, debut: usize, x: &str, balises: &[&str]) {
+    let Some(rel) = balises.iter().filter_map(|b| s.get(debut..)?.find(b)).min() else {
+        return;
+    };
+    let ouv = debut + rel;
+    let Some(f) = s[ouv..].find('>').map(|f| ouv + f) else {
+        return;
+    };
+    if s[..f].ends_with('/') {
+        // `<text:p …/>` → `<text:p …>x</text:p>`.
+        let nom: String = s[ouv + 1..]
+            .chars()
+            .take_while(|c| !c.is_whitespace() && *c != '/' && *c != '>')
+            .collect();
+        s.replace_range(f - 1..=f, &format!(">{x}</{nom}>"));
+    } else {
+        s.insert_str(f + 1, x);
+    }
 }
 
 fn align_attr(a: Align) -> &'static str {
@@ -414,6 +459,7 @@ fn body_xml(docs: &[Rendered], page: &PageSetup, m: &mut Media) -> String {
     } else {
         Vec::new()
     };
+    m.pages_ancres = crate::mise_en_page::pages_des_ancres(docs, page);
     for (i, d) in docs.iter().enumerate() {
         if i > 0 {
             s.push_str("<text:p text:style-name=\"PB\"/>");
@@ -451,6 +497,7 @@ fn body_xml(docs: &[Rendered], page: &PageSetup, m: &mut Media) -> String {
                 pi = j;
                 continue;
             }
+            let debut_para = s.len();
             match p {
                 Para::Text { align, runs } => {
                     let a = if *align == Align::Left {
@@ -514,6 +561,16 @@ fn body_xml(docs: &[Rendered], page: &PageSetup, m: &mut Media) -> String {
                 Para::Table(t) => s.push_str(&table_xml(t, &mut tables, d, page, m)),
                 Para::Rule => s.push_str("<text:p text:style-name=\"Hr\"/>"),
                 Para::PageBreak => s.push_str("<text:p text:style-name=\"PB\"/>"),
+            }
+            // Étiquettes `{#genre:nom}` : signets au début du paragraphe.
+            let signets: String = d
+                .ancres
+                .iter()
+                .filter(|a| a.para == pi)
+                .map(|a| format!("<text:bookmark text:name=\"{}\"/>", xml_escape(&a.nom)))
+                .collect();
+            if !signets.is_empty() {
+                inserer_au_debut(&mut s, debut_para, &signets, &["<text:p", "<text:h"]);
             }
             pi += 1;
         }

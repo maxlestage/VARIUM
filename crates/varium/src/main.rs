@@ -19,22 +19,33 @@ mod editor;
 mod files;
 mod fonts;
 mod io;
+// iPadOS : fichiers, clavier matériel, presse-papiers, voix (UIKit par objc2).
+#[cfg(target_os = "ios")]
+mod ios;
 mod labels;
 #[cfg(target_os = "macos")]
 mod menubar;
 mod ouverture;
 mod pageview;
 mod palette;
+// Tablette et marges sûres : lues par l'interface tactile (iPadOS).
+#[allow(dead_code)]
+mod plateforme;
 mod raccourcis;
 mod secours;
 mod slides_ui;
 mod suite;
+// Mode tablette : tailles, gestes, stylet, tiroirs (interface tactile).
+mod tactile;
 mod templates;
 
 fn main() -> eframe::Result {
     env_logger::init();
     // macOS : recevoir les fichiers ouverts depuis le Finder (événement Apple).
     ouverture::avant_lancement();
+    // iPadOS : « Ouvrir dans Varium » dès le lancement.
+    #[cfg(target_os = "ios")]
+    ios::avant_lancement();
     let viewport = egui::ViewportBuilder::default()
         .with_title("Varium")
         .with_app_id("varium")
@@ -51,13 +62,22 @@ fn main() -> eframe::Result {
         .with_fullsize_content_view(true)
         .with_titlebar_shown(false)
         .with_title_shown(false);
-    let options = eframe::NativeOptions {
+    #[cfg_attr(not(target_os = "ios"), allow(unused_mut))]
+    let mut options = eframe::NativeOptions {
         viewport,
         ..Default::default()
     };
+    #[cfg(target_os = "ios")]
+    ios::options(&mut options);
     eframe::run_native(
         "Varium",
         options,
-        Box::new(|cc| Ok(Box::new(suite::Suite::new(cc)))),
+        Box::new(|cc| {
+            let suite = suite::Suite::new(cc);
+            // iPadOS : clavier matériel, presse-papiers et marges sûres autour de la suite.
+            #[cfg(target_os = "ios")]
+            let suite = ios::Enveloppe::new(cc, suite);
+            Ok(Box::new(suite))
+        }),
     )
 }

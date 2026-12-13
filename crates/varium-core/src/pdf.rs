@@ -772,6 +772,17 @@ pub fn ecrire(
                     ),
                     None => continue,
                 },
+                Cible::Ancre(nom) => {
+                    match mise.ancre(mise.pages.get(i).map_or(0, |p| p.doc), nom) {
+                        Some(t) => format!(
+                            "/Dest [{} 0 R /XYZ {} {} null]",
+                            ids_pages.get(t.page).copied().unwrap_or(ids_pages[0]),
+                            n(mise.zone.0),
+                            n((h - t.y + 4.0).min(h))
+                        ),
+                        None => continue,
+                    }
+                }
             };
             let id = ob.ajouter(
                 format!("<< /Type /Annot /Subtype /Link /Rect {rect} /Border [0 0 0] {action} >>")
@@ -779,7 +790,6 @@ pub fn ecrire(
             );
             ids.push_str(&format!("{id} 0 R "));
         }
-        let _ = i;
         annots_pages.push(ids);
     }
     for (i, c) in contenus.iter().enumerate() {

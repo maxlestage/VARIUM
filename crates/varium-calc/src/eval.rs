@@ -23,6 +23,9 @@ use crate::workbook::{Cell, Sheet};
 /// Taille maximale d'un texte calculé (en octets) : au-delà, `#VALEUR!`.
 pub(crate) const MAX_TEXT: usize = 128 * 1024;
 
+/// Nombre maximal de cellules lues comme tableau par une fonction de prévision.
+const MAX_MATRICE: u64 = 1_000_000;
+
 /// Hachage rapide pour les positions de cellules (type FxHash).
 #[derive(Default, Clone, Copy)]
 pub(crate) struct CellHasher(u64);
@@ -389,6 +392,8 @@ pub(crate) fn apply_op(op: Op, a: &Value, b: &Value) -> Value {
 enum Val {
     V(Value),
     R(usize, Range),
+    /// Tableau calculé (`DROITEREG`, `TENDANCE`…), ligne par ligne.
+    A(std::rc::Rc<Vec<Vec<Value>>>),
 }
 
 type Res<T> = Result<T, CalcError>;
@@ -689,6 +694,12 @@ impl Ctx<'_> {
     fn deref(&self, v: Val) -> Value {
         match v {
             Val::V(v) => v,
+            // Un tableau dans une seule cellule : sa première valeur (comme Excel).
+            Val::A(m) => m
+                .first()
+                .and_then(|l| l.first())
+                .cloned()
+                .unwrap_or(Value::Error(CalcError::Value)),
             Val::R(s, r) => {
                 if r.start == r.end {
                     return self.get(s, r.start).clone();
@@ -724,7 +735,7 @@ impl Ctx<'_> {
         match self.eval(e) {
             Val::R(s, r) => Ok((s, r)),
             Val::V(Value::Error(e)) => Err(e),
-            Val::V(_) => Err(CalcError::Value),
+            Val::V(_) | Val::A(_) => Err(CalcError::Value),
         }
     }
 
@@ -797,9 +808,71 @@ impl Ctx<'_> {
             match self.eval(a) {
                 Val::R(s, r) => self.each_in(s, r, |_, v| f(v, true))?,
                 Val::V(v) => f(&v, false)?,
+                Val::A(m) => {
+                    for v in m.iter().flatten() {
+                        f(v, true)?;
+                    }
+                }
             }
         }
         Ok(())
+    }
+
+    /// Les valeurs d'un argument sous forme de tableau (lignes × colonnes). Une
+    /// plage est bornée à la partie utilisée de sa feuille ; au-delà de
+    /// [`MAX_MATRICE`] cellules, `#NOMBRE!`.
+    fn matrice(&self, e: &Expr) -> Res<Vec<Vec<Value>>> {
+        match self.eval(e) {
+            Val::V(Value::Error(e)) => Err(e),
+            Val::V(v) => Ok(vec![vec![v]]),
+            Val::A(m) => Ok((*m).clone()),
+            Val::R(s, r) => {
+                let (rows, cols) = self.extents.get(s).copied().unwrap_or((0, 0));
+                let r1 = r.end.row.min(rows.max(r.start.row + 1) - 1);
+                let c1 = r.end.col.min(cols.max(r.start.col + 1) - 1);
+                let area = u64::from(r1 - r.start.row + 1) * u64::from(c1 - r.start.col + 1);
+                if area > MAX_MATRICE {
+                    return Err(CalcError::Num);
+                }
+                Ok((r.start.row..=r1)
+                    .map(|row| {
+                        (r.start.col..=c1)
+                            .map(|col| self.get(s, CellRef::new(row, col)).clone())
+                            .collect()
+                    })
+                    .collect())
+            }
+        }
+    }
+
+    /// Tableau de nombres : toute valeur non numérique donne `#VALEUR!`.
+    fn matrice_nombres(&self, e: &Expr) -> Res<Vec<Vec<f64>>> {
+        self.matrice(e)?
+            .into_iter()
+            .map(|l| {
+                l.into_iter()
+                    .map(|v| match v {
+                        Value::Number(n) => Ok(n),
+                        Value::Error(e) => Err(e),
+                        _ => Err(CalcError::Value),
+                    })
+                    .collect()
+            })
+            .collect()
+    }
+
+    /// Les nombres d'un argument, à plat (le texte et les vides sont ignorés,
+    /// une erreur se propage).
+    fn liste_nombres(&self, e: &Expr) -> Res<Vec<Option<f64>>> {
+        self.matrice(e)?
+            .into_iter()
+            .flatten()
+            .map(|v| match v {
+                Value::Number(n) => Ok(Some(n)),
+                Value::Error(e) => Err(e),
+                _ => Ok(None),
+            })
+            .collect()
     }
 
     /// Nombres des arguments, à la manière de SOMME : dans les plages, texte et
@@ -967,6 +1040,7 @@ impl Ctx<'_> {
                         })?,
                         Val::V(Value::Empty) => {}
                         Val::V(_) => c += 1,
+                        Val::A(m) => c += m.iter().flatten().filter(|v| !v.is_empty()).count(),
                     }
                 }
                 n(c as f64)
@@ -1272,6 +1346,21 @@ impl Ctx<'_> {
                 arity(1, 3)?;
                 let (s, r) = match self.eval(a(0)) {
                     Val::R(s, r) => (s, r),
+                    Val::A(m) => {
+                        let row = self.opt_num(args, 1, 1.0)?.trunc();
+                        let col = self.opt_num(args, 2, 1.0)?.trunc();
+                        let (h, w) = (m.len(), m.first().map_or(0, Vec::len));
+                        // INDEX(tableau; k) sur une seule ligne : k-ième colonne.
+                        let (row, col) = if args.len() <= 2 && h == 1 && w > 1 {
+                            (1.0, row)
+                        } else {
+                            (row.max(1.0), col.max(1.0))
+                        };
+                        if row < 1.0 || col < 1.0 || row > h as f64 || col > w as f64 {
+                            return Err(CalcError::Ref);
+                        }
+                        return v(m[row as usize - 1][col as usize - 1].clone());
+                    }
                     Val::V(x) => {
                         let row = self.opt_num(args, 1, 1.0)?;
                         let col = self.opt_num(args, 2, 1.0)?;
@@ -1570,6 +1659,214 @@ impl Ctx<'_> {
                 let to = self.text(a(2))?;
                 n(crate::convert::convert(x, &from, &to).ok_or(CalcError::NA)?)
             }
+            F::PrevisionLineaire => {
+                arity(3, 3)?;
+                let x = self.num(a(0))?;
+                let ys = self.liste_nombres(a(1))?;
+                let xs = self.liste_nombres(a(2))?;
+                if ys.len() != xs.len() {
+                    return Err(CalcError::NA);
+                }
+                let paires: Vec<(f64, f64)> = xs
+                    .iter()
+                    .zip(&ys)
+                    .filter_map(|(x, y)| Some(((*x)?, (*y)?)))
+                    .collect();
+                if paires.is_empty() {
+                    return Err(CalcError::NA);
+                }
+                let k = paires.len() as f64;
+                let mx = paires.iter().map(|p| p.0).sum::<f64>() / k;
+                let my = paires.iter().map(|p| p.1).sum::<f64>() / k;
+                let sxx: f64 = paires.iter().map(|p| (p.0 - mx).powi(2)).sum();
+                let sxy: f64 = paires.iter().map(|p| (p.0 - mx) * (p.1 - my)).sum();
+                if sxx == 0.0 {
+                    return Err(CalcError::Div0);
+                }
+                let b = sxy / sxx;
+                n(my - b * mx + b * x)
+            }
+            F::Tendance | F::Croissance | F::DroiteReg => {
+                arity(1, 4)?;
+                let log = f == F::Croissance;
+                let ys = self.matrice_nombres(a(0))?;
+                let (h, w) = (ys.len(), ys.first().map_or(0, Vec::len));
+                let colonne = w == 1;
+                if h == 0 || w == 0 || (h > 1 && w > 1) {
+                    return Err(CalcError::Ref);
+                }
+                let y: Vec<f64> = ys.iter().flatten().copied().collect();
+                let nobs = y.len();
+                if log && y.iter().any(|v| *v <= 0.0) {
+                    return Err(CalcError::Num);
+                }
+                let yy: Vec<f64> = if log {
+                    y.iter().map(|v| v.ln()).collect()
+                } else {
+                    y
+                };
+                // Observations : une ligne de variables explicatives par point.
+                let observations = |m: &[Vec<f64>]| -> Res<Vec<Vec<f64>>> {
+                    let (mh, mw) = (m.len(), m.first().map_or(0, Vec::len));
+                    if colonne && mh == nobs {
+                        Ok(m.to_vec())
+                    } else if !colonne && mw == nobs {
+                        Ok((0..nobs)
+                            .map(|i| m.iter().map(|l| l[i]).collect())
+                            .collect())
+                    } else if mh * mw == nobs && (mh == 1 || mw == 1) {
+                        Ok(m.iter().flatten().map(|v| vec![*v]).collect())
+                    } else {
+                        Err(CalcError::Ref)
+                    }
+                };
+                let x = match a(1) {
+                    Expr::Missing => (1..=nobs).map(|i| vec![i as f64]).collect(),
+                    e => observations(&self.matrice_nombres(e)?)?,
+                };
+                let constant_i = if f == F::DroiteReg { 2 } else { 3 };
+                let constant = match a(constant_i) {
+                    Expr::Missing => true,
+                    e => self.boolean(e)?,
+                };
+                let reg =
+                    crate::prevision::linest_interne(&yy, &x, constant).map_err(erreur_prev)?;
+                if f == F::DroiteReg {
+                    let stats = match a(3) {
+                        Expr::Missing => false,
+                        e => self.boolean(e)?,
+                    };
+                    let t = reg.linest_table(stats, constant);
+                    let m: Vec<Vec<Value>> = t
+                        .into_iter()
+                        .map(|l| {
+                            l.into_iter()
+                                .map(|c| c.map_or(Value::Error(CalcError::NA), num_result))
+                                .collect()
+                        })
+                        .collect();
+                    return Ok(Val::A(std::rc::Rc::new(m)));
+                }
+                // Nouvelles valeurs : par défaut, les x connus.
+                let k = x.first().map_or(1, Vec::len);
+                let (nouveaux, forme_colonne): (Vec<Vec<f64>>, bool) = match a(2) {
+                    Expr::Missing => (x.clone(), colonne),
+                    e => {
+                        let m = self.matrice_nombres(e)?;
+                        let (mh, mw) = (m.len(), m.first().map_or(0, Vec::len));
+                        if k == 1 {
+                            (
+                                m.iter().flatten().map(|v| vec![*v]).collect(),
+                                mw == 1 || colonne && mh > 1,
+                            )
+                        } else if colonne && mw == k {
+                            (m, true)
+                        } else if !colonne && mh == k {
+                            (
+                                (0..mw).map(|i| m.iter().map(|l| l[i]).collect()).collect(),
+                                false,
+                            )
+                        } else {
+                            return Err(CalcError::Ref);
+                        }
+                    }
+                };
+                let res: Vec<Value> = nouveaux
+                    .iter()
+                    .map(|xs| {
+                        let p = reg.predict(xs);
+                        num_result(if log { p.exp() } else { p })
+                    })
+                    .collect();
+                let m = if forme_colonne {
+                    res.into_iter().map(|v| vec![v]).collect()
+                } else {
+                    vec![res]
+                };
+                Ok(Val::A(std::rc::Rc::new(m)))
+            }
+            F::PrevisionEts | F::PrevisionEtsConfint | F::PrevisionEtsSaison => {
+                let saison_seule = f == F::PrevisionEtsSaison;
+                let confint = f == F::PrevisionEtsConfint;
+                if saison_seule {
+                    arity(2, 4)?;
+                } else if confint {
+                    arity(3, 7)?;
+                } else {
+                    arity(3, 6)?;
+                }
+                // Positions des arguments selon la fonction.
+                let (iv, it) = if saison_seule { (0, 1) } else { (1, 2) };
+                let base = if saison_seule {
+                    2
+                } else if confint {
+                    4
+                } else {
+                    3
+                };
+                let niveau = if confint {
+                    let c = self.opt_num(args, 3, 0.95)?;
+                    if !(c > 0.0 && c < 1.0) {
+                        return Err(CalcError::Num);
+                    }
+                    c
+                } else {
+                    0.95
+                };
+                let saison = if saison_seule {
+                    1.0
+                } else {
+                    self.opt_num(args, base, 1.0)?.trunc()
+                };
+                let off = usize::from(!saison_seule);
+                let completion = self.opt_num(args, base + off, 1.0)? != 0.0;
+                let agregation = self.opt_num(args, base + off + 1, 1.0)?.trunc();
+                if !(0.0..=crate::prevision::MAX_SEASON as f64).contains(&saison)
+                    || !(1.0..=7.0).contains(&agregation)
+                {
+                    return Err(CalcError::Num);
+                }
+                let vals = self.liste_nombres(a(iv))?;
+                let temps = self.liste_nombres(a(it))?;
+                if vals.len() != temps.len() {
+                    return Err(CalcError::NA);
+                }
+                let mut vs = Vec::new();
+                let mut ts = Vec::new();
+                for (v, t) in vals.iter().zip(&temps) {
+                    let Some(t) = t else {
+                        return Err(CalcError::Value);
+                    };
+                    if let Some(v) = v {
+                        vs.push(*v);
+                        ts.push(*t);
+                    }
+                }
+                let (serie, debut, pas) =
+                    crate::prevision::serie_reguliere(&vs, &ts, completion, agregation as u8)
+                        .map_err(erreur_prev)?;
+                let choix = match saison as usize {
+                    1 => None,
+                    0 => Some(1),
+                    m => Some(m),
+                };
+                if saison_seule {
+                    let m = crate::prevision::detect_season(&serie);
+                    return n(if m <= 1 { 0.0 } else { m as f64 });
+                }
+                let modele = crate::prevision::Ets::fit(&serie, choix).ok_or(CalcError::Num)?;
+                let cible = self.num(a(0))?;
+                let fin = debut + pas * (serie.len() - 1) as f64;
+                let h = (cible - fin) / pas;
+                if h < -1e-9 {
+                    return Err(CalcError::Num);
+                }
+                if confint {
+                    n(modele.confidence(h.max(1.0), niveau))
+                } else {
+                    n(modele.forecast(h.max(0.0)))
+                }
+            }
             F::Devise => {
                 arity(3, 4)?;
                 let x = self.num(a(0))?;
@@ -1585,6 +1882,17 @@ impl Ctx<'_> {
                     .ok_or(CalcError::NA)?)
             }
         }
+    }
+}
+
+/// Erreur de cellule d'une erreur de prévision.
+fn erreur_prev(e: crate::prevision::PrevErreur) -> CalcError {
+    use crate::prevision::PrevErreur as P;
+    match e {
+        P::Taille => CalcError::NA,
+        P::Div0 => CalcError::Div0,
+        P::Nombre => CalcError::Num,
+        P::Valeur => CalcError::Value,
     }
 }
 

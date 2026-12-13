@@ -67,6 +67,9 @@ pub enum Cible {
     Url(String),
     /// Le titre de rang k (table des matières).
     Titre(usize),
+    /// L'étiquette `{#genre:nom}` d'un document (renvoi `{@genre:nom}`), cherchée
+    /// dans [`Mise::ancres`].
+    Ancre(String),
 }
 
 /// Un élément dessiné de la page.
@@ -242,6 +245,29 @@ pub struct Mise {
     pub zone: (f32, f32, f32, f32),
     /// Tous les titres, dans l'ordre (le rang d'un titre est son indice).
     pub titres: Vec<TitrePlace>,
+    /// Étiquettes placées (`{#fig:plan}`…), dans l'ordre des documents.
+    pub ancres: Vec<AncrePlacee>,
+}
+
+/// Une étiquette placée : document, nom, page (absolue) et position verticale.
+#[derive(Debug, Clone, PartialEq)]
+pub struct AncrePlacee {
+    pub doc: usize,
+    pub nom: String,
+    pub page: usize,
+    /// Numéro de la page dans son document (à partir de 1).
+    pub numero: usize,
+    pub y: f32,
+}
+
+impl Mise {
+    /// L'étiquette `nom` du document `doc` (la première sinon).
+    pub fn ancre(&self, doc: usize, nom: &str) -> Option<&AncrePlacee> {
+        self.ancres
+            .iter()
+            .find(|a| a.doc == doc && a.nom == nom)
+            .or_else(|| self.ancres.iter().find(|a| a.nom == nom))
+    }
 }
 
 /// Lignes déjà calculées, réutilisées d'une mise en page à l'autre.
@@ -659,9 +685,10 @@ impl Composeur<'_> {
             let mut st = r.style();
             st.bold |= force.bold;
             st.italic |= force.italic;
-            let lien = r
-                .lien()
-                .map(|(u, _)| Cible::Url(crate::doc::adresse_lien(u)));
+            let lien = r.lien().map(|(u, _)| match u.strip_prefix('#') {
+                Some(nom) => Cible::Ancre(nom.to_string()),
+                None => Cible::Url(crate::doc::adresse_lien(u)),
+            });
             let genre = match r {
                 _ if lien.is_some() => Genre::Lien,
                 Run::Missing { .. } => Genre::Manquant,
@@ -1701,6 +1728,47 @@ impl Bloc {
 /// Met en page les documents (un par destinataire en publipostage, chacun sur ses
 /// propres pages).
 pub fn mettre_en_page(docs: &[Rendered], page: &PageSetup, o: &Options, cache: &mut Cache) -> Mise {
+    let mise = une_passe(docs, page, o, cache);
+    // Renvois aux numéros de page : une seconde passe avec les vrais numéros.
+    let a_renvois = docs.iter().any(|d| {
+        d.paras
+            .iter()
+            .any(|p| p.runs().iter().any(|r| r.renvoi_page().is_some()))
+            || d.notes.iter().flatten().any(|r| r.renvoi_page().is_some())
+    });
+    if !a_renvois {
+        return mise;
+    }
+    let complets: Vec<Rendered> = docs
+        .iter()
+        .enumerate()
+        .map(|(di, d)| {
+            let mut d = d.clone();
+            let mut maj = |runs: &mut Vec<Run>| {
+                for r in runs.iter_mut() {
+                    let numero = r
+                        .renvoi_page()
+                        .and_then(|nom| mise.ancre(di, nom))
+                        .map(|a| a.numero);
+                    if let (Some(n), Run::Value { text, .. }) = (numero, r) {
+                        *text = crate::renvois::texte_page(page.langue, n);
+                    }
+                }
+            };
+            for p in &mut d.paras {
+                p.pour_chaque_runs(&mut maj);
+            }
+            for n in &mut d.notes {
+                maj(n);
+            }
+            d
+        })
+        .collect();
+    une_passe(&complets, page, o, cache)
+}
+
+/// Une mise en page (sans compléter les renvois aux numéros de page).
+fn une_passe(docs: &[Rendered], page: &PageSetup, o: &Options, cache: &mut Cache) -> Mise {
     let g = Gabarit::new(page, o);
     let mut mise = Mise {
         largeur: g.largeur,
@@ -1773,6 +1841,7 @@ pub fn mettre_en_page(docs: &[Rendered], page: &PageSetup, o: &Options, cache: &
             }));
         }
         let notes_doc = |n: usize| n.checked_sub(1).and_then(|i| notes.get(i)).cloned();
+        let mut ancres_doc: Vec<(String, usize, f32)> = Vec::new();
         let mut p = Paginateur {
             g,
             pages: Vec::new(),
@@ -1792,10 +1861,39 @@ pub fn mettre_en_page(docs: &[Rendered], page: &PageSetup, o: &Options, cache: &
             .collect();
         for (k, &(i, j)) in plat.iter().enumerate() {
             let suivant = plat.get(k + 1).map(|&(a, b)| &liste[a][b]);
+            let avant = (
+                p.pages.len(),
+                p.pages.last().map_or(0, |pg| pg.lignes.len()),
+            );
             p.bloc(&liste[i], j, suivant);
+            if j == 0 {
+                // Étiquettes du paragraphe : position de sa première ligne placée.
+                for a in d.ancres.iter().filter(|a| a.para == i) {
+                    let (np, nl) = avant;
+                    let pos = match p.pages.get(np.saturating_sub(1)) {
+                        Some(pg) if pg.lignes.len() > nl => Some((np - 1, pg.lignes[nl].y)),
+                        _ => p
+                            .pages
+                            .get(np)
+                            .and_then(|pg| pg.lignes.first())
+                            .map(|l| (np, l.y)),
+                    };
+                    let (page, y) = pos.unwrap_or((p.pages.len().saturating_sub(1), g.mt + p.y));
+                    ancres_doc.push((a.nom.clone(), page, y));
+                }
+            }
         }
         p.finir_notes();
         let decal = toutes.len();
+        for (nom, pg, y) in ancres_doc {
+            mise.ancres.push(AncrePlacee {
+                doc: di,
+                nom,
+                page: pg + decal,
+                numero: pg + 1,
+                y,
+            });
+        }
         let base_titres = titres_tous.len();
         debuts.push((decal, base_titres));
         for mut t in p.titres {
@@ -2022,6 +2120,30 @@ pub fn polices_pour(famille: crate::page::DocFont) -> Arc<PdfFonts> {
                 .map(|(_, p)| p.clone())
         })
         .unwrap_or_else(|| Arc::new(PdfFonts::approximate()))
+}
+
+/// Le numéro de page (dans son document, à partir de 1) de chaque étiquette
+/// `{#genre:nom}` ; vide (sans mise en page) si aucun renvoi ne le demande.
+pub fn pages_des_ancres(
+    docs: &[Rendered],
+    page: &PageSetup,
+) -> std::collections::HashMap<String, usize> {
+    let a_renvois = docs.iter().any(|d| {
+        d.paras
+            .iter()
+            .any(|p| p.runs().iter().any(|r| r.renvoi_page().is_some()))
+            || d.notes.iter().flatten().any(|r| r.renvoi_page().is_some())
+    });
+    let mut out = std::collections::HashMap::new();
+    if !a_renvois {
+        return out;
+    }
+    let f = polices_pour(page.font);
+    let m = mettre_en_page(docs, page, &Options::new(&f), &mut Cache::new());
+    for a in m.ancres {
+        out.entry(a.nom).or_insert(a.numero);
+    }
+    out
 }
 
 /// Pour chaque document, le numéro de page (à partir de 1) de chacun de ses titres.

@@ -185,7 +185,13 @@ pub fn page_courante(ctx: &egui::Context) -> usize {
 
 /// Demande de faire défiler la vue jusqu'à la page `n` (à partir de 0).
 pub fn aller_a(ctx: &egui::Context, n: usize) {
-    ctx.data_mut(|d| d.insert_temp(id_aller(), n));
+    ctx.data_mut(|d| d.insert_temp(id_aller(), (n, 0.0f32)));
+}
+
+/// Demande de faire défiler la vue jusqu'à la hauteur `y` (points depuis le
+/// haut de la page) de la page `n` : la cible d'un renvoi.
+pub fn aller_a_hauteur(ctx: &egui::Context, n: usize, y: f32) {
+    ctx.data_mut(|d| d.insert_temp(id_aller(), (n, y)));
 }
 
 /// La barre latérale des vignettes est-elle affichée ?
@@ -358,12 +364,13 @@ pub fn show(ui: &mut egui::Ui, view: &View) -> usize {
     let left = rect.left() + (width - pw) / 2.0;
     let ctx = ui.ctx().clone();
 
-    // Page demandée (vignette ou table des matières).
-    if let Some(n) = ctx.data_mut(|d| d.remove_temp::<usize>(id_aller())) {
+    // Page demandée (vignette, table des matières ou renvoi), et hauteur dans la page.
+    if let Some((n, y)) = ctx.data_mut(|d| d.remove_temp::<(usize, f32)>(id_aller())) {
         let top = rect.top() + GAP + n.min(total - 1) as f32 * (ph + GAP);
+        let dy = (y * k - 3.0 * GAP).clamp(0.0, ph);
         ui.scroll_to_rect(
             Rect::from_min_size(
-                Pos2::new(left, top - GAP / 2.0),
+                Pos2::new(left, top + dy - GAP / 2.0),
                 Vec2::new(pw, visible.height().min(ph)),
             ),
             Some(egui::Align::TOP),
@@ -376,6 +383,8 @@ pub fn show(ui: &mut egui::Ui, view: &View) -> usize {
     ctx.data_mut(|d| d.insert_temp(id_courante(), courante));
 
     let mut clics: Vec<(Rect, Cible)> = Vec::new();
+    // Document (publipostage) de chaque lien, pour trouver la cible d'un renvoi.
+    let mut docs: Vec<usize> = Vec::new();
     for (n, page) in m.pages.iter().enumerate() {
         let top = rect.top() + GAP + n as f32 * (ph + GAP);
         let page_rect = Rect::from_min_size(Pos2::new(left, top), Vec2::new(pw, ph));
@@ -408,19 +417,32 @@ pub fn show(ui: &mut egui::Ui, view: &View) -> usize {
         }
         let p = painter.with_clip_rect(page_rect.intersect(visible));
         dessiner_page(&p, page, page_rect.min, k, view, false, &mut clics);
+        docs.resize(clics.len(), page.doc);
     }
-    // Un clic sur une entrée de la table des matières mène à son titre.
+    // Un clic sur une entrée de la table des matières mène à son titre ; un
+    // clic sur un renvoi (`{@fig:plan}`), à son étiquette.
     if reponse.clicked()
         && let Some(pos) = reponse.interact_pointer_pos()
-        && let Some((_, Cible::Titre(t))) = clics.iter().find(|(r, _)| r.contains(pos))
-        && let Some(titre) = m.titres.get(*t)
+        && let Some(i) = clics.iter().position(|(r, _)| r.contains(pos))
     {
-        aller_a(&ctx, titre.page);
+        match &clics[i].1 {
+            Cible::Titre(t) => {
+                if let Some(titre) = m.titres.get(*t) {
+                    aller_a_hauteur(&ctx, titre.page, titre.y);
+                }
+            }
+            Cible::Ancre(nom) => {
+                if let Some(a) = m.ancre(docs.get(i).copied().unwrap_or(0), nom) {
+                    aller_a_hauteur(&ctx, a.page, a.y);
+                }
+            }
+            Cible::Url(_) => {}
+        }
     }
     if let Some(pos) = reponse.hover_pos()
         && clics
             .iter()
-            .any(|(r, c)| r.contains(pos) && matches!(c, Cible::Titre(_)))
+            .any(|(r, c)| r.contains(pos) && matches!(c, Cible::Titre(_) | Cible::Ancre(_)))
     {
         ctx.set_cursor_icon(egui::CursorIcon::PointingHand);
     }

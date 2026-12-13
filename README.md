@@ -18,7 +18,7 @@ version en ligne : vos documents restent sur votre ordinateur.
   mode d'emploi sur la [page Installer](https://maxlestage.github.io/VARIUM/installer/)
 - **Depuis les sources** : `cargo install --git https://github.com/maxlestage/VARIUM varium --locked`, puis `varium`
 
-Une nouvelle version se publie en poussant un tag : `git tag v0.7.0 && git push origin v0.7.0`.
+Une nouvelle version se publie en poussant un tag : `git tag v0.8.0 && git push origin v0.8.0`.
 Le workflow `.github/workflows/release.yml` compile alors les trois binaires et les joint à
 la Release GitHub (il se lance aussi à la main depuis l'onglet Actions).
 
@@ -28,9 +28,9 @@ Comme LibreOffice, Varium réunit trois modules dans la même fenêtre (sélecte
 
 | Module | Pour | Points forts |
 |---|---|---|
-| 📝 **Documents** | courriers, factures, contrats | champs `{{…}}`, mise en page, publipostage, exports PDF/ODT/DOCX/RTF/EPUB |
-| 📊 **Classeur** | tableaux, budgets, calculs | formules en français et en anglais (`=SOMME(A1:A9)` / `=SUM(…)`), plusieurs feuilles, formats (€, %, dates), tri, recopie, mise en forme conditionnelle, volets figés, 8 graphiques, ouvre et enregistre XLSX, ODS, CSV |
-| 🎞 **Présentation** | diaporamas | dispositions, thèmes, transitions, notes de l'orateur, `{{champs}}` partagés, images et formes, diaporama plein écran (F5), mode présentateur sur deuxième écran, ouvre PPTX et ODP, exports PDF, ODP (Impress), HTML |
+| 📝 **Documents** | courriers, factures, contrats | champs `{{…}}`, mise en page, publipostage (un fichier ou un ZIP), comparaison de versions, légendes et renvois, exports PDF/ODT/DOCX/RTF/EPUB |
+| 📊 **Classeur** | tableaux, budgets, calculs | formules en français et en anglais (`=SOMME(A1:A9)` / `=SUM(…)`), plusieurs feuilles, formats (€, %, dates), tri, recopie, mise en forme conditionnelle, volets figés, 8 graphiques, Valeur cible et Solveur, feuille de prévision, anomalies et doublons, ouvre et enregistre XLSX, ODS, CSV |
+| 🎞 **Présentation** | diaporamas | dispositions, thèmes, transitions, notes de l'orateur, `{{champs}}` partagés, images et formes, diaporama plein écran (F5), mode présentateur sur deuxième écran, quiz et sondages, ouvre PPTX et ODP, exports PDF, ODP (Impress), HTML, GIF animé |
 
 L'interface est disponible en français, anglais, espagnol, allemand, italien et portugais (bouton 🌐 en haut à droite, ou automatique selon le système). Sur macOS, la barre de menus native suit le module actif.
 
@@ -96,6 +96,11 @@ Document → **Langue** : français, anglais, espagnol, allemand, italien ou por
   commentaires et modifications suivies de Word ou de LibreOffice deviennent des marques
   de révision. Enregistrer crée un document Varium, l'original n'est jamais réécrit ;
   un fichier abîmé donne un message clair, jamais un plantage.
+- **Comparer avec…** (Fichier) : un autre document (Varium, Word, OpenDocument, texte),
+  version d'origine ou révisée, est comparé paragraphe par paragraphe puis mot à mot ;
+  résumé des différences, puis les différences deviennent des modifications suivies à
+  accepter ou refuser une à une, et un **PDF de comparaison** (ajouts en vert,
+  suppressions barrées en rouge).
 - **Commentaires et suivi des modifications** (Outils → Révision, onglet « Modifications »
   de l'inspecteur) : « Suivre les modifications » marque ce que vous tapez (`{++ajout++}`,
   `{--suppression--}`, `{~~ancien~>nouveau~~}`), signé de votre nom et de la date ;
@@ -157,6 +162,25 @@ Document → **Langue** : français, anglais, espagnol, allemand, italien ou por
 - **Prêt à envoyer** (Fichier → Prêt à envoyer…) : un dernier contrôle avant d'envoyer un document. Varium signale les champs `{{…}}` restés vides, les modifications proposées ou commentaires de relecture jamais traités et les remarques de révision, puis exporte le PDF sous un nom de fichier propre (sans accents ni espaces : `Lettre-de-relance-Eric.pdf`). Le contrôle ne bloque jamais : on peut exporter quand même.
 - **Relire le classeur** (Données → Relire le classeur…) : le même contrôle avant envoi pour le Classeur. Varium liste les cellules en erreur (`#REF!`, `#DIV/0!`…), les nombres écrits comme du texte (que les totaux ignoreraient), les formules qui ne suivent pas leurs voisines ou les valeurs tapées à la main au milieu d'une colonne de formules, et les lignes en double ; un clic mène à la cellule. Rien n'est modifié ni bloqué.
 - **Poser une question** (Classeur, menu Données, Ctrl+Maj+Q) : écrivez « total des ventes par région », « moyenne de B », « combien de clients » ou « maximum des ventes » ; Varium la traduit en formules (`SOMME`, `MOYENNE`, `NBVAL`, `MAX`, `MIN`, `MEDIANE`, `SOMME.SI`, `MOYENNE.SI`, `NB.SI`), montre le résultat et l'écrit dans un espace libre, sans toucher à vos données. Les colonnes se désignent par leur titre ou leur lettre ; les mots-clés sont compris en français, anglais, espagnol, allemand, italien et portugais.
+- **Valeur cible et Solveur** (Classeur, menu Données) : trouver la valeur d'une cellule
+  qui donne à une formule le résultat voulu ; maximiser, minimiser ou atteindre une
+  valeur sous contraintes (≤, ≥, =, entier, binaire), méthode linéaire (simplexe, rapport
+  de sensibilité) ou non linéaire ; garder la solution ou restaurer, Ctrl+Z compris.
+- **Feuille de prévision** (Classeur, Données) : à partir d'une série, une nouvelle feuille
+  avec la prévision (lissage exponentiel avec saison, `PREVISION.ETS`), ses bornes de
+  confiance et un graphique, après un aperçu ; fonctions `PREVISION.LINEAIRE`,
+  `TENDANCE`, `CROISSANCE`, `DROITEREG`, `PREVISION.ETS`.
+- **Anomalies et doublons** (Classeur, Données) : valeurs aberrantes, erreurs de virgule,
+  sauts brutaux, dates dans le désordre et fautes de frappe expliquées en clair (un clic
+  mène à la cellule) ; lignes en double (ou presque) et « Supprimer les doublons »
+  annulable.
+- **Quiz et sondages** (Présentation, Insertion → Quiz / Résultats) : question, 2 à 6
+  réponses, bonne réponse et minuteur ; pendant le diaporama, un clic, un appui ou R
+  révèle la bonne réponse. Diapositive de résultats en barres ou en nuage de mots,
+  remplie de votes ou de réponses collées.
+- **GIF animé** (Présentation, Fichier → Exporter) : le diaporama et ses transitions en
+  une image animée (hauteur, durées ou minutage répété, couleurs, tramage, boucle), avec
+  progression et annulation.
 - **Apparence et taille de l'interface** (bouton 🎨 en haut à droite, sur les trois modules) :
   thème automatique (suit le système), clair, sombre, **sépia** (papier chaud, reposant) ou
   **contraste élevé** (noir et blanc, rapport ≥ 7:1, contours épais), et zoom de 80 à 200 %
@@ -194,7 +218,14 @@ Document → **Langue** : français, anglais, espagnol, allemand, italien ou por
 
 - **Modèles** : lettre, facture, devis, attestation, contrat, convocation.
 - **Publipostage** : un CSV (Excel, Calc, Google Sheets ; `;`, `,` ou tabulation,
-  UTF-8 ou Windows-1252) et Varium produit un document par ligne, dans un seul fichier.
+  UTF-8 ou Windows-1252) et Varium produit un document par ligne, dans un seul fichier,
+  ou **un fichier par destinataire** (PDF, DOCX ou ODT) dans une archive ZIP, nommé
+  d'après un modèle (`{{nom}} {{prénom}}`), avec progression et la liste des lignes
+  incomplètes.
+- **Numérotation et renvois** : Insertion → Légende… (figure, tableau, équation numérotés),
+  Insertion → Renvoi… (« figure 3 », numéro de page, titre), numérotation des titres
+  1 / 1.1 / 1.1.1 (inspecteur → Document) ; un clic sur un renvoi dans la vue page mène
+  à sa cible.
 - **Exports** : ODT (LibreOffice Writer), DOCX (Word), PDF par l'impression, HTML,
   LaTeX, texte, modèle brut, projet `.varium.json`.
 - **Formules LaTeX** : `$…$` en ligne, `$$…$$` centrées.
@@ -220,6 +251,24 @@ cargo clippy --workspace --all-targets -- -D warnings
 
 Sous Linux, la version de bureau a besoin des bibliothèques système habituelles
 (`libxkbcommon-x11`, `libwayland`, un pilote Vulkan ou OpenGL).
+
+## iPad
+
+Varium est aussi une **application iPadOS native** (le même code Rust, egui sur Metal),
+distribuée par **TestFlight** : les trois modules dans une fenêtre, toutes les orientations,
+Split View et Stage Manager, clavier matériel et raccourcis ⌘, documents ouverts sur place
+depuis Fichiers ou « Ouvrir dans Varium » (Mail, AirDrop), exports par la feuille de partage,
+impression, lecture à voix haute avec les voix d'iPadOS. Le code propre à l'iPad est dans
+[`crates/varium/src/ios`](crates/varium/src/ios) ; l'empaquetage, la signature et l'envoi sur
+TestFlight depuis GitHub Actions sont décrits pas à pas dans
+[`packaging/ios/README.md`](packaging/ios/README.md).
+
+```sh
+# Sur un Mac avec Xcode : simulateur d'iPad (sans signature)
+packaging/ios/build.sh simulateur
+xcrun simctl install booted dist/ios/Varium.app
+xcrun simctl launch booted io.github.maxlestage.varium
+```
 
 ## Fusion et déploiement automatiques
 
@@ -292,3 +341,8 @@ Le tout suit le chemin de base (`/VARIUM` sur GitHub Pages) et n'utilise aucun s
 | `{++ajout++}`, `{--retrait--}` | modification suivie (absente des exports : version finale) |
 | `{~~ancien~>nouveau~~}` | remplacement proposé |
 | `{==passage==}{>>remarque<<}`, `{>>remarque<<}` | commentaire (« auteur · date : remarque ») |
+| `Plan du site {#fig:plan}`, `Tarifs {#tab:prix}` | légende numérotée automatiquement : « Figure 1 : Plan du site », « Tableau 1 : Tarifs » (genres `fig`, `tab`, `eq`, `sec`) |
+| `$$ E = mc^2 $$ {#eq:energie}` | équation numérotée « (1) » |
+| `# Introduction {#sec:intro}` | titre repérable ; numéroté (`1.2 Introduction`) avec le réglage « Numérotation des titres » (inspecteur → Document : `1`, `1.1` ou `1.1.1`) |
+| `{@fig:plan}`, `{@Fig:plan}` | renvoi : « figure 1 » (« Figure 1 » en début de phrase), lien cliquable dans la vue page, le PDF, l'HTML, l'ODT et le DOCX |
+| `{@fig:plan\|page}`, `{@fig:plan\|num}`, `{@fig:plan\|titre}` | « page 3 » (vrai numéro de page ; champ de renvoi en ODT et DOCX), le numéro seul, le texte de la légende |

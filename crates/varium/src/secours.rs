@@ -17,7 +17,18 @@ pub const INTERVALLE: Duration = Duration::from_secs(30);
 const EXTENSION: &str = "varium-secours";
 
 /// Dossier de données de Varium (sert aux documents sans fichier).
+///
+/// iPadOS : « Données Varium » dans le dossier Documents de l'app, visible dans
+/// Fichiers (voir [`crate::ios::fichiers::dossier_donnees`]).
 pub fn dossier_donnees() -> PathBuf {
+    #[cfg(target_os = "ios")]
+    return crate::ios::fichiers::dossier_donnees();
+    #[cfg(not(target_os = "ios"))]
+    dossier_donnees_bureau()
+}
+
+#[cfg(not(target_os = "ios"))]
+fn dossier_donnees_bureau() -> PathBuf {
     let base = std::env::var_os("XDG_DATA_HOME")
         .or_else(|| std::env::var_os("APPDATA"))
         .map(PathBuf::from)
@@ -37,9 +48,27 @@ pub fn dossier_donnees() -> PathBuf {
 
 /// Fichier de secours d'un document : voisin du fichier s'il existe, sinon
 /// `sans-titre.varium-secours` dans `dossier`.
+///
+/// iPadOS : un document ouvert ailleurs (iCloud Drive…) ne donne pas accès à son
+/// dossier ; la sauvegarde va toujours dans `dossier`, nommée d'après le chemin.
 pub fn chemin(document: Option<&Path>, dossier: &Path) -> PathBuf {
     match document.and_then(|d| Some((d.parent()?, d.file_name()?))) {
+        #[cfg(not(target_os = "ios"))]
         Some((parent, nom)) => parent.join(format!(".{}.{EXTENSION}", nom.to_string_lossy())),
+        #[cfg(target_os = "ios")]
+        Some((parent, nom)) => {
+            // Empreinte FNV-1a du dossier : deux « Lettre.docx » ne se mélangent pas.
+            let empreinte = parent
+                .to_string_lossy()
+                .bytes()
+                .fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
+                    (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
+                });
+            dossier.join(format!(
+                ".{}-{empreinte:016x}.{EXTENSION}",
+                nom.to_string_lossy()
+            ))
+        }
         None => dossier.join(format!("sans-titre.{EXTENSION}")),
     }
 }
@@ -93,6 +122,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(not(target_os = "ios"))]
     fn chemins() {
         let d = Path::new("/données");
         assert_eq!(

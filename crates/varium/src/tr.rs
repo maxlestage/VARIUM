@@ -76,9 +76,9 @@ fn from_locale(s: &str) -> Option<Lang> {
 
 /// La langue du système ; l'anglais si elle n'est pas proposée.
 pub fn system() -> Lang {
-    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    #[cfg(any(target_os = "macos", target_os = "windows", target_os = "ios"))]
     let found = sys_locale::get_locales().find_map(|l| from_locale(&l));
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "ios")))]
     let found = ["LC_ALL", "LC_MESSAGES", "LANG"]
         .iter()
         .find_map(|k| std::env::var(k).ok().filter(|v| !v.is_empty()))
@@ -254,11 +254,20 @@ mod tests {
     /// Les littéraux passés à `tr(`, `trf!(` et `n_(` dans les sources du crate.
     fn keys() -> BTreeMap<String, String> {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-        let mut files: Vec<_> = std::fs::read_dir(&dir)
-            .unwrap()
-            .map(|e| e.unwrap().path())
-            .filter(|p| p.extension().is_some_and(|e| e == "rs"))
-            .collect();
+        // Les sources et leurs sous-dossiers (ios/…), sans les tables de traduction.
+        let mut files = Vec::new();
+        let mut dossiers = vec![dir.clone()];
+        while let Some(d) = dossiers.pop() {
+            for p in std::fs::read_dir(&d).unwrap().map(|e| e.unwrap().path()) {
+                if p.is_dir() {
+                    if p != dir.join("tr") {
+                        dossiers.push(p);
+                    }
+                } else if p.extension().is_some_and(|e| e == "rs") {
+                    files.push(p);
+                }
+            }
+        }
         files.sort();
         let mut keys = BTreeMap::new();
         for f in files {

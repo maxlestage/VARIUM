@@ -5,6 +5,9 @@
 //! PPTX et exports PDF / ODP / HTML.
 //! Le modèle et les exports viennent du moteur `varium-slides`.
 
+// iPadOS : sélecteur de documents d'UIKit, même interface que rfd.
+#[cfg(target_os = "ios")]
+use crate::ios::rfd;
 use crate::labels;
 use crate::tr::tr;
 use std::collections::HashMap;
@@ -21,6 +24,11 @@ use varium_slides::{
 };
 
 use crate::io::{Event, Io, OpenKind};
+
+// Quiz, résultats et GIF animé (sous-module, fichier voisin).
+#[path = "slides_quiz.rs"]
+mod quiz;
+use quiz::QuizShow;
 
 pub const STORAGE_KEY: &str = "varium.slides";
 
@@ -77,6 +85,12 @@ pub enum SlideAction {
     PhotoAlbum,
     /// « Mode kiosque… » : diaporama en boucle, sans commandes.
     Kiosk,
+    /// « GIF animé… » : le diaporama en image animée.
+    ExportGif,
+    /// Nouvelle diapositive de quiz.
+    InsertQuiz,
+    /// Nouvelle diapositive de résultats (barres ou nuage de mots).
+    InsertResults,
 }
 
 pub struct SlidesApp {
@@ -146,6 +160,19 @@ pub struct SlidesApp {
     kiosk_dialog: bool,
     /// Mode kiosque en cours.
     kiosk: Option<Kiosk>,
+    /// Zoom de la diapositive dans l'éditeur (pincement), et son décalage.
+    canvas_zoom: f32,
+    canvas_pan: Vec2,
+    /// Inspecteur présenté en tiroir (fenêtre étroite).
+    inspecteur: bool,
+    /// Barre tactile du diaporama à l'image précédente (ses appuis n'avancent pas).
+    barre_diaporama: Option<Rect>,
+    /// Fenêtre « GIF animé » (et l'export en cours).
+    gif: Option<quiz::GifDialog>,
+    /// Diaporama : diapositive dont le quiz montre la bonne réponse.
+    quiz_revele: Option<usize>,
+    /// Réponses collées dans l'éditeur des résultats.
+    resultats_texte: String,
 }
 
 /// Clé d'enregistrement des réglages du mode kiosque.
@@ -209,8 +236,15 @@ const INK: [Color32; 4] = [
     Color32::from_rgb(0x2F, 0x74, 0xD6),
 ];
 
-/// Un trait d'encre : (diapositive, couleur, points en fractions).
-type InkStroke = (usize, usize, Vec<(f32, f32)>);
+/// Un trait d'encre : diapositive, couleur, points en fractions et pression de
+/// chaque point (vide sans pression : souris, doigt).
+#[derive(Clone, Debug, Default)]
+struct InkStroke {
+    slide: usize,
+    color: usize,
+    pts: Vec<(f32, f32)>,
+    forces: Vec<f32>,
+}
 
 /// Outils du diaporama. Les positions sont en fractions de la diapositive.
 #[derive(Default)]
@@ -218,10 +252,12 @@ struct ShowTools {
     /// Stylo actif (P).
     pen: bool,
     color: usize,
-    /// Traits d'encre : (diapositive, couleur, points).
+    /// Traits d'encre.
     ink: Vec<InkStroke>,
     /// Un trait est en cours.
     drawing: bool,
+    /// Stylet (Apple Pencil), doigts et souris : pression et rejet de la paume.
+    encreur: crate::tactile::Encreur,
     /// Pointeur laser (L maintenue ou bouton droit).
     laser: Option<(f32, f32)>,
     /// Z appuyée : le prochain clic choisit la zone à agrandir.
@@ -286,6 +322,8 @@ enum Nav {
     Stop,
     /// Aller à la diapositive (position à partir de 0).
     Goto(usize),
+    /// Montrer ou cacher la bonne réponse du quiz (touche R).
+    Reveal,
 }
 
 /// Textures des images de la présentation, par identifiant de média.
@@ -393,6 +431,13 @@ impl SlidesApp {
                 .unwrap_or_default(),
             kiosk_dialog: false,
             kiosk: None,
+            canvas_zoom: 1.0,
+            canvas_pan: Vec2::ZERO,
+            inspecteur: false,
+            barre_diaporama: None,
+            gif: None,
+            quiz_revele: None,
+            resultats_texte: String::new(),
         }
     }
 
@@ -678,6 +723,7 @@ impl SlidesApp {
     fn start(&mut self, ctx: &egui::Context, from: usize) {
         let now = ctx.input(|i| i.time);
         self.presenting = Some((from.min(self.deck.slides.len().saturating_sub(1)), now));
+        self.quiz_revele = None;
         self.black = false;
         self.drag = None;
         self.tools = ShowTools::default();
@@ -688,6 +734,7 @@ impl SlidesApp {
     fn start_presenter(&mut self, ctx: &egui::Context, from: usize) {
         let now = ctx.input(|i| i.time);
         self.presenting = Some((from.min(self.deck.slides.len().saturating_sub(1)), now));
+        self.quiz_revele = None;
         self.presenter = Some(Presenter {
             started: now,
             paused: None,
@@ -775,27 +822,81 @@ impl SlidesApp {
             self.perform_once(&ctx, SlideAction::NewSlide);
         }
 
+        // Fenêtre étroite (iPad en portrait, Split View) : menus dans « ☰ », barre
+        // d'outils en bas, vignettes en bande et inspecteur en tiroir (comme Keynote).
+        let etroit = crate::tactile::etroit(&ctx);
+        let tiroirs = crate::tactile::tiroirs(&ctx);
         if !self.native_menu {
             egui::Panel::top("slides-menu").show(ui, |ui| {
                 ui.add_space(2.0);
-                egui::MenuBar::new().ui(ui, |ui| self.menus(ui));
+                if etroit {
+                    ui.horizontal(|ui| {
+                        ui.menu_button(RichText::new("☰").size(20.0), |ui| self.menus(ui));
+                        // Présenter reste en haut à droite, comme dans Keynote ; le titre
+                        // prend la place qui reste.
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            self.boutons_presenter(ui, &ctx);
+                            ui.with_layout(
+                                egui::Layout::left_to_right(egui::Align::Center),
+                                |ui| {
+                                    ui.add(
+                                        egui::Label::new(
+                                            RichText::new(self.deck.title.as_str()).strong(),
+                                        )
+                                        .truncate(),
+                                    );
+                                },
+                            );
+                        });
+                    });
+                } else {
+                    egui::MenuBar::new().ui(ui, |ui| self.menus(ui));
+                }
             });
         }
-        egui::Panel::top("slides-tools").show(ui, |ui| {
-            ui.add_space(3.0);
-            self.toolbar(ui);
-            ui.add_space(3.0);
-        });
-        egui::Panel::left("slides-thumbs")
-            .resizable(true)
-            .default_size(190.0)
-            .size_range(130.0..=320.0)
-            .show(ui, |ui| self.thumbnails(ui));
-        egui::Panel::right("slides-inspector")
-            .resizable(true)
-            .default_size(280.0)
-            .size_range(230.0..=420.0)
-            .show(ui, |ui| self.inspector(ui));
+        if etroit {
+            egui::Panel::bottom("slides-tools-bas").show(ui, |ui| {
+                egui::ScrollArea::horizontal()
+                    .id_salt("slides-tools-bas")
+                    .show(ui, |ui| {
+                        ui.add_space(2.0);
+                        ui.horizontal(|ui| self.toolbar(ui));
+                        ui.add_space(2.0);
+                    });
+            });
+        } else {
+            egui::Panel::top("slides-tools").show(ui, |ui| {
+                ui.add_space(3.0);
+                self.toolbar(ui);
+                ui.add_space(3.0);
+            });
+        }
+        if tiroirs {
+            egui::Panel::bottom("slides-bande")
+                .resizable(false)
+                .show(ui, |ui| self.bande_vignettes(ui));
+            let mut ouvert = self.inspecteur;
+            crate::tactile::tiroir(
+                &ctx,
+                "slides-inspecteur",
+                tr("Inspecteur"),
+                &mut ouvert,
+                false,
+                |ui| self.inspector(ui),
+            );
+            self.inspecteur = ouvert;
+        } else {
+            egui::Panel::left("slides-thumbs")
+                .resizable(true)
+                .default_size(190.0)
+                .size_range(130.0..=320.0)
+                .show(ui, |ui| self.thumbnails(ui));
+            egui::Panel::right("slides-inspector")
+                .resizable(true)
+                .default_size(280.0)
+                .size_range(230.0..=420.0)
+                .show(ui, |ui| self.inspector(ui));
+        }
         let canvas = egui::CentralPanel::default()
             .show(ui, |ui| {
                 if self.outline_view {
@@ -938,6 +1039,7 @@ impl SlidesApp {
                     "",
                     A::ExportImages,
                 );
+                self.entry(ui, true, tr("GIF animé…"), "", A::ExportGif);
             });
         });
         ui.menu_button(tr("Édition"), |ui| {
@@ -976,6 +1078,9 @@ impl SlidesApp {
         ui.menu_button(tr("Insertion"), |ui| {
             self.entry(ui, true, tr("🖼 Image…"), "", A::InsertImage);
             self.entry(ui, true, tr("Code QR…"), "", A::InsertQr);
+            ui.separator();
+            self.entry(ui, true, tr("Quiz"), "", A::InsertQuiz);
+            self.entry(ui, true, tr("Résultats"), "", A::InsertResults);
             ui.separator();
             for kind in ObjectKind::SHAPES {
                 self.entry(ui, true, &shape_label(kind), "", A::InsertShape(kind));
@@ -1168,6 +1273,9 @@ impl SlidesApp {
             A::ShareSlide => self.qr_dialog = Some((self.qr_url.clone(), true)),
             A::PhotoAlbum => self.pick_album_folder(ctx),
             A::Kiosk => self.kiosk_dialog = true,
+            A::ExportGif => self.ouvrir_gif(),
+            A::InsertQuiz => self.inserer_quiz(ctx),
+            A::InsertResults => self.inserer_resultats(ctx),
         }
     }
 
@@ -1188,10 +1296,20 @@ impl SlidesApp {
         self.perform(ctx, a);
     }
 
+    /// La barre d'outils : sur plusieurs lignes au besoin, ou sur une seule ligne
+    /// qui défile (fenêtre étroite, barre en bas).
     fn toolbar(&mut self, ui: &mut egui::Ui) {
+        if crate::tactile::etroit(ui.ctx()) {
+            ui.horizontal(|ui| self.toolbar_contenu(ui));
+        } else {
+            ui.horizontal_wrapped(|ui| self.toolbar_contenu(ui));
+        }
+    }
+
+    fn toolbar_contenu(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
         let now = ctx.input(|i| i.time);
-        ui.horizontal_wrapped(|ui| {
+        {
             if ui
                 .button(tr("➕ Diapositive"))
                 .on_hover_text(tr("Nouvelle diapositive (Ctrl+M)"))
@@ -1272,33 +1390,73 @@ impl SlidesApp {
                 self.perform(&ctx, SlideAction::OutlineView);
             }
             ui.separator();
+            // Fenêtre étroite : la barre défile, tout s'enchaîne de gauche à droite.
+            let etroit = crate::tactile::etroit(&ctx);
+            // La place des boutons de droite (plus larges au doigt) est réservée.
+            let reserve = if crate::tactile::actif() {
+                if crate::tactile::tiroirs(&ctx) {
+                    420.0
+                } else {
+                    300.0
+                }
+            } else {
+                230.0
+            };
+            let largeur = if etroit {
+                160.0
+            } else {
+                (ui.available_width() - reserve).clamp(90.0, 200.0)
+            };
             ui.add(
                 egui::TextEdit::singleline(&mut self.deck.title)
                     .hint_text(tr("Titre de la présentation"))
-                    .desired_width(200.0),
+                    .desired_width(largeur),
             );
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui
-                    .add(
-                        egui::Button::new(RichText::new(tr("▶ Présenter")).strong())
-                            .fill(Color32::from_rgb(0x1F, 0x5F, 0xBF)),
-                    )
-                    .on_hover_text(tr(
-                        "Lancer le diaporama (F5 ; Maj+F5 depuis la diapositive actuelle)",
-                    ))
-                    .clicked()
-                {
-                    self.start(&ctx, self.current);
+            if etroit {
+                // En haut à droite, sauf avec la barre de menus native.
+                if self.native_menu {
+                    ui.separator();
+                    self.boutons_presenter(ui, &ctx);
                 }
-                if ui
-                    .button(tr("🖥 Présentateur"))
-                    .on_hover_text(tr("Mode présentateur sur deuxième écran"))
-                    .clicked()
-                {
-                    self.start_presenter(&ctx, self.current);
-                }
-            });
-        });
+            } else {
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    self.boutons_presenter(ui, &ctx)
+                });
+            }
+        }
+    }
+
+    /// Présenter, présentateur et (fenêtre étroite) l'inspecteur en tiroir.
+    fn boutons_presenter(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        if crate::tactile::tiroirs(ctx)
+            && ui
+                .selectable_label(self.inspecteur, tr("ⓘ Inspecteur"))
+                .on_hover_text(tr("Mise en forme de la diapositive et de l'objet choisi"))
+                .clicked()
+        {
+            self.inspecteur = !self.inspecteur;
+        }
+        if ui
+            .add(
+                egui::Button::new(RichText::new(tr("▶ Présenter")).strong())
+                    .fill(Color32::from_rgb(0x1F, 0x5F, 0xBF)),
+            )
+            .on_hover_text(tr(
+                "Lancer le diaporama (F5 ; Maj+F5 depuis la diapositive actuelle)",
+            ))
+            .clicked()
+        {
+            self.start(ctx, self.current);
+        }
+        // Largeur compacte : le mode présentateur (deuxième écran) reste dans le menu.
+        if ctx.content_rect().width() >= crate::tactile::COMPACTE
+            && ui
+                .button(tr("🖥 Présentateur"))
+                .on_hover_text(tr("Mode présentateur sur deuxième écran"))
+                .clicked()
+        {
+            self.start_presenter(ctx, self.current);
+        }
     }
 
     fn thumbnails(&mut self, ui: &mut egui::Ui) {
@@ -1360,6 +1518,82 @@ impl SlidesApp {
         }
     }
 
+    /// Les vignettes en bande horizontale (fenêtre étroite) : toucher pour aller à
+    /// une diapositive, appui long pour son menu.
+    fn bande_vignettes(&mut self, ui: &mut egui::Ui) {
+        let values = self.deck.values();
+        let ratio = self.deck.aspect.ratio();
+        let h = 64.0;
+        let mut select = None;
+        egui::ScrollArea::horizontal()
+            .id_salt("slides-bande")
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    for i in 0..self.deck.slides.len() {
+                        let (rect, resp) =
+                            ui.allocate_exact_size(Vec2::new(h * ratio, h), Sense::click());
+                        if ui.is_rect_visible(rect) {
+                            render_slide(ui, rect, &self.deck, i, &values, &mut self.textures);
+                        }
+                        let stroke = if i == self.current {
+                            Stroke::new(3.0, Color32::from_rgb(0x2F, 0x74, 0xD6))
+                        } else {
+                            Stroke::new(1.0, ui.visuals().widgets.noninteractive.bg_stroke.color)
+                        };
+                        ui.painter()
+                            .rect_stroke(rect, 3.0, stroke, egui::StrokeKind::Outside);
+                        ui.painter().text(
+                            rect.left_top() + Vec2::new(4.0, 2.0),
+                            Align2::LEFT_TOP,
+                            (i + 1).to_string(),
+                            FontId::proportional(11.0),
+                            Color32::from_gray(120),
+                        );
+                        if resp.clicked() {
+                            select = Some(i);
+                        }
+                        resp.context_menu(|ui| {
+                            if ui.button(tr("Présenter à partir d'ici")).clicked() {
+                                self.start(ui.ctx(), i);
+                            }
+                            if ui.button(tr("Mode présentateur à partir d'ici")).clicked() {
+                                self.start_presenter(ui.ctx(), i);
+                            }
+                        });
+                    }
+                });
+            });
+        if let Some(i) = select {
+            self.current = i;
+            self.selected = None;
+        }
+    }
+
+    /// La rangée d'accessoires au-dessus du clavier (mode tablette) : l'écriture
+    /// des textes de diapositive (puces, gras, italique, champ).
+    pub fn accessoires(&mut self, ui: &mut egui::Ui) {
+        let ctx = ui.ctx().clone();
+        ui.spacing_mut().item_spacing.x = 4.0;
+        for (texte, insere, aide) in [
+            ("•", "- ", tr("Puce")),
+            ("◦", "  - ", tr("Sous-puce")),
+            ("**", "**", tr("Gras")),
+            ("*", "*", tr("Italique")),
+            ("{{ }}", "{{", tr("Champ")),
+        ] {
+            if ui
+                .add(
+                    egui::Button::new(RichText::new(texte).monospace().strong())
+                        .min_size(Vec2::splat(crate::tactile::CIBLE)),
+                )
+                .on_hover_text(aide)
+                .clicked()
+            {
+                crate::tactile::taper(&ctx, insere);
+            }
+        }
+    }
+
     /// La diapositive en grand, manipulable, puis le formulaire de ses textes.
     /// Renvoie le rectangle de la diapositive (pour les fichiers déposés).
     fn editor(&mut self, ui: &mut egui::Ui) -> Rect {
@@ -1379,15 +1613,63 @@ impl SlidesApp {
                 4.0,
                 Color32::from_black_alpha(50),
             );
+            // Pincer (deux doigts) ou Ctrl + molette : la diapositive grandit dans
+            // son cadre, autour des doigts ; deux doigts la déplacent.
+            crate::tactile::zone_pincement(ui.ctx(), rect);
+            if let Some((dz, dep, centre)) = crate::tactile::pincement(ui, rect) {
+                (self.canvas_zoom, self.canvas_pan) =
+                    zoom_canevas(rect, self.canvas_zoom, self.canvas_pan, dz, dep, centre);
+            }
+            let vue = Rect::from_center_size(
+                rect.center() + self.canvas_pan,
+                rect.size() * self.canvas_zoom,
+            );
+            let mut dedans = ui.new_child(egui::UiBuilder::new().max_rect(rect));
+            dedans.set_clip_rect(rect.intersect(ui.clip_rect()));
             render_slide(
-                ui,
-                rect,
+                &dedans,
+                vue,
                 &self.deck,
                 self.current,
                 &values,
                 &mut self.textures,
             );
-            self.canvas_interact(ui, rect, &resp, now);
+            self.canvas_interact(&dedans, vue, &resp, now);
+            // Menu de l'objet (clic droit, appui long au doigt).
+            let mut choisie = None;
+            resp.context_menu(|ui| {
+                let objet = self.selected.is_some();
+                for (label, a, actif) in [
+                    (tr("Dupliquer"), SlideAction::DuplicateObject, objet),
+                    (tr("Supprimer"), SlideAction::DeleteObject, objet),
+                    (tr("Nouvelle diapositive"), SlideAction::NewSlide, true),
+                    (tr("Image…"), SlideAction::InsertImage, true),
+                    (tr("✨ Embellir"), SlideAction::Beautify, true),
+                ] {
+                    if ui.add_enabled(actif, egui::Button::new(label)).clicked() {
+                        choisie = Some(a);
+                        ui.close();
+                    }
+                }
+            });
+            if let Some(a) = choisie {
+                let ctx = ui.ctx().clone();
+                self.perform(&ctx, a);
+            }
+            if self.canvas_zoom > 1.01 {
+                let b = Rect::from_min_size(
+                    rect.right_top() + Vec2::new(-78.0, 6.0),
+                    Vec2::new(72.0, 30.0),
+                );
+                if ui
+                    .put(b, egui::Button::new("1:1"))
+                    .on_hover_text(tr("Taille normale"))
+                    .clicked()
+                {
+                    self.canvas_zoom = 1.0;
+                    self.canvas_pan = Vec2::ZERO;
+                }
+            }
         });
         ui.add_space(8.0);
         let i = self.current;
@@ -1484,7 +1766,7 @@ impl SlidesApp {
                 }
                 None => self.selected = None,
             }
-        } else if resp.clicked()
+        } else if (resp.clicked() || resp.secondary_clicked())
             && let Some(p) = resp.interact_pointer_pos()
         {
             self.selected = hit_object(rect, objects, p).map(|k| (slide, k));
@@ -1529,8 +1811,9 @@ impl SlidesApp {
                     egui::StrokeKind::Outside,
                 );
             }
+            let cote = if crate::tactile::actif() { 14.0 } else { 8.0 };
             for p in handles(rect, o) {
-                let r = Rect::from_center_size(p, Vec2::splat(8.0));
+                let r = Rect::from_center_size(p, Vec2::splat(cote));
                 painter.rect(
                     r,
                     1.0,
@@ -1648,6 +1931,7 @@ impl SlidesApp {
                         .weak(),
                     );
                 }
+                self.quiz_inspector(ui, i, now);
 
                 ui.separator();
                 ui.label(RichText::new(tr("Présentation")).strong());
@@ -1981,6 +2265,9 @@ impl SlidesApp {
             if inp.key_pressed(Key::B) || inp.key_pressed(Key::Period) {
                 v.push(Nav::Black);
             }
+            if inp.key_pressed(Key::R) {
+                v.push(Nav::Reveal);
+            }
             if inp.key_pressed(Key::Escape) {
                 v.push(Nav::Stop);
             }
@@ -2004,6 +2291,24 @@ impl SlidesApp {
                 self.black = !self.black;
                 return true;
             }
+            Nav::Reveal => {
+                if self.deck.slides.get(i).is_some_and(|s| s.quiz.is_some()) {
+                    self.quiz_revele = if self.quiz_revele == Some(i) {
+                        None
+                    } else {
+                        Some(i)
+                    };
+                }
+                return true;
+            }
+            // Un quiz révèle d'abord sa bonne réponse (clic, appui, espace…).
+            Nav::Next
+                if self.quiz_revele != Some(i)
+                    && self.deck.slides.get(i).is_some_and(quiz::a_reveler) =>
+            {
+                self.quiz_revele = Some(i);
+                return true;
+            }
             Nav::Next if i + 1 >= n => {
                 if end_after_last {
                     self.stop(ctx);
@@ -2022,6 +2327,7 @@ impl SlidesApp {
         };
         if target != i {
             self.black = false;
+            self.quiz_revele = None;
             self.presenting = Some((target, now));
             self.tools.zoom = None;
             self.tools.drawing = false;
@@ -2040,11 +2346,23 @@ impl SlidesApp {
         };
         let screen = ui.max_rect();
         let base = fit_rect(screen, self.deck.aspect.ratio());
+        // Un appui sur la barre tactile ne fait pas avancer le diaporama.
+        let sur_barre = ctx.input(|i| {
+            i.pointer
+                .interact_pos()
+                .is_some_and(|p| self.barre_diaporama.is_some_and(|r| r.contains(p)))
+        });
         let mut navs = if self.kiosk.is_some() {
             self.kiosk_nav(&ctx, now)
         } else {
             let mut navs = self.tools_keys(&ctx);
-            let used = self.tools_pointer(&ctx, base, i0);
+            let used = self.tools_pointer(&ctx, base, i0) || sur_barre;
+            // Balayer du doigt : vers la gauche la suivante, vers la droite la précédente.
+            match (used, crate::tactile::balayage_termine(&ctx)) {
+                (false, Some(crate::tactile::Balayage::Gauche)) => navs.push(Nav::Next),
+                (false, Some(crate::tactile::Balayage::Droite)) => navs.push(Nav::Prev),
+                _ => {}
+            }
             navs.extend(Self::read_nav(&ctx, !used));
             navs
         };
@@ -2063,6 +2381,7 @@ impl SlidesApp {
         let n = self.deck.slides.len();
         let zoom = self.zoom_for(i);
         let mut goto = None;
+        let etat_quiz = self.etat_quiz(&ctx);
         egui::CentralPanel::default()
             .frame(egui::Frame::NONE.fill(Color32::BLACK))
             .show(ui, |ui| {
@@ -2075,6 +2394,7 @@ impl SlidesApp {
                     self.black,
                     &mut self.textures,
                     zoom,
+                    etat_quiz,
                 );
                 if !self.black {
                     self.tools_paint(ui, display_rect(base, zoom), i);
@@ -2115,6 +2435,94 @@ impl SlidesApp {
         if let Some(k) = goto {
             self.apply_nav(&ctx, Nav::Goto(k), true);
         }
+        // Sans clavier, la barre tactile donne les commandes des touches.
+        self.barre_diaporama = None;
+        if crate::tactile::actif() && self.kiosk.is_none() && self.presenting.is_some() {
+            self.barre_tactile_diaporama(&ctx);
+        }
+    }
+
+    /// La barre du diaporama en mode tablette : précédente, suivante, stylo,
+    /// grille, écran noir, quitter (les touches ←, →, P, G, B et Échap).
+    fn barre_tactile_diaporama(&mut self, ctx: &egui::Context) {
+        let mut navs = Vec::new();
+        let r = egui::Area::new(egui::Id::unique("slides-barre-tactile"))
+            .order(egui::Order::Foreground)
+            .anchor(Align2::RIGHT_BOTTOM, Vec2::new(-16.0, -16.0))
+            .show(ctx, |ui| {
+                egui::Frame::new()
+                    .fill(Color32::from_black_alpha(150))
+                    .corner_radius(22.0)
+                    .inner_margin(egui::Margin::same(4))
+                    .show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            let t = &mut self.tools;
+                            let bouton = |ui: &mut egui::Ui, texte: &str, aide: &str, on: bool| {
+                                ui.add(
+                                    egui::Button::new(
+                                        RichText::new(texte).size(18.0).color(Color32::WHITE),
+                                    )
+                                    .min_size(Vec2::splat(crate::tactile::CIBLE))
+                                    .corner_radius(22.0)
+                                    .fill(if on {
+                                        Color32::from_rgb(0x2F, 0x74, 0xD6)
+                                    } else {
+                                        Color32::TRANSPARENT
+                                    }),
+                                )
+                                .on_hover_text(aide)
+                                .clicked()
+                            };
+                            if bouton(ui, "◀", tr("Diapositive précédente"), false) {
+                                navs.push(Nav::Prev);
+                            }
+                            if bouton(ui, "▶", tr("Diapositive suivante"), false) {
+                                navs.push(Nav::Next);
+                            }
+                            if bouton(ui, "✏", tr("Stylo"), t.pen) {
+                                t.pen = !t.pen;
+                                t.drawing = false;
+                            }
+                            if t.pen {
+                                for (k, c) in INK.iter().enumerate() {
+                                    let (r, rep) = ui.allocate_exact_size(
+                                        Vec2::splat(crate::tactile::CIBLE),
+                                        Sense::click(),
+                                    );
+                                    ui.painter().circle_filled(
+                                        r.center(),
+                                        if t.color == k { 11.0 } else { 8.0 },
+                                        *c,
+                                    );
+                                    if rep.clicked() {
+                                        t.color = k;
+                                    }
+                                }
+                                if bouton(ui, "⌫", tr("Effacer l'encre"), false) {
+                                    t.ink
+                                        .retain(|k| Some(k.slide) != self.presenting.map(|p| p.0));
+                                }
+                            }
+                            if bouton(ui, "▦", tr("Grille des diapositives"), t.grid) {
+                                t.grid = !t.grid;
+                            }
+                            if bouton(ui, "◼", tr("Écran noir"), self.black) {
+                                navs.push(Nav::Black);
+                            }
+                            if bouton(ui, "✕", tr("Quitter le diaporama"), false) {
+                                navs.push(Nav::Stop);
+                            }
+                        });
+                    });
+            })
+            .response
+            .rect;
+        self.barre_diaporama = Some(r);
+        for nav in navs {
+            if !self.apply_nav(ctx, nav, true) {
+                return;
+            }
+        }
     }
 
     // ---------------- Mode présentateur ----------------
@@ -2135,6 +2543,12 @@ impl SlidesApp {
             v.extend(Self::read_nav(&ctx, false));
             v
         };
+        // Balayer l'écran du présentateur change aussi de diapositive.
+        match crate::tactile::balayage_termine(&ctx) {
+            Some(crate::tactile::Balayage::Gauche) if !self.tools.drawing => navs.push(Nav::Next),
+            Some(crate::tactile::Balayage::Droite) if !self.tools.drawing => navs.push(Nav::Prev),
+            _ => {}
+        }
 
         // Fenêtre du public.
         let builder = egui::ViewportBuilder::default()
@@ -2309,9 +2723,18 @@ impl SlidesApp {
                 ui.painter()
                     .rect_filled(r, 0.0, rgb(self.deck.slide_palette(i).background));
                 {
+                    let etat_quiz = self.etat_quiz(&ctx);
                     let ui = &mut ui.new_child(egui::UiBuilder::new().max_rect(r));
                     ui.set_clip_rect(r);
-                    render_slide(ui, shown, &self.deck, i, &values, &mut self.textures);
+                    render_slide_avec(
+                        ui,
+                        shown,
+                        &self.deck,
+                        i,
+                        &values,
+                        &mut self.textures,
+                        etat_quiz,
+                    );
                     self.tools_paint(ui, shown, i);
                 }
                 if self.black {
@@ -2358,6 +2781,7 @@ impl SlidesApp {
         let Some((i, since)) = self.presenting else {
             return navs;
         };
+        let etat_quiz = self.etat_quiz(&ctx);
         egui::CentralPanel::default()
             .frame(egui::Frame::NONE.fill(Color32::BLACK))
             .show(ui, |ui| {
@@ -2372,6 +2796,7 @@ impl SlidesApp {
                     self.black,
                     &mut self.textures,
                     zoom,
+                    etat_quiz,
                 );
                 if !self.black {
                     let base = fit_rect(screen, self.deck.aspect.ratio());
@@ -2432,7 +2857,7 @@ impl SlidesApp {
                 t.zoom_pick = false;
             }
             if i.consume_key(none, Key::E) {
-                t.ink.retain(|(s, _, _)| *s != current);
+                t.ink.retain(|k| k.slide != current);
             }
             if i.consume_key(none, Key::Z) {
                 if t.zoom.is_some() || t.zoom_pick {
@@ -2498,11 +2923,9 @@ impl SlidesApp {
     fn tools_pointer(&mut self, ctx: &egui::Context, base: Rect, slide: usize) -> bool {
         let zoom = self.zoom_for(slide);
         let shown = display_rect(base, zoom);
-        let (pos, pressed, down, secondary, l, clicked) = ctx.input(|i| {
+        let (pos, secondary, l, clicked) = ctx.input(|i| {
             (
                 i.pointer.hover_pos(),
-                i.pointer.primary_pressed(),
-                i.pointer.primary_down(),
                 i.pointer.secondary_down(),
                 i.key_down(Key::L),
                 i.pointer.primary_clicked(),
@@ -2532,26 +2955,54 @@ impl SlidesApp {
             }
             return true;
         }
-        if t.pen {
-            let total: usize = t.ink.iter().map(|(_, _, p)| p.len()).sum();
-            match frac {
-                Some(f) if pressed => {
-                    t.ink.push((slide, t.color, vec![f]));
-                    t.drawing = true;
-                }
-                Some(f) if down && t.drawing && total < 50_000 => {
-                    if let Some((_, _, pts)) = t.ink.last_mut()
-                        && pts
-                            .last()
-                            .is_none_or(|q| (q.0 - f.0).abs() + (q.1 - f.1).abs() > 0.001)
-                    {
-                        pts.push(f);
+        // L'encre : le stylo (P), et en mode tablette l'Apple Pencil à tout moment
+        // (comme dans Keynote) ; la paume posée et, au choix, les doigts sont ignorés.
+        if t.pen || crate::tactile::actif() {
+            let total: usize = t.ink.iter().map(|k| k.pts.len()).sum();
+            let traces = t.encreur.lire(ctx, base, t.pen);
+            let frac_de = |p: Pos2| {
+                (
+                    ((p.x - shown.left()) / shown.width()).clamp(0.0, 1.0),
+                    ((p.y - shown.top()) / shown.height()).clamp(0.0, 1.0),
+                )
+            };
+            let mut utilise = !traces.is_empty() || t.encreur.en_cours();
+            for trace in traces {
+                match trace {
+                    crate::tactile::Trace::Debut(p, f) => {
+                        t.ink.push(InkStroke {
+                            slide,
+                            color: t.color,
+                            pts: vec![frac_de(p)],
+                            forces: f.into_iter().collect(),
+                        });
+                        t.drawing = true;
                     }
+                    crate::tactile::Trace::Suite(p, f) if t.drawing && total < 50_000 => {
+                        let q = frac_de(p);
+                        if let Some(k) = t.ink.last_mut()
+                            && k.pts
+                                .last()
+                                .is_none_or(|o| (o.0 - q.0).abs() + (o.1 - q.1).abs() > 0.001)
+                        {
+                            k.pts.push(q);
+                            if let Some(f) = f
+                                && k.forces.len() + 1 == k.pts.len()
+                            {
+                                k.forces.push(f);
+                            }
+                        }
+                    }
+                    crate::tactile::Trace::Fin => t.drawing = false,
+                    crate::tactile::Trace::Suite(..) => {}
                 }
-                _ if !down => t.drawing = false,
-                _ => {}
             }
-            return true;
+            // Le stylo ouvert garde les clics (pas d'avance), sauf « stylet
+            // uniquement » : les doigts naviguent alors toujours.
+            utilise |= t.pen && !crate::tactile::stylet_seul();
+            if utilise || t.pen {
+                return utilise;
+            }
         }
         false
     }
@@ -2568,16 +3019,25 @@ impl SlidesApp {
         let h = shown.height();
         let at =
             |(x, y): (f32, f32)| Pos2::new(shown.left() + x * shown.width(), shown.top() + y * h);
-        for (s, c, pts) in &self.tools.ink {
-            if *s != slide {
+        for k in &self.tools.ink {
+            if k.slide != slide {
                 continue;
             }
-            let stroke = Stroke::new((h * 0.006).max(2.0), INK[*c % INK.len()]);
-            if pts.len() == 1 {
-                painter.circle_filled(at(pts[0]), stroke.width / 2.0, stroke.color);
+            let stroke = Stroke::new((h * 0.006).max(2.0), INK[k.color % INK.len()]);
+            if k.pts.len() == 1 {
+                let w = crate::tactile::epaisseur(stroke.width, k.forces.first().copied());
+                painter.circle_filled(at(k.pts[0]), w / 2.0, stroke.color);
+            } else if k.forces.len() == k.pts.len() {
+                // Au stylet : l'épaisseur suit la pression, segment par segment.
+                for (i, w) in k.pts.windows(2).enumerate() {
+                    let f = (k.forces[i] + k.forces[i + 1]) / 2.0;
+                    let e = crate::tactile::epaisseur(stroke.width, Some(f));
+                    painter.line_segment([at(w[0]), at(w[1])], Stroke::new(e, stroke.color));
+                    painter.circle_filled(at(w[1]), e / 2.0, stroke.color);
+                }
             } else {
                 painter.add(egui::Shape::line(
-                    pts.iter().copied().map(at).collect(),
+                    k.pts.iter().copied().map(at).collect(),
                     stroke,
                 ));
             }
@@ -2773,6 +3233,7 @@ impl SlidesApp {
         self.qr_window(ctx);
         self.album_window(ctx);
         self.kiosk_window(ctx);
+        self.gif_window(ctx);
     }
 
     /// Après une répétition : garder le minutage ?
@@ -2783,7 +3244,7 @@ impl SlidesApp {
         let total: f64 = times.iter().sum();
         let mut garder = false;
         let mut fermer = false;
-        egui::Window::new(tr("Minutage répété"))
+        crate::tactile::fenetre(egui::Window::new(tr("Minutage répété")), ctx)
             .collapsible(false)
             .resizable(false)
             .anchor(Align2::CENTER_CENTER, [0.0, 0.0])
@@ -2858,7 +3319,7 @@ impl SlidesApp {
         let mut ouvert = true;
         let mut choisi = None;
         let ratio = self.deck.aspect.ratio();
-        egui::Window::new(tr("✨ Embellir"))
+        crate::tactile::fenetre(egui::Window::new(tr("✨ Embellir")), ctx)
             .open(&mut ouvert)
             .default_width(620.0)
             .resizable(true)
@@ -2921,7 +3382,7 @@ impl SlidesApp {
         let mut ouvert = true;
         let mut creer = false;
         let ratio = apercu.aspect.ratio();
-        egui::Window::new(tr("Nouvelle présentation depuis un texte"))
+        crate::tactile::fenetre(egui::Window::new(tr("Nouvelle présentation depuis un texte")), ctx)
             .open(&mut ouvert)
             .default_size([860.0, 560.0])
             .resizable(true)
@@ -3019,7 +3480,7 @@ impl SlidesApp {
         };
         let mut ouvert = true;
         let mut exporter = false;
-        egui::Window::new(tr("Document de présentation"))
+        crate::tactile::fenetre(egui::Window::new(tr("Document de présentation")), ctx)
             .open(&mut ouvert)
             .collapsible(false)
             .resizable(false)
@@ -3121,7 +3582,7 @@ impl SlidesApp {
         };
         let mut ouvert = true;
         let mut creer = false;
-        egui::Window::new(tr("Album photo"))
+        crate::tactile::fenetre(egui::Window::new(tr("Album photo")), ctx)
             .open(&mut ouvert)
             .collapsible(false)
             .resizable(false)
@@ -3229,7 +3690,7 @@ impl SlidesApp {
         } else {
             tr("Code QR")
         };
-        egui::Window::new(titre)
+        crate::tactile::fenetre(egui::Window::new(titre), ctx)
             .open(&mut ouvert)
             .collapsible(false)
             .resizable(false)
@@ -3309,7 +3770,7 @@ impl SlidesApp {
         let mut ouvert = true;
         let mut lancer = false;
         let k = &mut self.kiosk_settings;
-        egui::Window::new(tr("Mode kiosque"))
+        crate::tactile::fenetre(egui::Window::new(tr("Mode kiosque")), ctx)
             .open(&mut ouvert)
             .collapsible(false)
             .resizable(false)
@@ -3452,7 +3913,7 @@ impl SlidesApp {
             .rect_filled(screen, 0.0, Color32::from_black_alpha(140));
         let mut quitter = false;
         let mut rester = false;
-        egui::Window::new(tr("Quitter le mode kiosque ?"))
+        crate::tactile::fenetre(egui::Window::new(tr("Quitter le mode kiosque ?")), &ctx)
             .collapsible(false)
             .resizable(false)
             .anchor(Align2::CENTER_CENTER, Vec2::ZERO)
@@ -3482,19 +3943,7 @@ impl SlidesApp {
     /// « Exporter en images » : une image PNG par diapositive (1920 × 1080 en
     /// 16:9) dans le dossier choisi.
     fn export_images(&mut self, ctx: &egui::Context) {
-        let polices: Vec<Option<Arc<egui::FontData>>> = ctx.fonts(|f| {
-            [
-                "liberation-sans",
-                "liberation-sans-b",
-                "liberation-serif",
-                "liberation-serif-b",
-                "liberation-serif-i",
-                "liberation-serif-bi",
-            ]
-            .iter()
-            .map(|n| f.definitions().font_data.get(*n).cloned())
-            .collect()
-        });
+        let polices = polices_raster(ctx);
         let mut deck = self.deck.clone();
         deck.prune_media();
         let stem = self.stem();
@@ -3506,20 +3955,7 @@ impl SlidesApp {
                 let Some(dossier) = dialog.pick_folder().await else {
                     return;
                 };
-                let octets = |k: usize| -> &[u8] {
-                    polices
-                        .get(k)
-                        .and_then(|p| p.as_ref())
-                        .map_or(&[][..], |p| (*p.font).as_ref())
-                };
-                let fonts = RasterFonts {
-                    sans: octets(0),
-                    sans_bold: octets(1),
-                    serif: octets(2),
-                    serif_bold: octets(3),
-                    serif_italic: octets(4),
-                    serif_bold_italic: octets(5),
-                };
+                let fonts = raster_fonts(&polices);
                 let images = deck.to_png_images(&fonts, varium_slides::PNG_HEIGHT);
                 let mut erreur = None;
                 for (i, png) in images.iter().enumerate() {
@@ -3670,6 +4106,41 @@ impl SlidesApp {
 /// La « Merci ! / Questions ? » de clôture, dans la langue de l'interface.
 /// Les images PNG et JPEG d'un dossier (sans les sous-dossiers), au plus
 /// [`varium_slides::MAX_ALBUM_IMAGES`], chacune d'au plus 20 Mo.
+/// Les polices du rendu en images (export PNG et GIF), prises dans egui.
+fn polices_raster(ctx: &egui::Context) -> Vec<Option<Arc<egui::FontData>>> {
+    ctx.fonts(|f| {
+        [
+            "liberation-sans",
+            "liberation-sans-b",
+            "liberation-serif",
+            "liberation-serif-b",
+            "liberation-serif-i",
+            "liberation-serif-bi",
+        ]
+        .iter()
+        .map(|n| f.definitions().font_data.get(*n).cloned())
+        .collect()
+    })
+}
+
+/// Les polices de [`polices_raster`] pour le moteur.
+fn raster_fonts(polices: &[Option<Arc<egui::FontData>>]) -> RasterFonts<'_> {
+    let octets = |k: usize| -> &[u8] {
+        polices
+            .get(k)
+            .and_then(|p| p.as_ref())
+            .map_or(&[][..], |p| (*p.font).as_ref())
+    };
+    RasterFonts {
+        sans: octets(0),
+        sans_bold: octets(1),
+        serif: octets(2),
+        serif_bold: octets(3),
+        serif_italic: octets(4),
+        serif_bold_italic: octets(5),
+    }
+}
+
 fn read_album_folder(dir: &std::path::Path) -> Vec<AlbumImage> {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return Vec::new();
@@ -4081,6 +4552,7 @@ fn show_slide(
     black: bool,
     textures: &mut Textures,
     zoom: Option<(f32, f32)>,
+    quiz: Option<QuizShow>,
 ) {
     ui.painter().rect_filled(screen, 0.0, Color32::BLACK);
     if black {
@@ -4106,7 +4578,7 @@ fn show_slide(
         _ => {}
     }
     let rect = display_rect(rect, zoom);
-    render_slide(ui, rect, deck, i, &values, textures);
+    render_slide_avec(ui, rect, deck, i, &values, textures, quiz);
     if tr != Transition::Aucune && t < 1.0 {
         ui.painter().rect_filled(
             screen,
@@ -4152,10 +4624,42 @@ fn handles(slide: Rect, o: &Object) -> Vec<Pos2> {
     ]
 }
 
+/// Zoom de la diapositive dans son cadre `cadre` : le point sous les doigts
+/// (`centre`) reste en place, `dep` déplace la vue ; à 100 %, pas de décalage, et
+/// la diapositive couvre toujours le cadre.
+fn zoom_canevas(
+    cadre: Rect,
+    zoom: f32,
+    pan: Vec2,
+    dz: f32,
+    dep: Vec2,
+    centre: Pos2,
+) -> (f32, Vec2) {
+    let z1 = (zoom * dz).clamp(1.0, 4.0);
+    let s0 = Rect::from_center_size(cadre.center() + pan, cadre.size() * zoom);
+    let f = (centre - s0.min) / s0.size().max(Vec2::splat(1.0));
+    let taille = cadre.size() * z1;
+    let min = centre - f * taille;
+    let mut p = (min + taille / 2.0) - cadre.center() + dep;
+    let jeu = (taille - cadre.size()) / 2.0;
+    p.x = p.x.clamp(-jeu.x, jeu.x);
+    p.y = p.y.clamp(-jeu.y, jeu.y);
+    (z1, p)
+}
+
+/// Rayon de saisie des poignées : au doigt, une cible de 44 points.
+fn rayon_poignee() -> f32 {
+    if crate::tactile::actif() {
+        crate::tactile::CIBLE / 2.0
+    } else {
+        7.0
+    }
+}
+
 /// La poignée de l'objet sous le pointeur.
 fn grip_at(slide: Rect, o: &Object, p: Pos2) -> Option<Grip> {
     let hs = handles(slide, o);
-    let k = hs.iter().position(|h| h.distance(p) <= 7.0)?;
+    let k = hs.iter().position(|h| h.distance(p) <= rayon_poignee())?;
     Some(if o.kind.is_line() {
         Grip::End(k == 1)
     } else {
@@ -4771,6 +5275,20 @@ pub fn render_slide(
     values: &Values,
     textures: &mut Textures,
 ) {
+    render_slide_avec(ui, rect, deck, i, values, textures, None);
+}
+
+/// [`render_slide`] avec l'état d'un quiz pendant le diaporama (bonne réponse
+/// révélée, minuteur).
+fn render_slide_avec(
+    ui: &egui::Ui,
+    rect: Rect,
+    deck: &Deck,
+    i: usize,
+    values: &Values,
+    textures: &mut Textures,
+    quiz: Option<QuizShow>,
+) {
     let Some(slide) = deck.slides.get(i) else {
         return;
     };
@@ -4873,8 +5391,10 @@ pub fn render_slide(
             );
         }
     }
-    // Images et formes, au-dessus du texte, dans leur ordre.
-    for o in &slide.objects {
+    // Images et formes, au-dessus du texte, dans leur ordre ; dessous, les
+    // réponses d'un quiz ou les barres des résultats (comme dans les exports).
+    let generes = quiz::objets_generes(deck, i, quiz);
+    for o in generes.iter().chain(&slide.objects) {
         draw_object(ui, rect, deck, o, &pal, values, textures);
     }
     // Pied de page et numéro, aux places que le moteur leur donne dans les exports.
@@ -4934,6 +5454,7 @@ pub fn native_menus(b: &mut crate::menubar::Builder) -> muda::Result<Vec<muda::S
                 A::ExportImages,
                 None,
             ),
+            &b.item(tr("GIF animé…"), A::ExportGif, None),
         ],
     )?;
     let file = Submenu::with_items(
@@ -4987,6 +5508,9 @@ pub fn native_menus(b: &mut crate::menubar::Builder) -> muda::Result<Vec<muda::S
         &[
             &b.item(tr("🖼 Image…"), A::InsertImage, Some("Cmd+Shift+I")),
             &b.item(tr("Code QR…"), A::InsertQr, None),
+            &sep(),
+            &b.item(tr("Quiz"), A::InsertQuiz, None),
+            &b.item(tr("Résultats"), A::InsertResults, None),
             &sep(),
         ],
     )?;
@@ -5311,6 +5835,9 @@ impl SlidesApp {
                 false,
             ),
             (A::Kiosk, n_("Mode kiosque…"), diaporama, None, false),
+            (A::ExportGif, n_("GIF animé…"), fichier, None, false),
+            (A::InsertQuiz, n_("Quiz"), insertion, None, false),
+            (A::InsertResults, n_("Résultats"), insertion, None, false),
         ]
     }
 
@@ -5486,6 +6013,40 @@ mod tests {
         );
         assert_eq!(f.width(), 1000.0);
         assert!((f.height() - 562.5).abs() < 0.01);
+    }
+
+    #[test]
+    fn pincer_la_diapositive() {
+        let cadre = Rect::from_min_size(Pos2::new(100.0, 50.0), Vec2::new(400.0, 225.0));
+        // Pincer autour d'un coin : ce point reste sous les doigts.
+        let doigts = Pos2::new(150.0, 80.0);
+        let (z, pan) = zoom_canevas(cadre, 1.0, Vec2::ZERO, 2.0, Vec2::ZERO, doigts);
+        assert_eq!(z, 2.0);
+        let vue = Rect::from_center_size(cadre.center() + pan, cadre.size() * z);
+        let f = (doigts - vue.min) / vue.size();
+        assert!((f.x - 0.125).abs() < 1e-4 && (f.y - (30.0 / 225.0)).abs() < 1e-4);
+        // La diapositive couvre toujours le cadre.
+        assert!(vue.contains_rect(cadre));
+        // Déplacer à deux doigts, sans sortir du cadre.
+        let (_, pan2) = zoom_canevas(cadre, z, pan, 1.0, Vec2::new(5000.0, 0.0), doigts);
+        assert_eq!(pan2.x, 200.0);
+        // Revenir à 100 % : centré, pas de décalage ; jamais en dessous.
+        let (z0, pan0) = zoom_canevas(cadre, z, pan2, 0.1, Vec2::ZERO, doigts);
+        assert_eq!((z0, pan0), (1.0, Vec2::ZERO));
+    }
+
+    #[test]
+    fn encre_avec_pression() {
+        let k = InkStroke {
+            slide: 0,
+            color: 1,
+            pts: vec![(0.1, 0.1), (0.2, 0.2)],
+            forces: vec![0.2, 0.9],
+        };
+        assert_eq!(k.forces.len(), k.pts.len());
+        assert!(
+            crate::tactile::epaisseur(2.0, Some(0.9)) > crate::tactile::epaisseur(2.0, Some(0.2))
+        );
     }
 
     #[test]

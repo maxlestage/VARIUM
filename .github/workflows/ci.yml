@@ -8,6 +8,9 @@ name: CI
 
 on:
   push:
+    # Les sauvegardes de travail en cours (wip/...) ne lancent rien : elles ne seraient
+    # pas fusionnées, et les minutes macOS et iPadOS coûtent cher.
+    branches-ignore: ['wip/**']
   pull_request:
   workflow_dispatch:
 
@@ -52,9 +55,42 @@ jobs:
       - run: cargo clippy -p varium --all-targets -- -D warnings
       - run: cargo test -p varium
 
+  # iPadOS : lint pour l'appareil, construction pour le simulateur, lancement dans un
+  # simulateur d'iPad (portrait puis paysage) avec captures d'écran ; échoue si
+  # l'app plante au démarrage. Captures et journaux : artefact « ipad-captures ».
+  ios:
+    name: iPadOS (simulateur)
+    runs-on: macos-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          rustup toolchain install stable --profile minimal -c clippy
+          rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ios
+      - run: cargo clippy -p varium --target aarch64-apple-ios -- -D warnings
+      # Un avertissement de clippy fait échouer le job, mais l'app est quand même
+      # construite et lancée : les captures du simulateur restent disponibles.
+      - name: Construire Varium.app (simulateur)
+        id: construire
+        if: success() || failure()
+        run: VARIUM_BUILD=${{ github.run_number }} packaging/ios/build.sh simulateur
+      - name: Lancer sur un iPad simulé, captures d'écran
+        if: (success() || failure()) && steps.construire.outcome == 'success'
+        timeout-minutes: 30
+        run: packaging/ios/simulateur.sh dist/ios/Varium.app captures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ipad-captures
+          path: captures/
+          if-no-files-found: ignore
+
   merge:
     name: Fusion dans master
-    needs: [check, site, macos]
+    needs: [check, site, macos, ios]
     if: >-
       github.event_name == 'push' && github.ref_name != 'master' &&
       !startsWith(github.ref_name, 'wip/')

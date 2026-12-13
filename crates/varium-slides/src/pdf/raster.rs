@@ -374,6 +374,29 @@ impl Deck {
     /// Les diapositives en images PNG de `height` pixels de haut (1080 donne
     /// 1920 × 1080 en 16:9, 1440 × 1080 en 4:3).
     pub fn to_png_images(&self, fonts: &RasterFonts<'_>, height: u32) -> Vec<Vec<u8>> {
+        let (width, height, images) = self.images_rvb(fonts, height, &mut |_| true);
+        images
+            .into_iter()
+            .map(|rgb| {
+                let mut png = Vec::new();
+                if let Some(img) = image::RgbImage::from_raw(width, height, rgb) {
+                    let _ =
+                        img.write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png);
+                }
+                png
+            })
+            .collect()
+    }
+
+    /// Chaque diapositive en pixels RVB (3 octets par pixel, ligne par ligne) :
+    /// (largeur, hauteur, images). `suivi(fraction)` est appelé après chaque
+    /// diapositive ; `false` arrête le rendu (les images faites sont rendues).
+    pub(crate) fn images_rvb(
+        &self,
+        fonts: &RasterFonts<'_>,
+        height: u32,
+        suivi: &mut dyn FnMut(f32) -> bool,
+    ) -> (u32, u32, Vec<Vec<u8>>) {
         let height = height.clamp(16, 4320);
         let pw = LARGEUR_PAGE;
         let ph = hauteur_diapo(self);
@@ -401,31 +424,30 @@ impl Deck {
         }
         let rendus = self.rendus();
         let slides = self.exported();
-        rendus
-            .iter()
-            .zip(slides.iter())
-            .map(|(r, sl)| {
-                let flux = page(r, sl, &nums, pw, ph);
-                let Some(mut pixmap) = Pixmap::new(width, height) else {
-                    return Vec::new();
-                };
-                pixmap.fill(tiny_skia::Color::WHITE);
-                peindre(&mut pixmap, &flux, s, ph, &polices, &images);
-                let rgb: Vec<u8> = pixmap
-                    .data()
-                    .as_chunks::<4>()
-                    .0
-                    .iter()
-                    .flat_map(|p| [p[0], p[1], p[2]])
-                    .collect();
-                let mut png = Vec::new();
-                if let Some(img) = image::RgbImage::from_raw(width, height, rgb) {
-                    let _ =
-                        img.write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png);
+        let total = rendus.len().max(1);
+        let mut out = Vec::with_capacity(rendus.len());
+        for (k, (r, sl)) in rendus.iter().zip(slides.iter()).enumerate() {
+            let flux = page(r, sl, &nums, pw, ph);
+            let rgb = match Pixmap::new(width, height) {
+                Some(mut pixmap) => {
+                    pixmap.fill(tiny_skia::Color::WHITE);
+                    peindre(&mut pixmap, &flux, s, ph, &polices, &images);
+                    pixmap
+                        .data()
+                        .as_chunks::<4>()
+                        .0
+                        .iter()
+                        .flat_map(|p| [p[0], p[1], p[2]])
+                        .collect()
                 }
-                png
-            })
-            .collect()
+                None => vec![255; width as usize * height as usize * 3],
+            };
+            out.push(rgb);
+            if !suivi((k + 1) as f32 / total as f32) {
+                break;
+            }
+        }
+        (width, height, out)
     }
 }
 

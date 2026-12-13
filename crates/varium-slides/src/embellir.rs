@@ -894,17 +894,12 @@ impl Deck {
                 }
                 let modele = self.slides[i].objects[k].clone();
                 let mut groupe = vec![(i, k)];
-                for j in i + 1..self.slides.len() {
-                    if let Some(m) = self.slides[j]
-                        .objects
-                        .iter()
-                        .enumerate()
-                        .position(|(m, o)| {
-                            o.kind == modele.kind
-                                && proches(&o.frame, &modele.frame)
-                                && !faits.contains(&(j, m))
-                        })
-                    {
+                for (j, diapo) in self.slides.iter().enumerate().skip(i + 1) {
+                    if let Some(m) = diapo.objects.iter().enumerate().position(|(m, o)| {
+                        o.kind == modele.kind
+                            && proches(&o.frame, &modele.frame)
+                            && !faits.contains(&(j, m))
+                    }) {
                         groupe.push((j, m));
                     }
                 }

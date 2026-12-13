@@ -10,6 +10,7 @@
 //! | `public/icones/`, `public/favicon.ico`, `public/favicon.svg` | les icônes (16 à 512 px, adaptatives, Apple, masque Safari) |
 //! | `public/partage/{langue}.jpg` | l'image de partage 1200 × 630 de chaque langue |
 //! | `public/captures/` | les captures du manifeste (écran large et mobile) |
+//! | `public/lancement/` | les écrans de lancement de l'iPad, en portrait et en paysage |
 //!
 //! Tout passe par [`Options::lien`] : derrière `/VARIUM` sur GitHub Pages, le manifeste,
 //! le worker et sa portée suivent. Aucun script en ligne : `pwa.js` est un fichier du
@@ -37,6 +38,35 @@ const ICONES: [(u32, bool); 6] = [
     (192, true),
     (512, true),
 ];
+
+/// Les écrans de lancement de l'iPad (pixels, en portrait) : iPad Pro 12,9", 11",
+/// 10,5", iPad Air, iPad 10,2", iPad mini, iPad 9,7". Chacun existe en portrait et en
+/// paysage dans `public/lancement/`.
+pub const LANCEMENTS_IPAD: [(u32, u32); 7] = [
+    (2048, 2732),
+    (1668, 2388),
+    (1668, 2224),
+    (1640, 2360),
+    (1620, 2160),
+    (1488, 2266),
+    (1536, 2048),
+];
+
+/// Les balises `apple-touch-startup-image` : l'écran affiché pendant l'ouverture du site
+/// installé sur l'écran d'accueil d'un iPad, pour chaque taille et orientation.
+pub fn lancements(o: &Options) -> String {
+    let mut out = String::new();
+    for (w, h) in LANCEMENTS_IPAD {
+        let (lw, lh) = (w / 2, h / 2);
+        for (orientation, fw, fh) in [("portrait", w, h), ("landscape", h, w)] {
+            out.push_str(&format!(
+                r#"<link rel="apple-touch-startup-image" media="(device-width: {lw}px) and (device-height: {lh}px) and (-webkit-device-pixel-ratio: 2) and (orientation: {orientation})" href="{}"/>"#,
+                o.lien(&format!("/lancement/ipad-{fw}x{fh}.png"))
+            ));
+        }
+    }
+    out
+}
 
 /// Les textes du partage et de l'installation, dans chaque langue.
 pub struct Partage {
@@ -264,6 +294,9 @@ pub fn balises(o: &Options, langue: Langue) -> String {
     let l = |chemin: &str| o.lien(chemin);
     format!(
         concat!(
+            // Plein écran sur iPad et iPhone : le contenu passe sous l'encoche et la barre
+            // d'accueil, le CSS garde les marges sûres (env(safe-area-inset-*)).
+            r#"<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>"#,
             r#"<link rel="manifest" href="{manifeste}"/>"#,
             r#"<meta name="theme-color" media="(prefers-color-scheme: light)" content="{clair}"/>"#,
             r#"<meta name="theme-color" media="(prefers-color-scheme: dark)" content="{sombre}"/>"#,
@@ -289,6 +322,7 @@ pub fn balises(o: &Options, langue: Langue) -> String {
             r#"<meta property="og:image:alt" content="{alt}"/>"#,
             r#"<meta name="twitter:image:alt" content="{alt}"/>"#,
             r#"<script src="{script}" defer></script>"#,
+            "{lancements}",
         ),
         manifeste = l(&format!("/{}/manifest.webmanifest", langue.code())),
         clair = COULEUR_THEME.0,
@@ -303,6 +337,7 @@ pub fn balises(o: &Options, langue: Langue) -> String {
         masque = l("/icones/masque.svg"),
         alt = echapper(p.image_alt),
         script = l("/pwa.js"),
+        lancements = lancements(o),
     )
 }
 
@@ -494,6 +529,22 @@ mod tests {
         assert!(js.contains("\"/VARIUM/site.css\""));
         assert!(js.contains("varium-site-"));
         assert!(!js.contains("\"/site.css\""));
+    }
+
+    #[test]
+    fn ecrans_de_lancement_ipad() {
+        let o = Options::new().base("/VARIUM");
+        let html = lancements(&o);
+        let dossier = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("public");
+        for (w, h) in LANCEMENTS_IPAD {
+            for (fw, fh) in [(w, h), (h, w)] {
+                let nom = format!("lancement/ipad-{fw}x{fh}.png");
+                assert!(html.contains(&format!("/VARIUM/{nom}")));
+                assert!(dossier.join(&nom).is_file(), "{nom}");
+            }
+        }
+        assert_eq!(html.matches("apple-touch-startup-image").count(), 14);
+        assert!(balises(&o, Langue::Fr).contains("viewport-fit=cover"));
     }
 
     #[test]

@@ -80,6 +80,8 @@ struct Pave {
     nom: String,
     integrer: bool,
     erreur: Option<String>,
+    /// Stylet, doigt ou souris : le stylet écarte la paume posée sur l'écran.
+    encreur: crate::tactile::Encreur,
 }
 
 fn id_pave() -> egui::Id {
@@ -372,7 +374,7 @@ impl VariumApp {
         }
         let mut ouvert = true;
         let mut inserer: Option<String> = None;
-        egui::Window::new(tr("Signature"))
+        crate::tactile::fenetre(egui::Window::new(tr("Signature")), ctx)
             .open(&mut ouvert)
             .collapsible(false)
             .resizable(false)
@@ -451,18 +453,27 @@ impl VariumApp {
                     ],
                     Stroke::new(1.0, Color32::from_gray(215)),
                 );
-                if let Some(p) = rep.interact_pointer_pos()
-                    && rep.dragged()
-                    && r.contains(p)
-                {
-                    let q = (p.x - r.left(), p.y - r.top());
-                    if pave.en_cours.last() != Some(&q) {
-                        pave.en_cours.push(q);
+                // Au stylet (Apple Pencil), au doigt ou à la souris ; la paume posée
+                // pendant que le stylet écrit est ignorée.
+                let mut fini = false;
+                for t in pave.encreur.lire(ui.ctx(), r, true) {
+                    match t {
+                        crate::tactile::Trace::Debut(p, _) | crate::tactile::Trace::Suite(p, _) => {
+                            let q = (
+                                (p.x - r.left()).clamp(0.0, r.width()),
+                                (p.y - r.top()).clamp(0.0, r.height()),
+                            );
+                            if pave.en_cours.last() != Some(&q) {
+                                pave.en_cours.push(q);
+                            }
+                        }
+                        crate::tactile::Trace::Fin => fini = true,
                     }
                 }
-                if (rep.drag_stopped() || (!rep.dragged() && !pave.en_cours.is_empty()))
-                    && !pave.en_cours.is_empty()
-                {
+                if pave.encreur.en_cours() || rep.dragged() {
+                    ui.ctx().request_repaint();
+                }
+                if fini && !pave.en_cours.is_empty() {
                     let t = signature::lisser(&std::mem::take(&mut pave.en_cours));
                     pave.traits.push(t);
                 }
