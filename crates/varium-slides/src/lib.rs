@@ -81,6 +81,7 @@ mod objets;
 mod odp;
 mod pdf;
 mod plan;
+mod quiz;
 mod pptx;
 mod texte;
 mod theme;
@@ -106,6 +107,10 @@ pub use objets::{
 };
 pub use pdf::{HandoutNotes, HandoutOptions, HandoutPaper, PNG_HEIGHT, RasterFonts};
 pub use plan::{COLUMN_BREAK, OutlineEntry, outline_text, parse_outline};
+pub use quiz::{
+    ANSWER_COLORS, MAX_ANSWERS, MAX_RESULT_ITEMS, MIN_ANSWERS, Quiz, ResultItem, Results,
+    ResultsKind, answer_frames, timer_frame,
+};
 pub use texte::{MISSING_COLOR, hex_color, parse_color, readable_on, text_lines};
 pub use theme::{Palette, Theme};
 
@@ -131,6 +136,11 @@ pub enum Layout {
     TitleOnly,
     /// Vide : pas de titre ; le corps, s'il est rempli, occupe toute la diapositive.
     Blank,
+    /// Quiz : la question en titre, 2 à 6 réponses colorées, minuteur
+    /// ([`Slide::quiz`]) ; interactif dans l'export HTML.
+    Quiz,
+    /// Résultats d'un sondage : barres ou nuage de mots ([`Slide::results`]).
+    Results,
 }
 
 identifiants!(Layout {
@@ -141,10 +151,12 @@ identifiants!(Layout {
     Quote => "quote",
     TitleOnly => "title_only",
     Blank => "blank",
+    Quiz => "quiz",
+    Results => "results",
 });
 
 impl Layout {
-    pub const ALL: [Layout; 7] = [
+    pub const ALL: [Layout; 9] = [
         Layout::Title,
         Layout::TitleContent,
         Layout::TwoColumns,
@@ -152,6 +164,8 @@ impl Layout {
         Layout::Quote,
         Layout::TitleOnly,
         Layout::Blank,
+        Layout::Quiz,
+        Layout::Results,
     ];
 
     pub fn label(self) -> &'static str {
@@ -163,6 +177,8 @@ impl Layout {
             Layout::Quote => "Citation",
             Layout::TitleOnly => "Titre seul",
             Layout::Blank => "Vide",
+            Layout::Quiz => "Quiz",
+            Layout::Results => "Résultats",
         }
     }
 }
@@ -290,6 +306,20 @@ pub struct Slide {
         skip_serializing_if = "Option::is_none"
     )]
     pub duration: Option<f32>,
+    /// Quiz de la disposition [`Layout::Quiz`] (la question est le titre).
+    #[serde(
+        default,
+        deserialize_with = "quiz::quiz_tolerant",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub quiz: Option<Quiz>,
+    /// Résultats de la disposition [`Layout::Results`].
+    #[serde(
+        default,
+        deserialize_with = "quiz::resultats_tolerants",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub results: Option<Results>,
 }
 
 impl Slide {
@@ -648,12 +678,33 @@ impl Deck {
     }
 
     /// Les diapositives à exporter : jamais aucune (une diapositive vide sinon).
+    /// Les quiz et résultats y reçoivent leurs objets dessinés
+    /// ([`Slide::generated_objects`]), sous ceux de la diapositive.
     fn exported(&self) -> std::borrow::Cow<'_, [Slide]> {
         if self.slides.is_empty() {
-            std::borrow::Cow::Owned(vec![Slide::new(Layout::Blank)])
-        } else {
-            std::borrow::Cow::Borrowed(&self.slides)
+            return std::borrow::Cow::Owned(vec![Slide::new(Layout::Blank)]);
         }
+        let genere = |s: &Slide| {
+            (s.layout == Layout::Quiz && s.quiz.is_some())
+                || (s.layout == Layout::Results && s.results.is_some())
+        };
+        if !self.slides.iter().any(genere) {
+            return std::borrow::Cow::Borrowed(&self.slides);
+        }
+        std::borrow::Cow::Owned(
+            self.slides
+                .iter()
+                .map(|s| {
+                    let mut s = s.clone();
+                    let mut objets = s.generated_objects(&s.palette(self.theme), self.aspect);
+                    if !objets.is_empty() {
+                        objets.append(&mut s.objects);
+                        s.objects = objets;
+                    }
+                    s
+                })
+                .collect(),
+        )
     }
 }
 

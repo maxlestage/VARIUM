@@ -247,6 +247,11 @@ fn diapositive(out: &mut String, i: usize, total: usize, r: &Rendu, s: &Slide, d
         let id = format!("d{i}-{k}");
         objet_html(out, o, texte, qr.as_ref(), &id, p, deck);
     }
+    if s.layout == Layout::Quiz
+        && let Some(q) = &s.quiz
+    {
+        quiz_html(out, &q.normalized(), p, deck);
+    }
     if !r.footer.is_empty() {
         let _ = writeln!(
             out,
@@ -267,6 +272,48 @@ fn diapositive(out: &mut String, i: usize, total: usize, r: &Rendu, s: &Slide, d
         "<aside class=\"notes\" hidden>{}</aside>\n</section>",
         paras_html(&r.notes)
     );
+}
+
+/// La couche interactive d'un quiz : un bouton transparent sur chaque réponse
+/// dessinée, et le minuteur (voir `SCRIPT_QUIZ`).
+fn quiz_html(out: &mut String, q: &crate::Quiz, p: &Palette, deck: &Deck) {
+    let _ = write!(
+        out,
+        "<div class=\"quiz\" role=\"group\" aria-label=\"Quiz\" data-bonne=\"{}\" data-chrono=\"{}\">",
+        q.correct.map_or(-1, |c| c as i64),
+        q.timer
+    );
+    let vide = varium_core::Values::default();
+    for (k, (a, f)) in q
+        .answers
+        .iter()
+        .zip(crate::quiz::answer_frames(q.answers.len()))
+        .enumerate()
+    {
+        let texte: String = crate::text_lines(a, &vide)
+            .iter()
+            .map(|l| varium_core::doc::plain(l))
+            .collect::<Vec<_>>()
+            .join(" ");
+        let _ = write!(
+            out,
+            "<button type=\"button\" class=\"quiz-rep\" data-i=\"{k}\" style=\"{}\" aria-label=\"{} : {}\"></button>",
+            position(f),
+            crate::Quiz::letter(k),
+            echapper(&texte)
+        );
+    }
+    if q.timer > 0 {
+        let _ = write!(
+            out,
+            "<button type=\"button\" class=\"quiz-chrono\" style=\"{};background:{};color:{}\" aria-label=\"Minuteur\">{}</button>",
+            position(crate::quiz::timer_frame(deck.aspect)),
+            hex_color(p.accent),
+            hex_color(crate::texte::readable_on(p.accent)),
+            q.timer
+        );
+    }
+    out.push_str("</div>\n");
 }
 
 pub(crate) fn html(deck: &Deck) -> String {
@@ -309,6 +356,9 @@ pub(crate) fn html(deck: &Deck) -> String {
     out.push_str("<div class=\"aide\" aria-hidden=\"true\"><kbd>→</kbd> ou <kbd>espace</kbd> suivante · <kbd>←</kbd> précédente · <kbd>N</kbd> notes · <kbd>F</kbd> plein écran</div>\n");
     out.push_str("<script>\n");
     out.push_str(SCRIPT);
+    if slides.iter().any(|s| s.layout == Layout::Quiz && s.quiz.is_some()) {
+        out.push_str(SCRIPT_QUIZ);
+    }
     out.push_str("</script>\n</body>\n</html>\n");
     out
 }
@@ -524,7 +574,82 @@ fn objet_html(
     }
 }
 
+/// Quiz interactif : un clic sur une réponse la choisit et, si le quiz a une
+/// bonne réponse, la révèle ; le minuteur part quand la diapositive s'affiche
+/// (révélation à zéro) ; clic sur le minuteur ou touche R : révéler.
+const SCRIPT_QUIZ: &str = r##"(function () {
+  "use strict";
+  Array.prototype.forEach.call(document.querySelectorAll(".quiz"), function (q) {
+    var bonne = parseInt(q.getAttribute("data-bonne"), 10);
+    var duree = parseInt(q.getAttribute("data-chrono"), 10) || 0;
+    var reps = Array.prototype.slice.call(q.querySelectorAll(".quiz-rep"));
+    var chrono = q.querySelector(".quiz-chrono");
+    var slide = q.parentNode, fini = false, minuterie = 0, actif = false;
+    function reveler() {
+      if (fini) return;
+      fini = true;
+      clearInterval(minuterie);
+      q.classList.add("revele");
+      reps.forEach(function (b) {
+        var i = parseInt(b.getAttribute("data-i"), 10);
+        if (i === bonne) b.classList.add("juste");
+        else if (b.classList.contains("choisie")) b.classList.add("faux");
+      });
+      if (chrono) chrono.textContent = "0";
+    }
+    function demarrer() {
+      clearInterval(minuterie);
+      fini = false;
+      q.classList.remove("revele");
+      reps.forEach(function (b) { b.classList.remove("choisie", "juste", "faux"); });
+      if (!chrono || !duree) return;
+      var reste = duree;
+      chrono.textContent = String(reste);
+      minuterie = setInterval(function () {
+        reste -= 1;
+        chrono.textContent = String(Math.max(reste, 0));
+        if (reste <= 0) reveler();
+      }, 1000);
+    }
+    reps.forEach(function (b) {
+      b.addEventListener("click", function (e) {
+        e.stopPropagation();
+        if (fini) return;
+        reps.forEach(function (x) { x.classList.remove("choisie"); });
+        b.classList.add("choisie");
+        if (bonne >= 0) reveler();
+      });
+    });
+    if (chrono) chrono.addEventListener("click", function (e) { e.stopPropagation(); reveler(); });
+    q.varium_reveler = reveler;
+    function suivre() {
+      var a = slide.classList.contains("active");
+      if (a && !actif) demarrer();
+      if (!a && actif) clearInterval(minuterie);
+      actif = a;
+    }
+    if (window.MutationObserver) new MutationObserver(suivre).observe(slide, { attributes: true, attributeFilter: ["class"] });
+    suivre();
+  });
+  document.addEventListener("keydown", function (e) {
+    if ((e.key === "r" || e.key === "R") && !e.ctrlKey && !e.metaKey) {
+      var q = document.querySelector(".slide.active .quiz");
+      if (q && q.varium_reveler) q.varium_reveler();
+    }
+  });
+})();
+"##;
+
 const CSS: &str = r#"*{box-sizing:border-box;margin:0;padding:0}
+.quiz{position:absolute;inset:0;pointer-events:none;z-index:3}
+.quiz-rep,.quiz-chrono{position:absolute;pointer-events:auto;cursor:pointer;border:0;padding:0;margin:0;background:transparent;font:inherit;color:inherit;border-radius:calc(var(--h) * .025);transition:background .25s,box-shadow .25s}
+.quiz-rep:hover,.quiz-rep:focus-visible{box-shadow:inset 0 0 0 calc(var(--h) * .006) rgba(255,255,255,.7);outline:0}
+.quiz-rep.choisie{box-shadow:inset 0 0 0 calc(var(--h) * .009) #fff}
+.quiz.revele .quiz-rep{background:rgba(0,0,0,.55)}
+.quiz.revele .quiz-rep.juste{background:transparent;box-shadow:inset 0 0 0 calc(var(--h) * .01) #fff,0 0 0 calc(var(--h) * .008) #26890c}
+.quiz.revele .quiz-rep.faux{box-shadow:inset 0 0 0 calc(var(--h) * .01) #e21b3c}
+.quiz-chrono{border-radius:50%;font-weight:700;font-size:calc(var(--h) * .035);font-variant-numeric:tabular-nums}
+@media print{.quiz{display:none}}
 html,body{height:100%}
 body{background:#0c0d10;overflow:hidden;font-family:var(--sans);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;font-kerning:normal;font-variant-ligatures:common-ligatures no-contextual;cursor:default;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .scene{--vh:100vh;--h:min(var(--vh),calc(100vw / var(--r)));position:fixed;left:50%;top:50%;width:calc(var(--h) * var(--r));height:var(--h);transform:translate(-50%,-50%);overflow:hidden}

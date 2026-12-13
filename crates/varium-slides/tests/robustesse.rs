@@ -5,7 +5,10 @@
 mod commun;
 
 use commun::{compte, xml_bien_forme, zip_entries};
-use varium_slides::{Aspect, Deck, Frame, Layout, Object, ObjectKind, Slide, Theme, Transition};
+use varium_slides::{
+    Aspect, Deck, Frame, Layout, Object, ObjectKind, Quiz, ResultItem, Results, ResultsKind, Slide,
+    Theme, Transition,
+};
 
 /// Générateur pseudo-aléatoire (SplitMix64) : mêmes tirages à chaque exécution.
 struct Alea(u64);
@@ -167,6 +170,26 @@ fn diapositive(a: &mut Alea) -> Slide {
             })
             .collect(),
         duration: a.pile().then(|| a.sous(600) as f32 / 10.0),
+        quiz: a.pile().then(|| Quiz {
+            answers: (0..a.sous(9)).map(|_| chaine(a, 2)).collect(),
+            correct: a.pile().then(|| a.sous(8)),
+            timer: a.sous(5000) as u32,
+            reveal: a.pile(),
+        }),
+        results: a.pile().then(|| Results {
+            kind: if a.pile() {
+                ResultsKind::Bars
+            } else {
+                ResultsKind::WordCloud
+            },
+            items: (0..a.sous(80))
+                .map(|_| ResultItem {
+                    label: chaine(a, 2),
+                    count: [0.0, -1.0, f64::NAN, 1e300, 3.0][a.sous(5)],
+                })
+                .collect(),
+            highlight: a.pile().then(|| a.sous(90)),
+        }),
     }
 }
 
