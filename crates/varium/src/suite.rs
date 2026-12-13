@@ -77,6 +77,22 @@ const AIDE_KEYS: [KeyboardShortcut; 2] = [
     KeyboardShortcut::new(Modifiers::COMMAND, Key::Slash),
 ];
 
+/// Une touche de modification (⌘, Ctrl, Maj, Option) : la tenir seule n'est pas
+/// « une autre touche » pour l'aperçu des raccourcis.
+fn touche_de_modification(k: Key) -> bool {
+    matches!(
+        k,
+        Key::ShiftLeft
+            | Key::ShiftRight
+            | Key::ControlLeft
+            | Key::ControlRight
+            | Key::AltLeft
+            | Key::AltRight
+            | Key::SuperLeft
+            | Key::SuperRight
+    )
+}
+
 /// Un raccourci pris par la suite, qui n'atteint donc jamais les modules.
 fn reserved(s: &KeyboardShortcut) -> bool {
     PALETTE_KEYS.contains(s) || AIDE_KEYS.contains(s)
@@ -1535,7 +1551,7 @@ impl Suite {
         let (cmd, autre, now) = ctx.input(|i| {
             (
                 i.modifiers.command,
-                !i.keys_down.is_empty()
+                i.keys_down.iter().any(|k| !touche_de_modification(*k))
                     || i.pointer.any_down()
                     || i.modifiers.shift
                     || i.modifiers.alt,

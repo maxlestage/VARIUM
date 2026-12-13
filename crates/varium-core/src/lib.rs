@@ -16,6 +16,7 @@ pub mod autocorrect;
 pub mod calc;
 pub mod check;
 pub mod collage;
+pub mod comparer;
 pub mod conditions;
 pub mod critic;
 pub mod detection;
@@ -68,5 +69,6 @@ pub use render::{
 };
 
 pub use doc::{Align, Para, Run, Stats, Style, Table, document, stats};
+pub use comparer::{CompareOptions, CompareSummary, Comparison, ParaChange, compare, compare_with};
 pub use lang::Lang;
 pub use page::{DocFont, PageSetup, Paper};
