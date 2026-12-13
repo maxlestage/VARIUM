@@ -4009,7 +4009,7 @@ dependencies = [
 
 [[package]]
 name = "varium"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "arboard",
  "block2 0.6.2",
@@ -4041,7 +4041,7 @@ dependencies = [
 
 [[package]]
 name = "varium-calc"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "quick-xml 0.42.0",
  "serde",
@@ -4051,7 +4051,7 @@ dependencies = [
 
 [[package]]
 name = "varium-core"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "miniz_oxide 0.8.9",
  "quick-xml 0.42.0",
@@ -4061,7 +4061,7 @@ dependencies = [
 
 [[package]]
 name = "varium-slides"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "ab_glyph",
  "image",

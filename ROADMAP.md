@@ -96,6 +96,7 @@ Règles : pas de version web, jamais de push sur master, `.varium.json` toujours
 - [x] Idée : « Apparence selon l'heure » — bascule automatique en sépia/sombre le soir, et thème par module mémorisé — version 0.7.0
 - [x] Détection des champs à la volée — un petit badge « 3 champs possibles » dans la barre d'état quand on colle un document contenant dates et montants
 - [x] Idée : « Poser une question » par période, graphique du résultat, questions fréquentes — version 0.7.0
+- [x] Site optimisé pour l'iPad : écrans de lancement, marges sûres, cibles tactiles, mise en page tablette, carte iPad sur la page d'installation — version 0.8.0
 - [x] Site installable (PWA) : manifestes par langue, hors ligne, icônes, favicon, partage, images sociales
 - [x] Export « prêt à envoyer » : contrôle avant envoi (champs vides, révision en attente) et PDF au nom de fichier propre (`envoi.rs`, Fichier → Prêt à envoyer…)
 - [ ] Idée : « Prêt à envoyer » étendu au courriel — préparer l'objet et le corps du message depuis le titre et le premier paragraphe, ouvrir le client de messagerie avec le PDF à joindre
@@ -123,5 +124,8 @@ Règles : pas de version web, jamais de push sur master, `.varium.json` toujours
 - [ ] iPhone (`UIDeviceFamily` 1) après essais de l'interface en largeur étroite
 - [ ] Garder l'accès aux documents ouverts hors de Varium après une relance (signets de sécurité `bookmarkData`)
 - [ ] Cycle de vie par scènes (UIScene) et plusieurs fenêtres, quand winit le permettra ; exigé par Apple après iOS 26
-- [ ] Survol du pointeur et défilement au trackpad (winit 0.31), Apple Pencil (pression, double-tape)
+- [x] Interface tactile (mode tablette) : cibles de 44 pt, tiroirs et feuilles, barres au-dessus du clavier, défilement au doigt avec élan, pincer pour zoomer, appui long, Apple Pencil avec pression et rejet de la paume — version 0.8.0
+- [x] Lancement vérifié dans le simulateur iPad Pro 13" (iOS 26) : limites GPU de l'appareil, zone sûre, clavier matériel avec AccessKit — version 0.8.0
+- [ ] Rotation en paysage dans le test du simulateur (la capture « paysage » reste en portrait)
+- [ ] Survol du pointeur et défilement au trackpad (winit 0.31), double-tape de l'Apple Pencil
 - [ ] Page de l'App Store (captures, description, confidentialité) et première soumission

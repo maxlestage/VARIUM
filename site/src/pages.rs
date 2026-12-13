@@ -524,7 +524,7 @@ fn textes_ipad(langue: Langue) -> (&'static str, &'static str, [&'static str; 3]
     match langue {
         Langue::Fr => (
             "iPadOS 17 ou plus récent, tactile, Apple Pencil et Magic Keyboard",
-            "Application native en bêta sur TestFlight, bientôt sur l'App Store.",
+            "Application native pour iPad : bêta TestFlight très bientôt, puis l'App Store.",
             [
                 "Installez TestFlight depuis l'App Store.",
                 "Ouvrez l'invitation à la bêta de Varium et touchez « Installer ».",
@@ -533,7 +533,7 @@ fn textes_ipad(langue: Langue) -> (&'static str, &'static str, [&'static str; 3]
         ),
         Langue::En => (
             "iPadOS 17 or later, touch, Apple Pencil and Magic Keyboard",
-            "Native app in beta on TestFlight, coming soon to the App Store.",
+            "Native iPad app: TestFlight beta very soon, then the App Store.",
             [
                 "Install TestFlight from the App Store.",
                 "Open the Varium beta invitation and tap “Install”.",
@@ -542,7 +542,7 @@ fn textes_ipad(langue: Langue) -> (&'static str, &'static str, [&'static str; 3]
         ),
         Langue::Es => (
             "iPadOS 17 o posterior, táctil, Apple Pencil y Magic Keyboard",
-            "App nativa en beta en TestFlight, pronto en el App Store.",
+            "App nativa para iPad: beta en TestFlight muy pronto, luego el App Store.",
             [
                 "Instala TestFlight desde el App Store.",
                 "Abre la invitación a la beta de Varium y toca «Instalar».",
@@ -551,7 +551,7 @@ fn textes_ipad(langue: Langue) -> (&'static str, &'static str, [&'static str; 3]
         ),
         Langue::De => (
             "iPadOS 17 oder neuer, Touch, Apple Pencil und Magic Keyboard",
-            "Native App als Beta in TestFlight, bald im App Store.",
+            "Native iPad-App: Beta in TestFlight in Kürze, danach im App Store.",
             [
                 "Installieren Sie TestFlight aus dem App Store.",
                 "Öffnen Sie die Einladung zur Varium-Beta und tippen Sie auf „Installieren“.",
@@ -560,7 +560,7 @@ fn textes_ipad(langue: Langue) -> (&'static str, &'static str, [&'static str; 3]
         ),
         Langue::It => (
             "iPadOS 17 o successivo, touch, Apple Pencil e Magic Keyboard",
-            "App nativa in beta su TestFlight, presto sull'App Store.",
+            "App nativa per iPad: beta su TestFlight a breve, poi l'App Store.",
             [
                 "Installa TestFlight dall'App Store.",
                 "Apri l'invito alla beta di Varium e tocca «Installa».",
@@ -569,7 +569,7 @@ fn textes_ipad(langue: Langue) -> (&'static str, &'static str, [&'static str; 3]
         ),
         Langue::Pt => (
             "iPadOS 17 ou mais recente, toque, Apple Pencil e Magic Keyboard",
-            "App nativa em beta no TestFlight, em breve na App Store.",
+            "App nativa para iPad: beta no TestFlight muito em breve, depois a App Store.",
             [
                 "Instale o TestFlight a partir da App Store.",
                 "Abra o convite para a beta do Varium e toque em «Instalar».",
