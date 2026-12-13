@@ -8,6 +8,9 @@ name: CI
 
 on:
   push:
+    # Les sauvegardes de travail en cours (wip/...) ne lancent rien : elles ne seraient
+    # pas fusionnées, et les minutes macOS et iPadOS coûtent cher.
+    branches-ignore: ['wip/**']
   pull_request:
   workflow_dispatch:
 
