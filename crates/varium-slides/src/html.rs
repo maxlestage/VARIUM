@@ -356,7 +356,10 @@ pub(crate) fn html(deck: &Deck) -> String {
     out.push_str("<div class=\"aide\" aria-hidden=\"true\"><kbd>→</kbd> ou <kbd>espace</kbd> suivante · <kbd>←</kbd> précédente · <kbd>N</kbd> notes · <kbd>F</kbd> plein écran</div>\n");
     out.push_str("<script>\n");
     out.push_str(SCRIPT);
-    if slides.iter().any(|s| s.layout == Layout::Quiz && s.quiz.is_some()) {
+    if slides
+        .iter()
+        .any(|s| s.layout == Layout::Quiz && s.quiz.is_some())
+    {
         out.push_str(SCRIPT_QUIZ);
     }
     out.push_str("</script>\n</body>\n</html>\n");

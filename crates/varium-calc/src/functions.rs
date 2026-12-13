@@ -396,9 +396,15 @@ const ALIASES: &[(&str, F)] = &[
     ("PREVISION.ETS.ADD", F::PrevisionEts),
     ("_XLFN.FORECAST.ETS.CONFINT", F::PrevisionEtsConfint),
     ("COM.MICROSOFT.FORECAST.ETS.CONFINT", F::PrevisionEtsConfint),
-    ("ORG.LIBREOFFICE.FORECAST.ETS.PI.ADD", F::PrevisionEtsConfint),
+    (
+        "ORG.LIBREOFFICE.FORECAST.ETS.PI.ADD",
+        F::PrevisionEtsConfint,
+    ),
     ("_XLFN.FORECAST.ETS.SEASONALITY", F::PrevisionEtsSaison),
-    ("COM.MICROSOFT.FORECAST.ETS.SEASONALITY", F::PrevisionEtsSaison),
+    (
+        "COM.MICROSOFT.FORECAST.ETS.SEASONALITY",
+        F::PrevisionEtsSaison,
+    ),
     ("PREVISION.ETS.SAISONNALITE", F::PrevisionEtsSaison),
 ];
 
@@ -455,10 +461,9 @@ pub fn function_info(name: &str) -> Option<&'static FunctionInfo> {
 pub(crate) fn xlsx_name(id: F) -> String {
     match id {
         F::Concat => "_xlfn.CONCAT".into(),
-        F::PrevisionLineaire
-        | F::PrevisionEts
-        | F::PrevisionEtsConfint
-        | F::PrevisionEtsSaison => format!("_xlfn.{}", info(id).en),
+        F::PrevisionLineaire | F::PrevisionEts | F::PrevisionEtsConfint | F::PrevisionEtsSaison => {
+            format!("_xlfn.{}", info(id).en)
+        }
         _ => info(id).en.into(),
     }
 }
@@ -467,10 +472,9 @@ pub(crate) fn xlsx_name(id: F) -> String {
 pub(crate) fn odf_name(id: F) -> String {
     match id {
         F::Concat => "COM.MICROSOFT.CONCAT".into(),
-        F::PrevisionLineaire
-        | F::PrevisionEts
-        | F::PrevisionEtsConfint
-        | F::PrevisionEtsSaison => format!("COM.MICROSOFT.{}", info(id).en),
+        F::PrevisionLineaire | F::PrevisionEts | F::PrevisionEtsConfint | F::PrevisionEtsSaison => {
+            format!("COM.MICROSOFT.{}", info(id).en)
+        }
         _ => info(id).en.into(),
     }
 }

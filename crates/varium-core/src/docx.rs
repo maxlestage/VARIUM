@@ -130,7 +130,11 @@ fn runs_xml(runs: &[Run], d: &Rendered, m: &mut Medias) -> String {
                     .map_or_else(|| "?".to_string(), usize::to_string);
                 format!(
                     "{}<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText xml:space=\"preserve\"> PAGEREF {} \\h </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r>{}<w:r><w:fldChar w:fldCharType=\"end\"/></w:r>",
-                    run_xml(&format!("{} ", crate::renvois::mot_page(m.langue)), r, false),
+                    run_xml(
+                        &format!("{} ", crate::renvois::mot_page(m.langue)),
+                        r,
+                        false
+                    ),
                     crate::renvois::signet_docx(nom),
                     run_xml(&n, r, false)
                 )

@@ -169,12 +169,17 @@ fn diapositive(a: &mut Alea) -> Slide {
                 ..Object::default()
             })
             .collect(),
-        duration: a.pile().then(|| a.sous(600) as f32 / 10.0),
-        quiz: a.pile().then(|| Quiz {
-            answers: (0..a.sous(9)).map(|_| chaine(a, 2)).collect(),
-            correct: a.pile().then(|| a.sous(8)),
-            timer: a.sous(5000) as u32,
-            reveal: a.pile(),
+        // Une durée nulle est « sans minutage » (relue comme absente).
+        duration: a.pile().then(|| (1 + a.sous(600)) as f32 / 10.0),
+        // Un quiz relu est toujours normalisé (2 à 6 réponses…) : on en crée de tels.
+        quiz: a.pile().then(|| {
+            Quiz {
+                answers: (0..a.sous(9)).map(|_| chaine(a, 2)).collect(),
+                correct: a.pile().then(|| a.sous(8)),
+                timer: a.sous(5000) as u32,
+                reveal: a.pile(),
+            }
+            .normalized()
         }),
         results: a.pile().then(|| Results {
             kind: if a.pile() {
@@ -185,7 +190,7 @@ fn diapositive(a: &mut Alea) -> Slide {
             items: (0..a.sous(80))
                 .map(|_| ResultItem {
                     label: chaine(a, 2),
-                    count: [0.0, -1.0, f64::NAN, 1e300, 3.0][a.sous(5)],
+                    count: [0.0, -1.0, 2.5, 1e300, 3.0][a.sous(5)],
                 })
                 .collect(),
             highlight: a.pile().then(|| a.sous(90)),

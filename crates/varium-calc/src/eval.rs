@@ -864,8 +864,7 @@ impl Ctx<'_> {
     /// Les nombres d'un argument, à plat (le texte et les vides sont ignorés,
     /// une erreur se propage).
     fn liste_nombres(&self, e: &Expr) -> Res<Vec<Option<f64>>> {
-        Ok(self
-            .matrice(e)?
+        self.matrice(e)?
             .into_iter()
             .flatten()
             .map(|v| match v {
@@ -873,7 +872,7 @@ impl Ctx<'_> {
                 Value::Error(e) => Err(e),
                 _ => Ok(None),
             })
-            .collect::<Res<Vec<_>>>()?)
+            .collect()
     }
 
     /// Nombres des arguments, à la manière de SOMME : dans les plages, texte et
@@ -1701,14 +1700,20 @@ impl Ctx<'_> {
                 if log && y.iter().any(|v| *v <= 0.0) {
                     return Err(CalcError::Num);
                 }
-                let yy: Vec<f64> = if log { y.iter().map(|v| v.ln()).collect() } else { y };
+                let yy: Vec<f64> = if log {
+                    y.iter().map(|v| v.ln()).collect()
+                } else {
+                    y
+                };
                 // Observations : une ligne de variables explicatives par point.
                 let observations = |m: &[Vec<f64>]| -> Res<Vec<Vec<f64>>> {
                     let (mh, mw) = (m.len(), m.first().map_or(0, Vec::len));
                     if colonne && mh == nobs {
                         Ok(m.to_vec())
                     } else if !colonne && mw == nobs {
-                        Ok((0..nobs).map(|i| m.iter().map(|l| l[i]).collect()).collect())
+                        Ok((0..nobs)
+                            .map(|i| m.iter().map(|l| l[i]).collect())
+                            .collect())
                     } else if mh * mw == nobs && (mh == 1 || mw == 1) {
                         Ok(m.iter().flatten().map(|v| vec![*v]).collect())
                     } else {
@@ -1724,7 +1729,8 @@ impl Ctx<'_> {
                     Expr::Missing => true,
                     e => self.boolean(e)?,
                 };
-                let reg = crate::prevision::linest_interne(&yy, &x, constant).map_err(erreur_prev)?;
+                let reg =
+                    crate::prevision::linest_interne(&yy, &x, constant).map_err(erreur_prev)?;
                 if f == F::DroiteReg {
                     let stats = match a(3) {
                         Expr::Missing => false,
@@ -1749,11 +1755,17 @@ impl Ctx<'_> {
                         let m = self.matrice_nombres(e)?;
                         let (mh, mw) = (m.len(), m.first().map_or(0, Vec::len));
                         if k == 1 {
-                            (m.iter().flatten().map(|v| vec![*v]).collect(), mw == 1 || colonne && mh > 1)
+                            (
+                                m.iter().flatten().map(|v| vec![*v]).collect(),
+                                mw == 1 || colonne && mh > 1,
+                            )
                         } else if colonne && mw == k {
                             (m, true)
                         } else if !colonne && mh == k {
-                            ((0..mw).map(|i| m.iter().map(|l| l[i]).collect()).collect(), false)
+                            (
+                                (0..mw).map(|i| m.iter().map(|l| l[i]).collect()).collect(),
+                                false,
+                            )
                         } else {
                             return Err(CalcError::Ref);
                         }

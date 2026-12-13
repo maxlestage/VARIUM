@@ -63,8 +63,8 @@ mod cond;
 mod convert;
 mod csv;
 mod eval;
-mod feuille_prevision;
 mod explain;
+mod feuille_prevision;
 mod filter;
 mod flash;
 mod format;
@@ -73,9 +73,9 @@ mod gantt;
 mod i18n;
 mod import;
 mod lexer;
-mod optim;
 mod ods;
 mod ods_read;
+mod optim;
 mod parser;
 mod paste;
 mod pivot;
@@ -94,17 +94,17 @@ mod xlsx_read;
 mod xml;
 mod xmltree;
 
-pub use anomalies::{Anomaly, AnomalyKind, DuplicateGroup, MAX_ANOMALIES, MAX_ANOMALY_ROWS};
-pub use feuille_prevision::{
-    ForecastError, ForecastOptions, ForecastReport, ForecastRow, MAX_FORECAST_HORIZON,
-};
 pub use analysis::{DataShape, QuickFormat, QuickTotal};
+pub use anomalies::{Anomaly, AnomalyKind, DuplicateGroup, MAX_ANOMALIES, MAX_ANOMALY_ROWS};
 pub use bank::{
     BankImport, CATEGORIES, CategoryRule, Transaction, categorize, default_rules, parse_statement,
 };
 pub use cond::{CompareOp, CondFormat, CondFormatter, CondPaint, CondRule, CondStyle};
 pub use convert::{ECB_DAILY_URL, Quantity, RatesTable, convert, parse_ecb_xml, unit_quantity};
 pub use explain::{BinOp, ErrorCause, FormulaNode};
+pub use feuille_prevision::{
+    ForecastError, ForecastOptions, ForecastReport, ForecastRow, MAX_FORECAST_HORIZON,
+};
 pub use filter::{AutoFilter, ColumnFilter, FilterCondition};
 pub use flash::{FlashProgram, autocomplete, flash_fill};
 pub use format::{
@@ -116,10 +116,10 @@ pub use gantt::{GanttColumns, GanttError, GanttTask};
 pub use i18n::{loc, message_in, month_name};
 pub use parser::check_formula;
 pub use paste::{PasteOptions, PasteSource, PasteWhat, parse_table, smart_input};
-pub use prevision::{Ets, PrevErreur, Regression, detect_season, linest};
 pub use pivot::{
     PivotAgg, PivotCell, PivotError, PivotField, PivotFilter, PivotGroup, PivotTable, PivotValue,
 };
+pub use prevision::{Ets, PrevErreur, Regression, detect_season, linest};
 pub use question::{Answer, MAX_GROUPS, Operation, Period, QuestionError};
 pub use refs::{CellRef, MAX_COLS, MAX_ROWS, Range, col_index, col_name, quote_sheet_name};
 pub use relecture::{MAX_REMARQUES, Remarque};

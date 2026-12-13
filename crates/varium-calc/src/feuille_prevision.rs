@@ -88,8 +88,7 @@ impl ForecastError {
     pub fn message(&self) -> String {
         match self {
             ForecastError::InvalidRange => {
-                "Choisissez une ou deux colonnes : les dates (facultatives) puis les valeurs"
-                    .into()
+                "Choisissez une ou deux colonnes : les dates (facultatives) puis les valeurs".into()
             }
             ForecastError::TooFewPoints => "Il faut au moins trois valeurs pour prévoir".into(),
             ForecastError::NotNumeric(c) => {
@@ -132,7 +131,11 @@ impl Workbook {
             return Err(ForecastError::InvalidRange);
         }
         let (rows, _) = self.used_size(sheet);
-        let fin = range.end.row.min(rows.saturating_sub(1)).max(range.start.row);
+        let fin = range
+            .end
+            .row
+            .min(rows.saturating_sub(1))
+            .max(range.start.row);
         let deux = range.cols() == 2;
         let col_v = range.end.col;
         let col_t = range.start.col;
@@ -229,7 +232,11 @@ impl Workbook {
                 upper: None,
             })
             .collect();
-        rows.sort_by(|a, b| a.time.partial_cmp(&b.time).unwrap_or(std::cmp::Ordering::Equal));
+        rows.sort_by(|a, b| {
+            a.time
+                .partial_cmp(&b.time)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
         if let Some(der) = rows.last_mut() {
             der.forecast = der.value;
             der.lower = der.value;
@@ -275,11 +282,14 @@ impl Workbook {
         let cible = self.add_sheet();
         let base = loc(lang, "Prévisions");
         let mut k = 1;
-        while !self.rename_sheet(cible, &if k == 1 {
-            base.to_string()
-        } else {
-            format!("{base} {k}")
-        }) {
+        while !self.rename_sheet(
+            cible,
+            &if k == 1 {
+                base.to_string()
+            } else {
+                format!("{base} {k}")
+            },
+        ) {
             k += 1;
             if k > 1000 {
                 break;
@@ -342,7 +352,11 @@ impl Workbook {
             self.set_input(cible, a, &crate::solveur::saisie_nombre(r.time));
             self.set_format(cible, a, fmt_t);
             if let Some(v) = r.value {
-                self.set_input(cible, CellRef::new(row, 1), &crate::solveur::saisie_nombre(v));
+                self.set_input(
+                    cible,
+                    CellRef::new(row, 1),
+                    &crate::solveur::saisie_nombre(v),
+                );
             }
             if row == der {
                 for c in 2..5 {
@@ -399,7 +413,11 @@ mod tests {
         wb.set_input(0, CellRef::new(0, 1), "Ventes");
         let motif = [10.0, -5.0, 3.0, -8.0];
         for t in 0..24u32 {
-            wb.set_input(0, CellRef::new(t + 1, 0), &format!("{:02}/01/2026", t % 28 + 1));
+            wb.set_input(
+                0,
+                CellRef::new(t + 1, 0),
+                &format!("{:02}/01/2026", t % 28 + 1),
+            );
             let v = 100.0 + 2.0 * f64::from(t) + motif[t as usize % 4];
             wb.set_input(0, CellRef::new(t + 1, 1), &v.to_string());
         }
@@ -418,11 +436,17 @@ mod tests {
         assert_eq!(wb.display(s, CellRef::new(0, 1)), "Ventes");
         // Les formules de la feuille redonnent le tableau calculé.
         for (i, row) in rep.rows.iter().enumerate().skip(24) {
-            let c = wb.value(s, CellRef::new(i as u32 + 1, 2)).as_number().unwrap();
+            let c = wb
+                .value(s, CellRef::new(i as u32 + 1, 2))
+                .as_number()
+                .unwrap();
             assert!((c - row.forecast.unwrap()).abs() < 1e-6, "{i}: {c} {row:?}");
             let attendu = 100.0 + 2.0 * i as f64 + motif[i % 4];
             assert!((c - attendu).abs() < 1e-6, "{i}: {c} {attendu}");
-            let lo = wb.value(s, CellRef::new(i as u32 + 1, 3)).as_number().unwrap();
+            let lo = wb
+                .value(s, CellRef::new(i as u32 + 1, 3))
+                .as_number()
+                .unwrap();
             assert!(lo <= c + 1e-9);
         }
         assert_eq!(wb.display(s, CellRef::new(25, 0)), "25/01/2026");
@@ -455,7 +479,10 @@ mod tests {
             wb.forecast_table(0, Range::parse("A1:A9").unwrap(), &o0),
             Err(ForecastError::InvalidHorizon)
         );
-        for (t, v) in [("1", "5"), ("2", "6"), ("x", "7"), ("4", "8")].iter().enumerate() {
+        for (t, v) in [("1", "5"), ("2", "6"), ("x", "7"), ("4", "8")]
+            .iter()
+            .enumerate()
+        {
             wb.set_input(0, CellRef::new(t as u32, 2), v.0);
             wb.set_input(0, CellRef::new(t as u32, 3), v.1);
         }
@@ -470,9 +497,15 @@ mod tests {
         );
         // Une colonne seule : rang 1, 2, 3…
         wb.set_input(0, CellRef::new(2, 0), "3");
-        let r = wb.forecast_table(0, Range::parse("A1:A3").unwrap(), &o).unwrap();
+        let r = wb
+            .forecast_table(0, Range::parse("A1:A3").unwrap(), &o)
+            .unwrap();
         assert_eq!(r.rows.len(), 3 + 12);
-        assert!((r.rows[3].forecast.unwrap() - 4.0).abs() < 1e-6, "{:?}", r.rows[3]);
+        assert!(
+            (r.rows[3].forecast.unwrap() - 4.0).abs() < 1e-6,
+            "{:?}",
+            r.rows[3]
+        );
         for l in Lang::ALL {
             assert!(!ForecastError::TooFewPoints.message_in(l).is_empty());
         }

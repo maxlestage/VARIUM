@@ -310,3 +310,8 @@ Le tout suit le chemin de base (`/VARIUM` sur GitHub Pages) et n'utilise aucun s
 | `{++ajout++}`, `{--retrait--}` | modification suivie (absente des exports : version finale) |
 | `{~~ancien~>nouveau~~}` | remplacement proposé |
 | `{==passage==}{>>remarque<<}`, `{>>remarque<<}` | commentaire (« auteur · date : remarque ») |
+| `Plan du site {#fig:plan}`, `Tarifs {#tab:prix}` | légende numérotée automatiquement : « Figure 1 : Plan du site », « Tableau 1 : Tarifs » (genres `fig`, `tab`, `eq`, `sec`) |
+| `$$ E = mc^2 $$ {#eq:energie}` | équation numérotée « (1) » |
+| `# Introduction {#sec:intro}` | titre repérable ; numéroté (`1.2 Introduction`) avec le réglage de mise en page `numerotation=1.1.1` (`1`, `1.1` ou `1.1.1` niveaux) |
+| `{@fig:plan}`, `{@Fig:plan}` | renvoi : « figure 1 » (« Figure 1 » en début de phrase), lien cliquable dans la vue page, le PDF, l'HTML, l'ODT et le DOCX |
+| `{@fig:plan\|page}`, `{@fig:plan\|num}`, `{@fig:plan\|titre}` | « page 3 » (vrai numéro de page ; champ de renvoi en ODT et DOCX), le numéro seul, le texte de la légende |

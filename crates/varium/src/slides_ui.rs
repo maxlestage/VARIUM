@@ -2930,8 +2930,12 @@ impl SlidesApp {
                     crate::tactile::Trace::Suite(..) => {}
                 }
             }
-            utilise |= t.pen;
-            return utilise;
+            // Le stylo ouvert garde les clics (pas d'avance), sauf « stylet
+            // uniquement » : les doigts naviguent alors toujours.
+            utilise |= t.pen && !crate::tactile::stylet_seul();
+            if utilise || t.pen {
+                return utilise;
+            }
         }
         false
     }

@@ -50,7 +50,10 @@ impl Default for Quiz {
 
 impl Quiz {
     /// Un quiz avec ses réponses et sa bonne réponse.
-    pub fn new<S: Into<String>>(answers: impl IntoIterator<Item = S>, correct: Option<usize>) -> Quiz {
+    pub fn new<S: Into<String>>(
+        answers: impl IntoIterator<Item = S>,
+        correct: Option<usize>,
+    ) -> Quiz {
         Quiz {
             answers: answers.into_iter().map(Into::into).collect(),
             correct,
@@ -96,7 +99,14 @@ pub enum ResultsKind {
 #[serde(default)]
 pub struct ResultItem {
     pub label: String,
+    #[serde(deserialize_with = "nombre_tolerant")]
     pub count: f64,
+}
+
+/// Un nombre lu sans erreur (`null`, texte… : 0).
+fn nombre_tolerant<'de, D: Deserializer<'de>>(d: D) -> Result<f64, D::Error> {
+    let v = serde_json::Value::deserialize(d)?;
+    Ok(v.as_f64().filter(|x| x.is_finite()).unwrap_or(0.0))
 }
 
 /// Les résultats d'un sondage ou d'un quiz (le titre de la diapositive les présente).
@@ -156,7 +166,7 @@ impl Results {
                 let l = if a.trim().is_empty() {
                     Quiz::letter(i).to_string()
                 } else {
-                    format!("{} · {}", Quiz::letter(i), a.trim())
+                    format!("{} · {}", Quiz::letter(i), brut(a))
                 };
                 (l, counts.get(i).copied().unwrap_or(0.0))
             }),
@@ -206,7 +216,9 @@ impl Results {
 /// Lecture tolérante (fichier abîmé ou d'une version future : rien).
 pub(crate) fn quiz_tolerant<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Quiz>, D::Error> {
     let v = serde_json::Value::deserialize(d)?;
-    Ok(serde_json::from_value::<Quiz>(v).ok().map(|q| q.normalized()))
+    Ok(serde_json::from_value::<Quiz>(v)
+        .ok()
+        .map(|q| q.normalized()))
 }
 
 /// Lecture tolérante des résultats.
@@ -312,6 +324,25 @@ fn ligne(s: &str) -> String {
     s.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
+/// Le texte sans sa mise en forme, les signes de mise en forme échappés : prêt à
+/// être mis en gras sans casser la syntaxe.
+fn brut(s: &str) -> String {
+    let vide = varium_core::Values::default();
+    let t: String = crate::text_lines(s, &vide)
+        .iter()
+        .map(|l| varium_core::doc::plain(l))
+        .collect::<Vec<_>>()
+        .join(" ");
+    let mut out = String::with_capacity(t.len());
+    for c in ligne(&t).chars() {
+        if matches!(c, '*' | '_' | '~' | '=' | '{' | '\\' | '|' | '$') {
+            out.push('\\');
+        }
+        out.push(c);
+    }
+    out
+}
+
 fn objets_quiz(q: &Quiz, p: &Palette, aspect: Aspect) -> Vec<Object> {
     let mut out = Vec::new();
     let cadres = answer_frames(q.answers.len());
@@ -379,7 +410,7 @@ fn objets_barres(r: &Results, p: &Palette) -> Vec<Object> {
     let x_barre = AREA.x + w_lib + 0.015;
     let w_val = 0.13;
     let w_barre_max = AREA.right() - x_barre - w_val - 0.01;
-    let taille = (h * 0.5).clamp(0.022, 0.04);
+    let taille = (h * 0.55).clamp(0.024, 0.045);
     let mut out = Vec::new();
     for (k, it) in items.iter().enumerate() {
         let y = AREA.y + k as f32 * pas + (pas - h) / 2.0;
@@ -394,7 +425,7 @@ fn objets_barres(r: &Results, p: &Palette) -> Vec<Object> {
         // Libellé, aligné sur la barre.
         out.push(Object {
             text: if mis_en_valeur {
-                format!("**{}**", ligne(&it.label))
+                format!("**{}**", brut(&it.label))
             } else {
                 ligne(&it.label)
             },
@@ -402,7 +433,11 @@ fn objets_barres(r: &Results, p: &Palette) -> Vec<Object> {
             text_size: taille,
             ..forme(ObjectKind::Rect, Frame::new(x_lib, y, w_lib, h))
         });
-        let frac = if max > 0.0 { (it.count / max) as f32 } else { 0.0 };
+        let frac = if max > 0.0 {
+            (it.count / max) as f32
+        } else {
+            0.0
+        };
         let wb = (w_barre_max * frac).max(0.004);
         out.push(Object {
             fill: Some(couleur),
@@ -416,8 +451,11 @@ fn objets_barres(r: &Results, p: &Palette) -> Vec<Object> {
         out.push(Object {
             text: format!("{}{pct}", nombre(it.count)),
             text_color: Some(p.muted),
-            text_size: taille * 0.9,
-            ..forme(ObjectKind::Rect, Frame::new(x_barre + wb + 0.008, y, w_val, h))
+            text_size: taille * 0.95,
+            ..forme(
+                ObjectKind::Rect,
+                Frame::new(x_barre + wb + 0.008, y, w_val, h),
+            )
         });
     }
     out
@@ -448,7 +486,7 @@ fn objets_nuage(r: &Results, p: &Palette, aspect: Aspect) -> Vec<Object> {
     let mut out = Vec::new();
     let (cx, cy) = (AREA.x + AREA.w / 2.0, AREA.y + AREA.h / 2.0);
     for (rang, (k, it)) in items.iter().enumerate() {
-        let mot = ligne(&it.label);
+        let mot = brut(&it.label);
         let lettres = mot.chars().count().clamp(1, 40) as f32;
         let mut taille = 0.03 + 0.085 * ((it.count / max).sqrt() as f32);
         let mut place = None;
@@ -467,7 +505,11 @@ fn objets_nuage(r: &Results, p: &Palette, aspect: Aspect) -> Vec<Object> {
                     && f.y >= AREA.y
                     && f.right() <= AREA.right()
                     && f.bottom() <= AREA.bottom();
-                if dedans && !places.iter().any(|g| g.inset(0.006, 0.01).overlaps(&f.inset(0.006, 0.01))) {
+                if dedans
+                    && !places
+                        .iter()
+                        .any(|g| g.inset(0.006, 0.01).overlaps(&f.inset(0.006, 0.01)))
+                {
                     place = Some(f);
                     break;
                 }
@@ -527,7 +569,10 @@ mod tests {
     #[test]
     fn objets_generes() {
         let p = Theme::Ocean.palette();
-        let mut s = Slide::new_quiz("Capitale de la France ?", Quiz::new(["Lyon", "Paris", "Nice", "Lille"], Some(1)));
+        let mut s = Slide::new_quiz(
+            "Capitale de la France ?",
+            Quiz::new(["Lyon", "Paris", "Nice", "Lille"], Some(1)),
+        );
         s.quiz.as_mut().unwrap().timer = 20;
         let o = s.generated_objects(&p, Aspect::Large);
         assert_eq!(o.len(), 5);
@@ -559,18 +604,31 @@ mod tests {
         for (i, a) in o.iter().enumerate() {
             assert!(a.frame.x >= AREA.x && a.frame.right() <= AREA.right() + 1e-6);
             for b in &o[i + 1..] {
-                assert!(!a.frame.inset(0.006, 0.01).overlaps(&b.frame.inset(0.006, 0.01)));
+                assert!(
+                    !a.frame
+                        .inset(0.006, 0.01)
+                        .overlaps(&b.frame.inset(0.006, 0.01))
+                );
             }
         }
         assert!(o[0].text_size > o[3].text_size);
         // Autres dispositions : rien.
-        assert!(Slide::new(Layout::TitleContent).generated_objects(&p, Aspect::Large).is_empty());
+        assert!(
+            Slide::new(Layout::TitleContent)
+                .generated_objects(&p, Aspect::Large)
+                .is_empty()
+        );
         let r = Results::from_lines(ResultsKind::Bars, "Oui\noui \n\nNon\n  OUI");
         assert_eq!(r.items[0].count, 3.0);
         assert_eq!(r.items[1].label, "Non");
         let r = Results::from_counts(ResultsKind::Bars, [("a", f64::NAN), ("b", -3.0)]);
         assert!(r.items.iter().all(|i| i.count == 0.0));
-        assert!(Slide::new_results("x", r).generated_objects(&p, Aspect::Large).len() == 6);
+        assert!(
+            Slide::new_results("x", r)
+                .generated_objects(&p, Aspect::Large)
+                .len()
+                == 6
+        );
     }
 
     #[test]
@@ -580,8 +638,14 @@ mod tests {
         let mut q = Quiz::new(["Lyon", "**Paris**", "Nice"], Some(1));
         q.timer = 15;
         d.slides.push(Slide::new_quiz("Capitale ?", q.clone()));
-        d.slides.push(Slide::new_results("Résultats", Results::from_quiz(&q, &[1.0, 7.0, 2.0])));
-        d.slides.push(Slide::new_results("Nuage", Results::from_words("un deux deux trois trois trois")));
+        d.slides.push(Slide::new_results(
+            "Résultats",
+            Results::from_quiz(&q, &[1.0, 7.0, 2.0]),
+        ));
+        d.slides.push(Slide::new_results(
+            "Nuage",
+            Results::from_words("un deux deux trois trois trois"),
+        ));
         let html = d.to_html();
         assert!(html.contains("class=\"quiz\""), "quiz interactif");
         assert!(html.contains("data-bonne=\"1\""));
@@ -596,7 +660,10 @@ mod tests {
         let odp = d.to_odp();
         let z = varium_core::zip::ZipReader::new(&odp).unwrap();
         let contenu = z.text("content.xml").unwrap();
-        assert!(contenu.contains("Lyon") && contenu.contains("7 (70 %)"), "odp");
+        assert!(
+            contenu.contains("Lyon") && contenu.contains("7 (70 %)"),
+            "odp"
+        );
         // Aller-retour du fichier, et lecture tolérante d'un quiz abîmé.
         let j = d.to_json();
         let relu = Deck::from_json(&j).unwrap();

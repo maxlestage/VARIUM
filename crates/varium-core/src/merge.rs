@@ -253,7 +253,11 @@ impl MergedFile {
         }
         remplir(
             tr(lang, &LIGNE, &[]),
-            &[(self.row + 1).to_string(), self.name.clone(), parts.join(" ; ")],
+            &[
+                (self.row + 1).to_string(),
+                self.name.clone(),
+                parts.join(" ; "),
+            ],
         )
     }
 }
@@ -386,7 +390,14 @@ pub fn export_each(
     format: MergeFormat,
     naming_pattern: &str,
 ) -> MergeReport {
-    export_each_with(template, rows, format, naming_pattern, &MergeOptions::default(), &mut |_| true)
+    export_each_with(
+        template,
+        rows,
+        format,
+        naming_pattern,
+        &MergeOptions::default(),
+        &mut |_| true,
+    )
 }
 
 /// [`export_each`] avec valeurs communes, mise en page et dossier, et un suivi :
@@ -450,7 +461,10 @@ pub fn export_each_with(
             }
         }
         let nom = unique(
-            format!("{dossier}{}", file_name(pattern, &v_nom, format.extension())),
+            format!(
+                "{dossier}{}",
+                file_name(pattern, &v_nom, format.extension())
+            ),
             &mut pris,
         );
         let stem = nom
@@ -529,7 +543,8 @@ mod tests {
     #[test]
     fn noms_de_fichiers() {
         let mut v = Values::default();
-        v.set("numero", "2026/012").set("client", "Café « Le Zinc » : Lyon");
+        v.set("numero", "2026/012")
+            .set("client", "Café « Le Zinc » : Lyon");
         assert_eq!(
             file_name("Facture {{numero}} - {{client}}.pdf", &v, "pdf"),
             "Facture 2026-012 - Café « Le Zinc » - Lyon.pdf"
@@ -589,18 +604,27 @@ mod tests {
             assert_eq!(r.incomplete().count(), 4);
             assert_eq!(
                 r.files[1].message_in(crate::lang::Lang::En),
-                format!("Row 2 (Factures/Facture 13 - Martin.{e}): no column for remise ; empty fields: montant")
+                format!(
+                    "Row 2 (Factures/Facture 13 - Martin.{e}): no column for remise ; empty fields: montant"
+                )
             );
             let z = crate::zip::ZipReader::new(&r.zip).unwrap();
             assert_eq!(z.names().count(), 4);
-            let premier = z.get(&noms[0]).unwrap();
+            let premier = z.get(noms[0]).unwrap();
             match format {
                 MergeFormat::Pdf => assert!(premier.starts_with(b"%PDF")),
                 _ => assert!(premier.starts_with(b"PK")),
             }
         }
         // Arrêt demandé après le premier fichier.
-        let r = export_each_with(tpl, &s, MergeFormat::Odt, "", &MergeOptions::default(), &mut |_| false);
+        let r = export_each_with(
+            tpl,
+            &s,
+            MergeFormat::Odt,
+            "",
+            &MergeOptions::default(),
+            &mut |_| false,
+        );
         assert_eq!(r.files.len(), 1);
         assert_eq!(r.files[0].name, "document 1.odt");
         let vide = export_each("x", &Sheet::default(), MergeFormat::Pdf, "{{a}}");

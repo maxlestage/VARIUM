@@ -20,7 +20,10 @@ fn close(a: f64, b: f64, tol: f64) -> bool {
 #[test]
 fn prevision_lineaire_comme_excel() {
     let mut wb = Workbook::new();
-    for (i, (y, x)) in [(6, 20), (7, 28), (9, 31), (15, 38), (21, 40)].iter().enumerate() {
+    for (i, (y, x)) in [(6, 20), (7, 28), (9, 31), (15, 38), (21, 40)]
+        .iter()
+        .enumerate()
+    {
         wb.set_input(0, CellRef::new(i as u32, 0), &y.to_string());
         wb.set_input(0, CellRef::new(i as u32, 1), &x.to_string());
     }
@@ -47,11 +50,25 @@ fn tendance_croissance_droitereg_comme_excel() {
     }
     wb.set_input(0, at("D1"), "=TENDANCE(B1:B12;A1:A12)");
     wb.set_input(0, at("D2"), "=TENDANCE(B1:B12;A1:A12;13)");
-    wb.set_input(0, at("D3"), "=INDEX(TREND(B1:B12;A1:A12;{13});1;1)".replace("{13}", "17").as_str());
+    wb.set_input(
+        0,
+        at("D3"),
+        "=INDEX(TREND(B1:B12;A1:A12;{13});1;1)"
+            .replace("{13}", "17")
+            .as_str(),
+    );
     wb.set_input(0, at("D4"), "=INDEX(DROITEREG(B1:B12;A1:A12);1;2)");
     wb.set_input(0, at("D5"), "=DROITEREG(B1:B12;A1:A12)");
-    wb.set_input(0, at("D6"), "=INDEX(DROITEREG(B1:B12;A1:A12;VRAI;VRAI);3;1)");
-    wb.set_input(0, at("D7"), "=INDEX(DROITEREG(B1:B12;A1:A12;VRAI;VRAI);3;2)");
+    wb.set_input(
+        0,
+        at("D6"),
+        "=INDEX(DROITEREG(B1:B12;A1:A12;VRAI;VRAI);3;1)",
+    );
+    wb.set_input(
+        0,
+        at("D7"),
+        "=INDEX(DROITEREG(B1:B12;A1:A12;VRAI;VRAI);3;2)",
+    );
     wb.set_input(0, at("D8"), "=SOMME(TENDANCE(B1:B12))");
     assert!(close(n(&wb, "D1"), 133953.3333333, 1e-9));
     assert!(close(n(&wb, "D2"), 146171.5151515, 1e-9));
@@ -66,7 +83,10 @@ fn tendance_croissance_droitereg_comme_excel() {
 
     // CROISSANCE : exemple de l'aide (unités vendues).
     let mut wb = Workbook::new();
-    for (i, u) in [33100, 47300, 69000, 102000, 150000, 220000].iter().enumerate() {
+    for (i, u) in [33100, 47300, 69000, 102000, 150000, 220000]
+        .iter()
+        .enumerate()
+    {
         wb.set_input(0, CellRef::new(i as u32, 0), &(11 + i).to_string());
         wb.set_input(0, CellRef::new(i as u32, 1), &u.to_string());
     }
@@ -91,7 +111,11 @@ fn regression_multiple_et_erreurs() {
         let x2 = f64::from((i * 7) % 5);
         wb.set_input(0, CellRef::new(i, 0), &x1.to_string());
         wb.set_input(0, CellRef::new(i, 1), &x2.to_string());
-        wb.set_input(0, CellRef::new(i, 2), &(2.0 * x1 - 3.0 * x2 + 5.0).to_string());
+        wb.set_input(
+            0,
+            CellRef::new(i, 2),
+            &(2.0 * x1 - 3.0 * x2 + 5.0).to_string(),
+        );
     }
     wb.set_input(0, at("E1"), "=INDEX(DROITEREG(C1:C8;A1:B8);1;1)");
     wb.set_input(0, at("E2"), "=INDEX(DROITEREG(C1:C8;A1:B8);1;2)");
@@ -120,11 +144,19 @@ fn lissage_exponentiel() {
     }
     wb.set_input(0, at("D1"), "=PREVISION.ETS(A20+3;B1:B20;A1:A20)");
     wb.set_input(0, at("D2"), "=FORECAST.ETS(A20+3;B1:B20;A1:A20;4)");
-    wb.set_input(0, at("D3"), "=PREVISION.ETS.CARACTERISTIQUESAISONNIERE(B1:B20;A1:A20)");
+    wb.set_input(
+        0,
+        at("D3"),
+        "=PREVISION.ETS.CARACTERISTIQUESAISONNIERE(B1:B20;A1:A20)",
+    );
     wb.set_input(0, at("D4"), "=PREVISION.ETS.CONFINT(A20+3;B1:B20;A1:A20)");
     wb.set_input(0, at("D5"), "=PREVISION.ETS(A1;B1:B20;A1:A20)");
     wb.set_input(0, at("D6"), "=PREVISION.ETS(A20+1;B1:B20;A1:A19)");
-    wb.set_input(0, at("D7"), "=PREVISION.ETS.CONFINT(A20+1;B1:B20;A1:A20;1,5)");
+    wb.set_input(
+        0,
+        at("D7"),
+        "=PREVISION.ETS.CONFINT(A20+1;B1:B20;A1:A20;1,5)",
+    );
     wb.set_input(0, at("D8"), "=FORECAST.ETS.SEASONALITY(A1:A20;A1:A20)");
     let attendu = 200.0 + 3.0 * 22.0 + motif[22 % 4];
     assert!(close(n(&wb, "D1"), attendu, 1e-6), "{}", n(&wb, "D1"));
@@ -147,12 +179,19 @@ fn noms_xlsx_et_ods() {
     wb.set_input(0, at("C1"), "=PREVISION.LINEAIRE(6;B1:B5;A1:A5)");
     wb.set_input(0, at("C2"), "=PREVISION.ETS(6;B1:B5;A1:A5)");
     let x = wb.to_xlsx();
-    let s = String::from_utf8_lossy(&varium_core::zip::ZipReader::new(&x).unwrap().get("xl/worksheets/sheet1.xml").unwrap().to_vec()).to_string();
+    let s = varium_core::zip::ZipReader::new(&x)
+        .unwrap()
+        .text("xl/worksheets/sheet1.xml")
+        .unwrap();
     assert!(s.contains("_xlfn.FORECAST.LINEAR"), "{s}");
     assert!(s.contains("_xlfn.FORECAST.ETS"), "{s}");
     let relu = Workbook::from_xlsx("t", &x).unwrap();
     assert_eq!(relu.value(0, at("C1")), Value::Number(11.0));
-    assert!(close(relu.value(0, at("C2")).as_number().unwrap(), 11.0, 1e-6));
+    assert!(close(
+        relu.value(0, at("C2")).as_number().unwrap(),
+        11.0,
+        1e-6
+    ));
     let relu = Workbook::from_ods("t", &wb.to_ods()).unwrap();
     assert_eq!(relu.value(0, at("C1")), Value::Number(11.0));
 }

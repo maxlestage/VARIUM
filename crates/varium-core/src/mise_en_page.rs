@@ -1731,7 +1731,9 @@ pub fn mettre_en_page(docs: &[Rendered], page: &PageSetup, o: &Options, cache: &
     let mise = une_passe(docs, page, o, cache);
     // Renvois aux numéros de page : une seconde passe avec les vrais numéros.
     let a_renvois = docs.iter().any(|d| {
-        d.paras.iter().any(|p| p.runs().iter().any(|r| r.renvoi_page().is_some()))
+        d.paras
+            .iter()
+            .any(|p| p.runs().iter().any(|r| r.renvoi_page().is_some()))
             || d.notes.iter().flatten().any(|r| r.renvoi_page().is_some())
     });
     if !a_renvois {
@@ -1859,7 +1861,10 @@ fn une_passe(docs: &[Rendered], page: &PageSetup, o: &Options, cache: &mut Cache
             .collect();
         for (k, &(i, j)) in plat.iter().enumerate() {
             let suivant = plat.get(k + 1).map(|&(a, b)| &liste[a][b]);
-            let avant = (p.pages.len(), p.pages.last().map_or(0, |pg| pg.lignes.len()));
+            let avant = (
+                p.pages.len(),
+                p.pages.last().map_or(0, |pg| pg.lignes.len()),
+            );
             p.bloc(&liste[i], j, suivant);
             if j == 0 {
                 // Étiquettes du paragraphe : position de sa première ligne placée.
@@ -2124,7 +2129,9 @@ pub fn pages_des_ancres(
     page: &PageSetup,
 ) -> std::collections::HashMap<String, usize> {
     let a_renvois = docs.iter().any(|d| {
-        d.paras.iter().any(|p| p.runs().iter().any(|r| r.renvoi_page().is_some()))
+        d.paras
+            .iter()
+            .any(|p| p.runs().iter().any(|r| r.renvoi_page().is_some()))
             || d.notes.iter().flatten().any(|r| r.renvoi_page().is_some())
     });
     let mut out = std::collections::HashMap::new();

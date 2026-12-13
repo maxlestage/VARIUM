@@ -275,7 +275,11 @@ fn champs_de_toute_la_presentation() {
 fn l_exemple_emploie_toutes_les_dispositions() {
     let deck = Deck::sample();
     assert!((6..=8).contains(&deck.slides.len()));
-    for l in Layout::ALL {
+    // Quiz et résultats ont leur propre exemple (voir `quiz.rs`).
+    for l in Layout::ALL
+        .into_iter()
+        .filter(|l| !matches!(l, Layout::Quiz | Layout::Results))
+    {
         assert!(
             deck.slides.iter().any(|s| s.layout == l),
             "disposition {} absente",
@@ -376,7 +380,9 @@ fn libelles_en_francais() {
             "Section",
             "Citation",
             "Titre seul",
-            "Vide"
+            "Vide",
+            "Quiz",
+            "Résultats"
         ]
     );
     let themes: Vec<&str> = Theme::ALL.iter().map(|t| t.label()).collect();

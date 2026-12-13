@@ -12,6 +12,9 @@
 //! comme dans Excel ; sur des séries bruitées, les résultats sont très proches
 //! sans être identiques au chiffre près.
 
+// Algèbre linéaire : les indices sont la notation naturelle des formules.
+#![allow(clippy::needless_range_loop)]
+
 use crate::optim::{nelder_mead, normal_quantile, student_quantile};
 
 /// Erreur d'une prévision (convertie en erreur de cellule par l'évaluateur).
@@ -75,7 +78,9 @@ impl Regression {
             .map(|v| v.is_finite().then_some(*v))
             .collect();
         l2.push(if constant {
-            self.intercept_error.is_finite().then_some(self.intercept_error)
+            self.intercept_error
+                .is_finite()
+                .then_some(self.intercept_error)
         } else {
             None
         });
@@ -365,8 +370,7 @@ impl Ets {
         };
         let sse = |p: &[f64]| -> f64 {
             let (a, b, g) = (p[0], p[1], p[2]);
-            if !(0.0..=1.0).contains(&a) || !(0.0..=1.0).contains(&b) || !(0.0..=1.0).contains(&g)
-            {
+            if !(0.0..=1.0).contains(&a) || !(0.0..=1.0).contains(&b) || !(0.0..=1.0).contains(&g) {
                 return f64::INFINITY;
             }
             let mut e = Etat {
@@ -399,7 +403,11 @@ impl Ets {
             sse(&[p[0], p[1], g])
         };
         let r = nelder_mead(&mut f, &best.1, &[0.05, 0.05, 0.05], 1500, 1e-12);
-        let p = if r.value < best.0 { r.x } else { best.1.to_vec() };
+        let p = if r.value < best.0 {
+            r.x
+        } else {
+            best.1.to_vec()
+        };
         let (alpha, beta, gamma) = (p[0], p[1], if m > 1 { p[2] } else { 0.0 });
         let mut e = Etat {
             level: level0,
@@ -517,11 +525,7 @@ pub(crate) fn serie_reguliere(
     if values.len() > MAX_POINTS {
         return Err(PrevErreur::Nombre);
     }
-    let mut paires: Vec<(f64, f64)> = timeline
-        .iter()
-        .zip(values)
-        .map(|(t, v)| (*t, *v))
-        .collect();
+    let mut paires: Vec<(f64, f64)> = timeline.iter().zip(values).map(|(t, v)| (*t, *v)).collect();
     if paires.iter().any(|(t, v)| !t.is_finite() || !v.is_finite()) {
         return Err(PrevErreur::Valeur);
     }
@@ -562,13 +566,13 @@ pub(crate) fn serie_reguliere(
         .windows(2)
         .map(|w| w[1].0 - w[0].0)
         .fold(f64::INFINITY, f64::min);
-    if !(pas > 0.0) {
+    if pas.is_nan() || pas <= 0.0 {
         return Err(PrevErreur::Nombre);
     }
     let debut = groupes[0].0;
     let fin = groupes[groupes.len() - 1].0;
     let longueur = ((fin - debut) / pas).round() + 1.0;
-    if !(longueur <= MAX_POINTS as f64) {
+    if longueur.is_nan() || longueur > MAX_POINTS as f64 {
         return Err(PrevErreur::Nombre);
     }
     let longueur = longueur as usize;
@@ -593,7 +597,9 @@ pub(crate) fn serie_reguliere(
                 i += 1;
             }
             None => {
-                let j = (i..longueur).find(|&j| serie[j].is_some()).unwrap_or(longueur);
+                let j = (i..longueur)
+                    .find(|&j| serie[j].is_some())
+                    .unwrap_or(longueur);
                 let avant = i.checked_sub(1).and_then(|k| serie[k]).unwrap_or(0.0);
                 let apres = serie.get(j).copied().flatten().unwrap_or(avant);
                 for (k, slot) in out.iter_mut().enumerate().take(j).skip(i) {
@@ -678,8 +684,8 @@ mod tests {
         assert!(linest_interne(&[1.0], &[vec![1.0], vec![2.0]], true).is_err());
         assert!(linest_interne(&[f64::NAN], &[vec![1.0]], true).is_err());
         // Constante nulle.
-        let r = linest_interne(&[2.0, 4.0, 6.0], &[vec![1.0], vec![2.0], vec![3.0]], false)
-            .unwrap();
+        let r =
+            linest_interne(&[2.0, 4.0, 6.0], &[vec![1.0], vec![2.0], vec![3.0]], false).unwrap();
         assert!(close(r.slopes[0], 2.0, 1e-12));
         assert_eq!(r.intercept, 0.0);
     }
@@ -768,7 +774,7 @@ mod tests {
                 let _ = e.confidence(3.0, 0.9);
             }
             let x: Vec<Vec<f64>> = (0..n).map(|i| vec![(i % 3) as f64]).collect();
-            let _ = linest_interne(&y, &x, s % 2 == 0);
+            let _ = linest_interne(&y, &x, s.is_multiple_of(2));
         }
     }
 }

@@ -7,6 +7,9 @@
 //! ([`crate::prevision`]). Aucune entrée ne peut les faire paniquer : les
 //! nombres non finis sont refusés ou remplacés, et chaque boucle est bornée.
 
+// Algèbre linéaire : les indices sont la notation naturelle des formules.
+#![allow(clippy::needless_range_loop)]
+
 /// Sens d'une contrainte linéaire.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Sens {
@@ -104,7 +107,8 @@ impl Tableau {
                     match best {
                         Some((bi, br))
                             if ratio > br + 1e-12
-                                || ((ratio - br).abs() <= 1e-12 && self.base[i] > self.base[bi]) => {}
+                                || ((ratio - br).abs() <= 1e-12
+                                    && self.base[i] > self.base[bi]) => {}
                         _ => best = Some((i, ratio)),
                     }
                 }
@@ -260,7 +264,13 @@ impl Lp {
         // Sensibilité. B⁻¹ : colonne i = colonne de `ident[i]` dans le tableau.
         let binv = |k: usize, i: usize| tab.t[k][ident[i]];
         let cb: Vec<f64> = (0..m)
-            .map(|k| if tab.base[k] < n { self.c[tab.base[k]] } else { 0.0 })
+            .map(|k| {
+                if tab.base[k] < n {
+                    self.c[tab.base[k]]
+                } else {
+                    0.0
+                }
+            })
             .collect();
         let mut duals = vec![0.0; m];
         for (i, d) in duals.iter_mut().enumerate() {
@@ -480,8 +490,7 @@ pub(crate) fn nelder_mead(
             .flat_map(|(x, _)| x.iter().zip(&simplexe[0].0).map(|(a, b)| (a - b).abs()))
             .fold(0.0, f64::max);
         let echelle = 1.0 + simplexe[0].0.iter().map(|v| v.abs()).fold(0.0, f64::max);
-        if (pire - meilleur).abs() <= tol * (1.0 + meilleur.abs()) && etendue <= 1e-7 * echelle
-        {
+        if (pire - meilleur).abs() <= tol * (1.0 + meilleur.abs()) && etendue <= 1e-7 * echelle {
             converged = true;
             break;
         }
@@ -721,7 +730,10 @@ mod tests {
     fn nelder_mead_rosenbrock() {
         let mut f = |x: &[f64]| (1.0 - x[0]).powi(2) + 100.0 * (x[1] - x[0] * x[0]).powi(2);
         let r = nelder_mead(&mut f, &[-1.2, 1.0], &[0.5, 0.5], 20_000, 1e-14);
-        assert!((r.x[0] - 1.0).abs() < 1e-4 && (r.x[1] - 1.0).abs() < 1e-4, "{r:?}");
+        assert!(
+            (r.x[0] - 1.0).abs() < 1e-4 && (r.x[1] - 1.0).abs() < 1e-4,
+            "{r:?}"
+        );
         let mut g = |_: &[f64]| f64::NAN;
         let r = nelder_mead(&mut g, &[0.0], &[1.0], 50, 1e-9);
         assert!(r.evaluations <= 60);

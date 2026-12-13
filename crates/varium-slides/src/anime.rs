@@ -12,6 +12,9 @@
 //! le temps voulu. Des limites (taille, nombre d'images) protègent la mémoire,
 //! et un suivi permet d'afficher la progression et d'annuler.
 
+// Traitement d'image : composantes et pixels indexés.
+#![allow(clippy::needless_range_loop)]
+
 use std::collections::HashMap;
 
 use varium_core::Lang;
@@ -147,8 +150,16 @@ impl std::fmt::Display for AnimationError {
 /// Une étape : une diapositive immobile, ou une image de transition.
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Etape {
-    Tenir { diapo: usize, secs: f32 },
-    Passage { de: usize, vers: usize, effet: Transition, t: f32 },
+    Tenir {
+        diapo: usize,
+        secs: f32,
+    },
+    Passage {
+        de: usize,
+        vers: usize,
+        effet: Transition,
+        t: f32,
+    },
 }
 
 fn plan(deck: &Deck, o: &AnimationOptions) -> Vec<Etape> {
@@ -470,12 +481,7 @@ fn quantifier(rgb: &[u8], w: usize, h: usize, n: usize, tramage: bool) -> (Vec<[
     }
     let mut couleurs: Vec<([u8; 3], u32)> = hist
         .values()
-        .map(|(c, s)| {
-            (
-                [0, 1, 2].map(|i| (s[i] / u64::from(*c).max(1)) as u8),
-                *c,
-            )
-        })
+        .map(|(c, s)| ([0, 1, 2].map(|i| (s[i] / u64::from(*c).max(1)) as u8), *c))
         .collect();
     couleurs.sort_unstable_by_key(|c| (c.0, c.1));
     let palette: Vec<[u8; 3]> = if couleurs.len() <= n {
@@ -492,8 +498,9 @@ fn quantifier(rgb: &[u8], w: usize, h: usize, n: usize, tramage: bool) -> (Vec<[
     // Table de la couleur la plus proche (15 bits).
     let mut cache: Vec<u16> = vec![u16::MAX; 1 << 15];
     let proche = |r: i32, g: i32, b: i32, cache: &mut Vec<u16>| -> u8 {
-        let k = (((r.clamp(0, 255) >> 3) << 10) | ((g.clamp(0, 255) >> 3) << 5) | (b.clamp(0, 255) >> 3))
-            as usize;
+        let k = (((r.clamp(0, 255) >> 3) << 10)
+            | ((g.clamp(0, 255) >> 3) << 5)
+            | (b.clamp(0, 255) >> 3)) as usize;
         if cache[k] != u16::MAX {
             return cache[k] as u8;
         }
@@ -504,7 +511,8 @@ fn quantifier(rgb: &[u8], w: usize, h: usize, n: usize, tramage: bool) -> (Vec<[
         );
         let mut best = (i32::MAX, 0usize);
         for (i, p) in palette.iter().enumerate() {
-            let d = (p[0] as i32 - cr).pow(2) * 2 + (p[1] as i32 - cg).pow(2) * 4
+            let d = (p[0] as i32 - cr).pow(2) * 2
+                + (p[1] as i32 - cg).pow(2) * 4
                 + (p[2] as i32 - cb).pow(2) * 3;
             if d < best.0 {
                 best = (d, i);
@@ -819,7 +827,11 @@ mod tests {
                         graine ^= graine << 13;
                         graine ^= graine >> 7;
                         graine ^= graine << 17;
-                        if i % 7 < 3 { 1 } else { (graine % alphabet) as u8 }
+                        if i % 7 < 3 {
+                            1
+                        } else {
+                            (graine % alphabet) as u8
+                        }
                     })
                     .collect();
                 let code_min = (64 - (alphabet - 1).leading_zeros()).max(2) as u8;
@@ -832,8 +844,7 @@ mod tests {
     #[test]
     fn quantification() {
         // Peu de couleurs : palette exacte.
-        let rgb: Vec<u8> = [[255, 0, 0], [0, 0, 255], [255, 0, 0], [10, 200, 30]]
-            .concat();
+        let rgb: Vec<u8> = [[255, 0, 0], [0, 0, 255], [255, 0, 0], [10, 200, 30]].concat();
         let (p, i) = quantifier(&rgb, 2, 2, 256, true);
         assert_eq!(p.len(), 3);
         for (k, px) in rgb.chunks(3).enumerate() {
@@ -916,17 +927,6 @@ mod tests {
             })
             .unwrap();
         assert!(gif.starts_with(b"GIF89a") && gif.ends_with(b";"));
-        if let Ok(chemin) = std::env::var("VARIUM_GIF_TEST") {
-            let o2 = GifOptions {
-                animation: AnimationOptions {
-                    height: 270,
-                    ..o.animation
-                },
-                ..o
-            };
-            let g = Deck::sample().to_gif(&polices(), &o2, &mut |_| true).unwrap();
-            std::fs::write(chemin, &g).unwrap();
-        }
         assert!(appels.windows(2).all(|w| w[0] <= w[1]));
         assert!((appels.last().unwrap() - 1.0).abs() < 1e-6);
         // Le GIF se relit avec le décodeur du paquet `image` s'il est présent ;
@@ -940,10 +940,7 @@ mod tests {
             d.to_gif(&polices(), &o, &mut |f| f < 0.5),
             Err(AnimationError::Cancelled)
         );
-        let petit = GifOptions {
-            max_bytes: 10,
-            ..o
-        };
+        let petit = GifOptions { max_bytes: 10, ..o };
         assert!(matches!(
             d.to_gif(&polices(), &petit, &mut |_| true),
             Err(AnimationError::TooLarge(_))

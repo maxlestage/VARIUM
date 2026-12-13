@@ -40,9 +40,16 @@ pub struct CompareOptions {
 /// Ce qui est arrivé à un paragraphe (une ligne de la source).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ParaChange {
-    Unchanged { old: usize, new: usize },
-    Added { new: usize },
-    Removed { old: usize },
+    Unchanged {
+        old: usize,
+        new: usize,
+    },
+    Added {
+        new: usize,
+    },
+    Removed {
+        old: usize,
+    },
     /// Modifié mot à mot.
     Changed {
         old: usize,
@@ -51,7 +58,10 @@ pub enum ParaChange {
         words_removed: usize,
     },
     /// Déplacé sans changement (de la ligne `old` à la ligne `new`).
-    Moved { old: usize, new: usize },
+    Moved {
+        old: usize,
+        new: usize,
+    },
 }
 
 /// Le résumé d'une comparaison.
@@ -325,8 +335,8 @@ pub fn compare_with(old_src: &str, new_src: &str, o: &CompareOptions) -> Compari
                 let mut depuis = 0;
                 if ret.len() * aj.len() <= 250_000 {
                     for &j in &aj {
-                        if let Some(p) = (depuis..ret.len())
-                            .find(|&p| ressemblance(a[ret[p]], b[j]) >= 0.5)
+                        if let Some(p) =
+                            (depuis..ret.len()).find(|&p| ressemblance(a[ret[p]], b[j]) >= 0.5)
                         {
                             paires.push((ret[p], j));
                             depuis = p + 1;
@@ -523,7 +533,10 @@ impl Comparison {
             }
             let n = m.note();
             if !n.texte.is_empty() {
-                out.push_str(&format!("\\note{{{}}}", n.texte.replace(['{', '}', '\n'], " ")));
+                out.push_str(&format!(
+                    "\\note{{{}}}",
+                    n.texte.replace(['{', '}', '\n'], " ")
+                ));
             }
             dernier = m.plage.end;
         }
@@ -555,8 +568,18 @@ mod tests {
 
     fn aller_retour(a: &str, b: &str) -> Comparison {
         let c = compare(a, b);
-        assert_eq!(tout_accepter(&c.critic), b, "accepter\n{a:?}\n{b:?}\n{}", c.critic);
-        assert_eq!(tout_refuser(&c.critic), a, "refuser\n{a:?}\n{b:?}\n{}", c.critic);
+        assert_eq!(
+            tout_accepter(&c.critic),
+            b,
+            "accepter\n{a:?}\n{b:?}\n{}",
+            c.critic
+        );
+        assert_eq!(
+            tout_refuser(&c.critic),
+            a,
+            "refuser\n{a:?}\n{b:?}\n{}",
+            c.critic
+        );
         c
     }
 
@@ -568,8 +591,16 @@ mod tests {
         assert_eq!(c.summary.changed, 2, "{:?}", c.changes);
         assert_eq!(c.summary.added, 1);
         assert_eq!(c.summary.removed, 0);
-        assert!(c.critic.starts_with("# Contrat{++ de vente++}\n"), "{}", c.critic);
-        assert!(c.critic.contains("{~~100~>120~~} euros{++ par mois++}."), "{}", c.critic);
+        assert!(
+            c.critic.starts_with("# Contrat{++ de vente++}\n"),
+            "{}",
+            c.critic
+        );
+        assert!(
+            c.critic.contains("{~~100~>120~~} euros{++ par mois++}."),
+            "{}",
+            c.critic
+        );
         assert!(c.critic.contains("{++Une nouvelle clause.\n++}"));
         assert_eq!(c.summary.words_added, 8);
         assert_eq!(c.summary.words_removed, 1);
@@ -595,7 +626,10 @@ mod tests {
         assert_eq!(c.summary.added + c.summary.removed, 0);
         assert!(c.critic.contains("Paragraphe déplacé"), "{}", c.critic);
         let marques = crate::critic::marques(&c.critic);
-        assert!(marques.iter().all(|m| m.note().auteur == "Max"), "{marques:?}");
+        assert!(
+            marques.iter().all(|m| m.note().auteur == "Max"),
+            "{marques:?}"
+        );
         // Signature des ajouts ordinaires.
         let c = compare_with("a", "a\nb", &o);
         assert!(c.critic.contains("{>>Max · 2026-12-13<<}"), "{}", c.critic);
@@ -677,10 +711,16 @@ mod tests {
 
     #[test]
     fn version_imprimable() {
-        let c = compare("# Titre\nBonjour Marc.", "# Titre\nBonjour Julie.\n- nouvelle puce");
+        let c = compare(
+            "# Titre\nBonjour Marc.",
+            "# Titre\nBonjour Julie.\n- nouvelle puce",
+        );
         let s = c.redline_source(Lang::Fr);
         assert!(s.starts_with("## Comparaison des versions\n"), "{s}");
-        assert!(s.contains("{couleur:#c62828}~~Marc~~{/} {couleur:#1a7f37}__Julie__{/}"), "{s}");
+        assert!(
+            s.contains("{couleur:#c62828}~~Marc~~{/} {couleur:#1a7f37}__Julie__{/}"),
+            "{s}"
+        );
         assert!(s.contains("- {couleur:#1a7f37}__nouvelle puce__{/}"), "{s}");
         let pdf = c.redline_pdf(
             "Comparaison",

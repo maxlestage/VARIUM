@@ -125,9 +125,7 @@ impl GoalSeekError {
         match self {
             GoalSeekError::InvalidCell => "Cellule ou feuille introuvable".into(),
             GoalSeekError::InvalidTarget => "La valeur à atteindre doit être un nombre".into(),
-            GoalSeekError::NotAFormula => {
-                "La cellule à définir doit contenir une formule".into()
-            }
+            GoalSeekError::NotAFormula => "La cellule à définir doit contenir une formule".into(),
             GoalSeekError::ChangingIsFormula => {
                 "La cellule à modifier doit contenir une valeur, pas une formule".into()
             }
@@ -733,10 +731,7 @@ impl Workbook {
         let mut binaires: Vec<usize> = Vec::new();
         for k in &model.constraints {
             if k.cells.area() > MAX_SOLVER_CONSTRAINTS as u64 {
-                return invalide(
-                    res,
-                    format!("{MAX_SOLVER_CONSTRAINTS} contraintes au plus"),
-                );
+                return invalide(res, format!("{MAX_SOLVER_CONSTRAINTS} contraintes au plus"));
             }
             for (i, c) in k.cells.iter().enumerate() {
                 match k.kind {
@@ -768,8 +763,7 @@ impl Workbook {
                             ConstraintRhs::Cells(r) => {
                                 let cible = if r.area() == 1 {
                                     r.start
-                                } else if r.rows() == k.cells.rows() && r.cols() == k.cells.cols()
-                                {
+                                } else if r.rows() == k.cells.rows() && r.cols() == k.cells.cols() {
                                     let dr = c.row - k.cells.start.row;
                                     let dc = c.col - k.cells.start.col;
                                     CellRef::new(r.start.row + dr, r.start.col + dc)
@@ -852,8 +846,12 @@ impl Workbook {
             );
         }
         let mut res = match lineaire {
-            Some(modele) => resoudre_lineaire(&mut sonde, model, &vars, &lignes, &entiers, &binaires, &modele, res),
-            None => resoudre_non_lineaire(&mut sonde, model, &x0, &lignes, &entiers, &binaires, &lire, res),
+            Some(modele) => resoudre_lineaire(
+                &mut sonde, model, &vars, &lignes, &entiers, &binaires, &modele, res,
+            ),
+            None => resoudre_non_lineaire(
+                &mut sonde, model, &x0, &lignes, &entiers, &binaires, &lire, res,
+            ),
         };
         if !res.is_success() {
             restaurer(&mut sonde, &original);
@@ -872,6 +870,9 @@ fn restaurer(sonde: &mut Sonde<'_>, original: &[(CellRef, String)]) {
     sonde.wb.restore_inputs(s, original);
 }
 
+/// Lecture des sorties d'un recalcul : objectif et membres g_i(x) des contraintes.
+type Lecture<'a> = &'a dyn Fn(&[Option<f64>]) -> Option<(f64, Vec<f64>)>;
+
 /// Modèle linéaire sondé : f(x) = c·x + d, g_i(x) = a_i·x + e_i.
 struct Lineaire {
     c: Vec<f64>,
@@ -882,11 +883,7 @@ struct Lineaire {
 
 /// Sonde la linéarité autour de `x0` ; `None` si le modèle ne l'est pas (ou
 /// donne des erreurs).
-fn sonder_lineaire(
-    sonde: &mut Sonde<'_>,
-    x0: &[f64],
-    lire: &dyn Fn(&[Option<f64>]) -> Option<(f64, Vec<f64>)>,
-) -> Option<Lineaire> {
+fn sonder_lineaire(sonde: &mut Sonde<'_>, x0: &[f64], lire: Lecture<'_>) -> Option<Lineaire> {
     let n = x0.len();
     let (f0, g0) = lire(&sonde.evaluer(x0))?;
     let m = g0.len();
@@ -1064,7 +1061,11 @@ fn resoudre_lineaire(
                     ConstraintSensitivity {
                         cell: l.cell,
                         kind: l.kind,
-                        value: valeurs.get(1 + 2 * i).copied().flatten().unwrap_or(f64::NAN),
+                        value: valeurs
+                            .get(1 + 2 * i)
+                            .copied()
+                            .flatten()
+                            .unwrap_or(f64::NAN),
                         shadow_price: signe * sol.duals[i],
                         rhs,
                         allowable_increase: sol.rhs_range[i].0,
@@ -1085,7 +1086,7 @@ fn resoudre_non_lineaire(
     lignes: &[Ligne],
     entiers: &[usize],
     binaires: &[usize],
-    lire: &dyn Fn(&[Option<f64>]) -> Option<(f64, Vec<f64>)>,
+    lire: Lecture<'_>,
     mut res: SolverResult,
 ) -> SolverResult {
     let n = x0.len();
@@ -1146,9 +1147,10 @@ fn resoudre_non_lineaire(
                 Some((f, g)) => {
                     let v = violation(&g);
                     let c = critere(f);
-                    if meilleur.as_ref().is_none_or(|(_, bc, bv)| {
-                        (v < bv - 1e-12) || (v <= bv + 1e-12 && c < *bc)
-                    }) {
+                    if meilleur
+                        .as_ref()
+                        .is_none_or(|(_, bc, bv)| (v < bv - 1e-12) || (v <= bv + 1e-12 && c < *bc))
+                    {
                         meilleur = Some((q.clone(), c, v));
                     }
                     c / echelle + mu * (v + sortie_bornes)
@@ -1276,7 +1278,12 @@ mod tests {
 
     #[test]
     fn valeur_cible_echecs() {
-        let mut w = wb(&[("A1", "5"), ("A2", "=A1*A1"), ("A3", "=2+3"), ("A4", "texte")]);
+        let mut w = wb(&[
+            ("A1", "5"),
+            ("A2", "=A1*A1"),
+            ("A3", "=2+3"),
+            ("A4", "texte"),
+        ]);
         assert_eq!(
             w.goal_seek(0, at("A1"), 1.0, at("A2")),
             Err(GoalSeekError::NotAFormula)
@@ -1293,7 +1300,11 @@ mod tests {
         let e = w.goal_seek(0, at("A2"), -4.0, at("A1")).unwrap_err();
         assert!(matches!(e, GoalSeekError::NoConvergence { .. }), "{e:?}");
         assert_eq!(w.input(0, at("A1")), "5");
-        assert!(e.message_in(Lang::En).starts_with("No solution found"), "{}", e.message_in(Lang::En));
+        assert!(
+            e.message_in(Lang::En).starts_with("No solution found"),
+            "{}",
+            e.message_in(Lang::En)
+        );
         assert_eq!(
             w.goal_seek(0, at("A2"), f64::NAN, at("A1")),
             Err(GoalSeekError::InvalidTarget)
@@ -1355,14 +1366,33 @@ mod tests {
         assert_eq!(w.value(0, at("B1")), Value::Number(36.0));
         let s = r.sensitivity.unwrap();
         let prix: Vec<f64> = s.constraints.iter().map(|c| c.shadow_price).collect();
-        assert!((prix[0] - 0.0).abs() < 1e-9 && (prix[1] - 1.5).abs() < 1e-9 && (prix[2] - 1.0).abs() < 1e-9, "{prix:?}");
+        assert!(
+            (prix[0] - 0.0).abs() < 1e-9
+                && (prix[1] - 1.5).abs() < 1e-9
+                && (prix[2] - 1.0).abs() < 1e-9,
+            "{prix:?}"
+        );
         assert_eq!(s.constraints[2].value, 18.0);
         assert_eq!(s.variables[0].objective_coefficient, 3.0);
         assert!((s.variables[0].allowable_increase - 4.5).abs() < 1e-9);
         // Minimisation : min 3x + 5y avec x + y ≥ 2 → (2, 0), coût 6.
-        let mut w = wb(&[("A1", "1"), ("A2", "1"), ("B1", "=3*A1+5*A2"), ("C1", "=A1+A2")]);
-        let m = SolverModel::new(0, at("B1"), SolverGoal::Minimize, Range::parse("A1:A2").unwrap())
-            .with(Range::cell(at("C1")), ConstraintKind::GreaterEq, ConstraintRhs::Number(2.0));
+        let mut w = wb(&[
+            ("A1", "1"),
+            ("A2", "1"),
+            ("B1", "=3*A1+5*A2"),
+            ("C1", "=A1+A2"),
+        ]);
+        let m = SolverModel::new(
+            0,
+            at("B1"),
+            SolverGoal::Minimize,
+            Range::parse("A1:A2").unwrap(),
+        )
+        .with(
+            Range::cell(at("C1")),
+            ConstraintKind::GreaterEq,
+            ConstraintRhs::Number(2.0),
+        );
         let r = w.solve(&m);
         assert_eq!(r.status, SolverStatus::Optimal);
         assert_eq!(r.objective, 6.0);
@@ -1380,10 +1410,28 @@ mod tests {
         assert_eq!(r.status, SolverStatus::Optimal);
         assert!((r.objective - 20.0).abs() < 1e-9);
         // Entiers : max x + y ; 2x + 2y ≤ 7 → 3.
-        let mut w = wb(&[("A1", "0"), ("A2", "0"), ("B1", "=A1+A2"), ("C1", "=2*A1+2*A2")]);
-        let m = SolverModel::new(0, at("B1"), SolverGoal::Maximize, Range::parse("A1:A2").unwrap())
-            .with(Range::cell(at("C1")), ConstraintKind::LessEq, ConstraintRhs::Number(7.0))
-            .with(Range::parse("A1:A2").unwrap(), ConstraintKind::Integer, ConstraintRhs::Number(0.0));
+        let mut w = wb(&[
+            ("A1", "0"),
+            ("A2", "0"),
+            ("B1", "=A1+A2"),
+            ("C1", "=2*A1+2*A2"),
+        ]);
+        let m = SolverModel::new(
+            0,
+            at("B1"),
+            SolverGoal::Maximize,
+            Range::parse("A1:A2").unwrap(),
+        )
+        .with(
+            Range::cell(at("C1")),
+            ConstraintKind::LessEq,
+            ConstraintRhs::Number(7.0),
+        )
+        .with(
+            Range::parse("A1:A2").unwrap(),
+            ConstraintKind::Integer,
+            ConstraintRhs::Number(0.0),
+        );
         let r = w.solve(&m);
         assert_eq!(r.status, SolverStatus::Optimal);
         assert_eq!(r.objective, 3.0);
@@ -1391,12 +1439,24 @@ mod tests {
         // Infaisable : x ≥ 5 et x ≤ 2 ; les valeurs d'origine reviennent.
         let mut w = wb(&[("A1", "1"), ("B1", "=A1")]);
         let m = SolverModel::new(0, at("B1"), SolverGoal::Maximize, Range::cell(at("A1")))
-            .with(Range::cell(at("B1")), ConstraintKind::GreaterEq, ConstraintRhs::Number(5.0))
-            .with(Range::cell(at("B1")), ConstraintKind::LessEq, ConstraintRhs::Number(2.0));
+            .with(
+                Range::cell(at("B1")),
+                ConstraintKind::GreaterEq,
+                ConstraintRhs::Number(5.0),
+            )
+            .with(
+                Range::cell(at("B1")),
+                ConstraintKind::LessEq,
+                ConstraintRhs::Number(2.0),
+            );
         let r = w.solve(&m);
         assert_eq!(r.status, SolverStatus::Infeasible);
         assert_eq!(w.input(0, at("A1")), "1");
-        assert!(r.message_in(Lang::De).contains("Solver"), "{}", r.message_in(Lang::De));
+        assert!(
+            r.message_in(Lang::De).contains("Solver"),
+            "{}",
+            r.message_in(Lang::De)
+        );
         // Non borné.
         let mut w = wb(&[("A1", "1"), ("B1", "=2*A1")]);
         let m = SolverModel::new(0, at("B1"), SolverGoal::Maximize, Range::cell(at("A1")));
@@ -1404,7 +1464,11 @@ mod tests {
         // Variables libres : min (x − 3) avec x ≥ −10 → x = −10.
         let mut w = wb(&[("A1", "0"), ("B1", "=A1-3")]);
         let mut m = SolverModel::new(0, at("B1"), SolverGoal::Minimize, Range::cell(at("A1")))
-            .with(Range::cell(at("A1")), ConstraintKind::GreaterEq, ConstraintRhs::Number(-10.0));
+            .with(
+                Range::cell(at("A1")),
+                ConstraintKind::GreaterEq,
+                ConstraintRhs::Number(-10.0),
+            );
         m.non_negative = false;
         let r = w.solve(&m);
         assert_eq!(r.status, SolverStatus::Optimal);
@@ -1415,16 +1479,33 @@ mod tests {
     fn solveur_non_lineaire() {
         // min (x − 2)² + (y + 1)² + 3, y libre → (2, −1).
         let mut w = wb(&[("A1", "0"), ("A2", "0"), ("B1", "=(A1-2)^2+(A2+1)^2+3")]);
-        let mut m = SolverModel::new(0, at("B1"), SolverGoal::Minimize, Range::parse("A1:A2").unwrap());
+        let mut m = SolverModel::new(
+            0,
+            at("B1"),
+            SolverGoal::Minimize,
+            Range::parse("A1:A2").unwrap(),
+        );
         m.non_negative = false;
         let r = w.solve(&m);
         assert!(!r.linear);
         assert_eq!(r.status, SolverStatus::LocalOptimum, "{}", r.message());
-        assert!((r.values[0].1 - 2.0).abs() < 1e-3 && (r.values[1].1 + 1.0).abs() < 1e-3, "{r:?}");
+        assert!(
+            (r.values[0].1 - 2.0).abs() < 1e-3 && (r.values[1].1 + 1.0).abs() < 1e-3,
+            "{r:?}"
+        );
         // Avec contrainte : max x·y sous x + y ≤ 10 → (5, 5), 25.
         let mut w = wb(&[("A1", "1"), ("A2", "1"), ("B1", "=A1*A2"), ("C1", "=A1+A2")]);
-        let m = SolverModel::new(0, at("B1"), SolverGoal::Maximize, Range::parse("A1:A2").unwrap())
-            .with(Range::cell(at("C1")), ConstraintKind::LessEq, ConstraintRhs::Number(10.0));
+        let m = SolverModel::new(
+            0,
+            at("B1"),
+            SolverGoal::Maximize,
+            Range::parse("A1:A2").unwrap(),
+        )
+        .with(
+            Range::cell(at("C1")),
+            ConstraintKind::LessEq,
+            ConstraintRhs::Number(10.0),
+        );
         let r = w.solve(&m);
         assert_eq!(r.status, SolverStatus::LocalOptimum, "{}", r.message());
         assert!((r.objective - 25.0).abs() < 1e-3, "{r:?}");
@@ -1443,8 +1524,18 @@ mod tests {
             SolverModel::new(0, at("A1"), SolverGoal::Maximize, Range::cell(at("A1"))),
             SolverModel::new(0, at("B1"), SolverGoal::Maximize, Range::cell(at("A2"))),
             SolverModel::new(5, at("B1"), SolverGoal::Maximize, Range::cell(at("A1"))),
-            SolverModel::new(0, at("B1"), SolverGoal::Value(f64::INFINITY), Range::cell(at("A1"))),
-            SolverModel::new(0, at("B1"), SolverGoal::Maximize, Range::parse("A1:Z100").unwrap()),
+            SolverModel::new(
+                0,
+                at("B1"),
+                SolverGoal::Value(f64::INFINITY),
+                Range::cell(at("A1")),
+            ),
+            SolverModel::new(
+                0,
+                at("B1"),
+                SolverGoal::Maximize,
+                Range::parse("A1:Z100").unwrap(),
+            ),
             SolverModel::new(0, at("B1"), SolverGoal::Maximize, Range::cell(at("A1"))).with(
                 Range::cell(at("C9")),
                 ConstraintKind::Integer,
@@ -1504,15 +1595,22 @@ mod tests {
                 cells.push((format!("C{}", i + 1), format!("={p}*A1+{q}*A2")));
                 cells.push((format!("D{}", i + 1), b.to_string()));
             }
-            let refs: Vec<(&str, &str)> =
-                cells.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+            let refs: Vec<(&str, &str)> = cells
+                .iter()
+                .map(|(a, b)| (a.as_str(), b.as_str()))
+                .collect();
             let mut w = wb(&refs);
-            let m = SolverModel::new(0, at("B1"), SolverGoal::Maximize, Range::parse("A1:A2").unwrap())
-                .with(
-                    Range::parse("C1:C3").unwrap(),
-                    ConstraintKind::LessEq,
-                    ConstraintRhs::Cells(Range::parse("D1:D3").unwrap()),
-                );
+            let m = SolverModel::new(
+                0,
+                at("B1"),
+                SolverGoal::Maximize,
+                Range::parse("A1:A2").unwrap(),
+            )
+            .with(
+                Range::parse("C1:C3").unwrap(),
+                ConstraintKind::LessEq,
+                ConstraintRhs::Cells(Range::parse("D1:D3").unwrap()),
+            );
             let r = w.solve(&m);
             assert_eq!(r.status, SolverStatus::Optimal);
             let (x, y) = (r.values[0].1, r.values[1].1);

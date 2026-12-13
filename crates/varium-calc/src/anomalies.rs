@@ -87,9 +87,9 @@ impl Anomaly {
             AnomalyKind::Typo => format!(
                 "« {v} » ressemble à « {e} » ({d} fois dans la colonne) : faute de frappe ?"
             ),
-            AnomalyKind::Variant => format!(
-                "« {v} » et « {e} » ne diffèrent que par les majuscules ou les espaces"
-            ),
+            AnomalyKind::Variant => {
+                format!("« {v} » et « {e} » ne diffèrent que par les majuscules ou les espaces")
+            }
         }
     }
 
@@ -125,7 +125,11 @@ impl DuplicateGroup {
     /// Explication en français.
     pub fn explanation(&self) -> String {
         if self.exact {
-            format!("Lignes identiques : {} (« {} »)", self.lignes(), self.sample)
+            format!(
+                "Lignes identiques : {} (« {} »)",
+                self.lignes(),
+                self.sample
+            )
         } else {
             format!(
                 "Lignes presque identiques : {} (« {} »)",
@@ -240,7 +244,11 @@ impl Workbook {
         if rows == 0 || range.start.row >= rows || range.start.col >= cols {
             return None;
         }
-        let r1 = range.end.row.min(rows - 1).min(range.start.row + MAX_ANOMALY_ROWS);
+        let r1 = range
+            .end
+            .row
+            .min(rows - 1)
+            .min(range.start.row + MAX_ANOMALY_ROWS);
         let c1 = range.end.col.min(cols - 1).min(range.start.col + 255);
         let colonnes: Vec<u32> = (range.start.col..=c1).collect();
         let premiere = range.start.row;
@@ -464,14 +472,16 @@ impl Workbook {
                             continue;
                         }
                         // Les nombres doivent concorder (à 0,5 % près).
-                        let nombres_ok = nombres[i].iter().zip(&nombres[j]).all(|(a, b)| {
-                            match (a, b) {
-                                (Some(a), Some(b)) => {
-                                    (a - b).abs() <= 0.005 * a.abs().max(b.abs())
-                                }
-                                _ => true,
-                            }
-                        });
+                        let nombres_ok =
+                            nombres[i]
+                                .iter()
+                                .zip(&nombres[j])
+                                .all(|(a, b)| match (a, b) {
+                                    (Some(a), Some(b)) => {
+                                        (a - b).abs() <= 0.005 * a.abs().max(b.abs())
+                                    }
+                                    _ => true,
+                                });
                         if !nombres_ok {
                             continue;
                         }
@@ -543,7 +553,7 @@ fn aberrantes(
     let mut tri = v.clone();
     let med = mediane(&mut tri);
     let s = echelle_robuste(&v, med);
-    if !(s > 0.0) || !s.is_finite() {
+    if s.is_nan() || s <= 0.0 || !s.is_finite() {
         return;
     }
     let mut comptes: HashMap<u64, usize> = HashMap::new();
@@ -561,19 +571,24 @@ fn aberrantes(
     }
     let (lo, hi) = normales
         .iter()
-        .fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), x| (a.min(*x), b.max(*x)));
+        .fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), x| {
+            (a.min(*x), b.max(*x))
+        });
     for &(at, x) in nombres {
         let z = (x - med) / s;
-        if z.abs() <= 3.5 || comptes.get(&x.to_bits()).copied().unwrap_or(0) > nombres.len() / 10 + 1
+        if z.abs() <= 3.5
+            || comptes.get(&x.to_bits()).copied().unwrap_or(0) > nombres.len() / 10 + 1
         {
             continue;
         }
         let affiche = wb.display(sheet, at);
         // Erreur de virgule : rapport proche d'une puissance de dix.
-        let virgule = (med > 0.0 && x > 0.0).then(|| (x / med).log10()).and_then(|l| {
-            let k = l.round();
-            ((1.0..=4.0).contains(&k.abs()) && (l - k).abs() < 0.2 && k > 0.0).then_some(k)
-        });
+        let virgule = (med > 0.0 && x > 0.0)
+            .then(|| (x / med).log10())
+            .and_then(|l| {
+                let k = l.round();
+                ((1.0..=4.0).contains(&k.abs()) && (l - k).abs() < 0.2 && k > 0.0).then_some(k)
+            });
         let score = (z.abs() / 10.0).min(1.0);
         match virgule {
             Some(k) => out.push(Anomaly {
@@ -591,8 +606,16 @@ fn aberrantes(
                 cell: at,
                 column: titre.to_string(),
                 value: affiche,
-                expected: if lo.is_finite() { nombre(lo) } else { nombre(med) },
-                detail: if hi.is_finite() { nombre(hi) } else { nombre(med) },
+                expected: if lo.is_finite() {
+                    nombre(lo)
+                } else {
+                    nombre(med)
+                },
+                detail: if hi.is_finite() {
+                    nombre(hi)
+                } else {
+                    nombre(med)
+                },
                 score,
                 related: Vec::new(),
             }),
@@ -627,7 +650,7 @@ fn sauts(
     let s = echelle_robuste(&d, med);
     let mut abs: Vec<f64> = d.iter().map(|x| x.abs()).collect();
     let habituel = mediane(&mut abs);
-    if !(s > 0.0) || !s.is_finite() {
+    if s.is_nan() || s <= 0.0 || !s.is_finite() {
         return;
     }
     for i in 0..d.len() {
@@ -701,7 +724,10 @@ fn fautes(titre: &str, textes: &[(CellRef, String)], out: &mut Vec<Anomaly>) {
     // Variantes de casse ou d'espaces.
     let mut par_forme: HashMap<String, Vec<(CellRef, &str)>> = HashMap::new();
     for (at, s) in textes {
-        par_forme.entry(forme_casse(s)).or_default().push((*at, s.as_str()));
+        par_forme
+            .entry(forme_casse(s))
+            .or_default()
+            .push((*at, s.as_str()));
     }
     for groupe in par_forme.values() {
         let mut comptes: HashMap<&str, usize> = HashMap::new();
@@ -810,7 +836,10 @@ mod tests {
         assert_eq!(distance(&c("marseille"), &c("marseile"), 2), 1);
         assert_eq!(distance(&c("abc"), &c("xyzuvw"), 2), 3);
         assert_eq!(distance(&c(""), &c("ab"), 5), 2);
-        assert_eq!(forme_floue("  Élodie-Marie  DUPONT. "), "elodie marie dupont");
+        assert_eq!(
+            forme_floue("  Élodie-Marie  DUPONT. "),
+            "elodie marie dupont"
+        );
     }
 
     #[test]
@@ -822,14 +851,24 @@ mod tests {
         for (i, m) in montants.iter().enumerate() {
             l.push(vec![format!("C{i}"), m.to_string()]);
         }
-        let refs: Vec<Vec<&str>> = l.iter().map(|r| r.iter().map(String::as_str).collect()).collect();
+        let refs: Vec<Vec<&str>> = l
+            .iter()
+            .map(|r| r.iter().map(String::as_str).collect())
+            .collect();
         let lignes: Vec<&[&str]> = refs.iter().map(Vec::as_slice).collect();
         let wb = feuille(&lignes);
         let a = wb.detect_anomalies(0, tout());
-        let virgule = a.iter().find(|x| x.kind == AnomalyKind::DecimalShift).unwrap();
+        let virgule = a
+            .iter()
+            .find(|x| x.kind == AnomalyKind::DecimalShift)
+            .unwrap();
         assert_eq!(virgule.cell, CellRef::parse("B7").unwrap());
         assert_eq!(virgule.column, "Montant");
-        assert!(virgule.explanation().contains("10 fois"), "{}", virgule.explanation());
+        assert!(
+            virgule.explanation().contains("10 fois"),
+            "{}",
+            virgule.explanation()
+        );
         let ab = a.iter().find(|x| x.kind == AnomalyKind::Outlier).unwrap();
         assert_eq!(ab.cell, CellRef::parse("B11").unwrap());
         assert_eq!(a.len(), 2, "{a:#?}");
@@ -850,24 +889,40 @@ mod tests {
             "Paris", "Lyon", "Paris", "Lyon", "Pairs", "Paris", "Lyon", "lyon ", "Paris", "Lyon",
         ];
         let mut l: Vec<Vec<String>> = vec![vec!["Date".into(), "Ville".into(), "Stock".into()]];
-        for i in 0..10 {
+        for (i, ville) in villes.iter().enumerate() {
             let jour = if i == 6 { 2 } else { i + 1 };
             let stock = if i < 7 { 100 + i } else { 500 + i };
             l.push(vec![
                 format!("{jour:02}/03/2026"),
-                villes[i].into(),
+                ville.to_string(),
                 stock.to_string(),
             ]);
         }
-        let refs: Vec<Vec<&str>> = l.iter().map(|r| r.iter().map(String::as_str).collect()).collect();
+        let refs: Vec<Vec<&str>> = l
+            .iter()
+            .map(|r| r.iter().map(String::as_str).collect())
+            .collect();
         let lignes: Vec<&[&str]> = refs.iter().map(Vec::as_slice).collect();
         let wb = feuille(&lignes);
         let a = wb.detect_anomalies(0, tout());
-        let genres: Vec<(AnomalyKind, String)> = a.iter().map(|x| (x.kind, x.cell.name())).collect();
-        assert!(genres.contains(&(AnomalyKind::Typo, "B6".into())), "{genres:?}");
-        assert!(genres.contains(&(AnomalyKind::Variant, "B9".into())), "{genres:?}");
-        assert!(genres.contains(&(AnomalyKind::DateOrder, "A8".into())), "{genres:?}");
-        assert!(genres.contains(&(AnomalyKind::Jump, "C9".into())), "{genres:?}");
+        let genres: Vec<(AnomalyKind, String)> =
+            a.iter().map(|x| (x.kind, x.cell.name())).collect();
+        assert!(
+            genres.contains(&(AnomalyKind::Typo, "B6".into())),
+            "{genres:?}"
+        );
+        assert!(
+            genres.contains(&(AnomalyKind::Variant, "B9".into())),
+            "{genres:?}"
+        );
+        assert!(
+            genres.contains(&(AnomalyKind::DateOrder, "A8".into())),
+            "{genres:?}"
+        );
+        assert!(
+            genres.contains(&(AnomalyKind::Jump, "C9".into())),
+            "{genres:?}"
+        );
         let faute = a.iter().find(|x| x.kind == AnomalyKind::Typo).unwrap();
         assert_eq!(faute.expected, "Paris");
         assert_eq!(
@@ -891,8 +946,14 @@ mod tests {
         assert_eq!(g.len(), 1);
         assert_eq!(g[0].rows, vec![1, 3]);
         assert!(g[0].exact);
-        assert_eq!(g[0].explanation(), "Lignes identiques : 2, 4 (« Dupont | Paris | 100 »)");
-        assert!(g[0].explanation_in(Lang::De).starts_with("Identische Zeilen"));
+        assert_eq!(
+            g[0].explanation(),
+            "Lignes identiques : 2, 4 (« Dupont | Paris | 100 »)"
+        );
+        assert!(
+            g[0].explanation_in(Lang::De)
+                .starts_with("Identische Zeilen")
+        );
         let g = wb.find_duplicates(0, tout(), &[], true);
         assert_eq!(g.len(), 2, "{g:?}");
         assert_eq!(g[1].rows, vec![2, 5]);
@@ -913,8 +974,23 @@ mod tests {
             graine
         };
         let morceaux = [
-            "", "0", "-1", "1e300", "abc", "Abc ", "é", "01/01/2026", "31/12/1999", "=1/0",
-            "=A1", "VRAI", "12,5 %", "😀", "  ", "x".repeat(300).leak(), "12 €",
+            "",
+            "0",
+            "-1",
+            "1e300",
+            "abc",
+            "Abc ",
+            "é",
+            "01/01/2026",
+            "31/12/1999",
+            "=1/0",
+            "=A1",
+            "VRAI",
+            "12,5 %",
+            "😀",
+            "  ",
+            "x".repeat(300).leak(),
+            "12 €",
         ];
         for _ in 0..40 {
             let mut wb = Workbook::new();

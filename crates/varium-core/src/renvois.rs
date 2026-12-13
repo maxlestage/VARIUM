@@ -52,7 +52,14 @@ impl Genre {
     /// Le nom du genre dans la langue (minuscules, sauf en allemand).
     pub fn nom(self, lang: Lang) -> &'static str {
         let t: [&str; 6] = match self {
-            Genre::Figure => ["figure", "figure", "figura", "Abbildung", "figura", "figura"],
+            Genre::Figure => [
+                "figure",
+                "figure",
+                "figura",
+                "Abbildung",
+                "figura",
+                "figura",
+            ],
             Genre::Tableau => ["tableau", "table", "tabla", "Tabelle", "tabella", "tabela"],
             Genre::Equation => [
                 "équation",
@@ -62,7 +69,14 @@ impl Genre {
                 "equazione",
                 "equação",
             ],
-            Genre::Section => ["section", "section", "sección", "Abschnitt", "sezione", "secção"],
+            Genre::Section => [
+                "section",
+                "section",
+                "sección",
+                "Abschnitt",
+                "sezione",
+                "secção",
+            ],
         };
         t[indice(lang)]
     }
@@ -267,7 +281,9 @@ pub fn numeroter(
 ) -> Vec<Ancre> {
     let a_faire = |runs: &[Run], signe: char| {
         runs.iter().any(|r| match r {
-            Run::Text { text, .. } | Run::Value { text, .. } => text.contains(&format!("{{{signe}")),
+            Run::Text { text, .. } | Run::Value { text, .. } => {
+                text.contains(&format!("{{{signe}"))
+            }
             _ => false,
         })
     };
@@ -324,7 +340,7 @@ pub fn numeroter(
     let mut compteurs_titres = [0usize; 6];
     let mut numeros_titres: Vec<Option<String>> = Vec::new();
     let (mut n_fig, mut n_tab, mut n_eq) = (0usize, 0usize, 0usize);
-    for i in 0..paras.len() {
+    for (i, para) in paras.iter_mut().enumerate() {
         let ici: Vec<(Genre, String)> = trouvees
             .iter()
             .filter(|t| t.0 == i)
@@ -332,7 +348,7 @@ pub fn numeroter(
             .collect();
         // Titre : numéro selon le réglage.
         let mut numero_titre = String::new();
-        if let Para::Heading { level, runs } = &mut paras[i] {
+        if let Para::Heading { level, runs } = para {
             let l = (*level as usize).clamp(1, 6);
             if l <= n_niveaux {
                 compteurs_titres[l - 1] += 1;
@@ -359,8 +375,8 @@ pub fn numeroter(
             if ancres.iter().any(|a| a.nom == k) {
                 continue;
             }
-            let titre_para = paras[i].plain();
-            let (numero, titre) = match (genre, &mut paras[i]) {
+            let titre_para = para.plain();
+            let (numero, titre) = match (genre, &mut *para) {
                 (Genre::Section, Para::Heading { .. }) => {
                     let t = titre_para
                         .strip_prefix(&format!("{numero_titre} "))
@@ -375,7 +391,10 @@ pub fn numeroter(
                 }
                 (Genre::Equation, p) => {
                     n_eq += 1;
-                    if let Para::Text { runs, .. } | Para::Item { runs, .. } | Para::Quote { runs } = p {
+                    if let Para::Text { runs, .. }
+                    | Para::Item { runs, .. }
+                    | Para::Quote { runs } = p
+                    {
                         runs.push(Run::Text {
                             text: format!(" ({n_eq})"),
                             style: Style::default(),
@@ -392,8 +411,15 @@ pub fn numeroter(
                         n_tab
                     };
                     let mot = majuscule(genre.nom(lang));
-                    if let Para::Text { runs, .. } | Para::Item { runs, .. } | Para::Quote { runs } = p {
-                        let sep = if runs.is_empty() { "" } else { separateur(lang) };
+                    if let Para::Text { runs, .. }
+                    | Para::Item { runs, .. }
+                    | Para::Quote { runs } = p
+                    {
+                        let sep = if runs.is_empty() {
+                            ""
+                        } else {
+                            separateur(lang)
+                        };
                         runs.insert(
                             0,
                             Run::Text {
@@ -435,7 +461,10 @@ pub fn numeroter(
     }
     // 3. Renvois.
     let remplacer = |runs: &mut Vec<Run>| {
-        if !runs.iter().any(|r| matches!(r, Run::Text { text, .. } if text.contains("{@"))) {
+        if !runs
+            .iter()
+            .any(|r| matches!(r, Run::Text { text, .. } if text.contains("{@")))
+        {
             return;
         }
         let mut out = Vec::with_capacity(runs.len() + 2);
@@ -479,10 +508,7 @@ pub fn numeroter(
                 }
                 let page = matches!(m.forme.as_str(), "page" | "p");
                 out.push(Run::Value {
-                    name: format!(
-                        "{}#{k}",
-                        if page { RENVOI_PAGE } else { crate::doc::LIEN }
-                    ),
+                    name: format!("{}#{k}", if page { RENVOI_PAGE } else { crate::doc::LIEN }),
                     text: t,
                     style: *style,
                 });
@@ -583,7 +609,10 @@ mod tests {
             "Voir figure 1 et Tableau 1, 1, « Introduction »."
         );
         assert_eq!(textes[2], "Figure 1 : Plan du site");
-        assert!(textes.iter().any(|t| t == "Tableau 1 : Tarifs"), "{textes:?}");
+        assert!(
+            textes.iter().any(|t| t == "Tableau 1 : Tarifs"),
+            "{textes:?}"
+        );
         let math = r.paras.iter().find_map(|p| match p {
             Para::Math { tex } => Some(tex.clone()),
             _ => None,
@@ -592,14 +621,25 @@ mod tests {
         assert!(!textes.iter().any(|t| t.contains("{#")), "{textes:?}");
         assert_eq!(r.paras.len(), r.formats.len());
         let derniere = r.paras.last().unwrap();
-        assert!(derniere.runs().iter().any(|x| matches!(x, Run::Missing { raw, .. } if raw == "{@fig:absent}")));
+        assert!(
+            derniere
+                .runs()
+                .iter()
+                .any(|x| matches!(x, Run::Missing { raw, .. } if raw == "{@fig:absent}"))
+        );
         let page = derniere.runs().iter().find_map(|x| match x {
-            Run::Value { name, text, .. } if name.starts_with(RENVOI_PAGE) => Some((name.clone(), text.clone())),
+            Run::Value { name, text, .. } if name.starts_with(RENVOI_PAGE) => {
+                Some((name.clone(), text.clone()))
+            }
             _ => None,
         });
         assert_eq!(page, Some(("page:#fig:plan".into(), "figure 1".into())));
         // Les liens : `#fig:plan`.
-        let liens: Vec<&str> = r.paras[1].runs().iter().filter_map(|x| x.lien().map(|l| l.0)).collect();
+        let liens: Vec<&str> = r.paras[1]
+            .runs()
+            .iter()
+            .filter_map(|x| x.lien().map(|l| l.0))
+            .collect();
         assert_eq!(liens, ["#fig:plan", "#tab:prix", "#eq:e", "#sec:intro"]);
         let noms: Vec<&str> = r.ancres.iter().map(|a| a.nom.as_str()).collect();
         assert_eq!(noms, ["sec:intro", "fig:plan", "tab:prix", "eq:e"]);
@@ -618,11 +658,20 @@ mod tests {
             .filter(|p| matches!(p, Para::Heading { .. }))
             .map(Para::plain)
             .collect();
-        assert_eq!(titres, ["1 Un", "1.1 Un-un", "1.2 Un-deux", "Profond", "2 Deux"]);
+        assert_eq!(
+            titres,
+            ["1 Un", "1.1 Un-un", "1.2 Un-deux", "Profond", "2 Deux"]
+        );
         let tout: Vec<String> = r.paras.iter().map(Para::plain).collect();
-        assert!(tout.iter().any(|t| t == "Voir section 1.1 p. 1.1."), "{tout:?}");
+        assert!(
+            tout.iter().any(|t| t == "Voir section 1.1 p. 1.1."),
+            "{tout:?}"
+        );
         // La table des matières reprend les numéros.
-        assert!(tout.iter().any(|t| t.starts_with("1.2 Un-deux")), "{tout:?}");
+        assert!(
+            tout.iter().any(|t| t.starts_with("1.2 Un-deux")),
+            "{tout:?}"
+        );
         let r = rendu("Légende {#fig:x}\n{@fig:x}", "", Lang::De);
         assert_eq!(r.paras[0].plain(), "Abbildung 1: Légende");
         assert_eq!(r.paras[1].plain(), "Abbildung 1");
@@ -636,7 +685,10 @@ mod tests {
         let src = "# Titre\nTexte {avec} accolades {#pas une étiquette} et {@}.";
         let r = rendu(src, "", Lang::Fr);
         assert!(r.ancres.is_empty());
-        assert_eq!(r.paras[1].plain(), "Texte {avec} accolades {#pas une étiquette} et {@}.");
+        assert_eq!(
+            r.paras[1].plain(),
+            "Texte {avec} accolades {#pas une étiquette} et {@}."
+        );
         assert_eq!(signet_docx("fig:plan"), "Ref_fig_plan");
         assert!(signet_docx(&"x".repeat(100)).len() <= 40);
     }
@@ -644,8 +696,24 @@ mod tests {
     #[test]
     fn jamais_de_panique() {
         let morceaux = [
-            "{#", "{@", "fig:", "tab:a", "}", "|page", "{#fig:a}", "{@fig:a}", "{@Fig:a|num}",
-            "\n", "$$x$$", "# ", "| a |", "é", "{#eq:z}", "{@sec:", "{@eq:z|titre}", " ",
+            "{#",
+            "{@",
+            "fig:",
+            "tab:a",
+            "}",
+            "|page",
+            "{#fig:a}",
+            "{@fig:a}",
+            "{@Fig:a|num}",
+            "\n",
+            "$$x$$",
+            "# ",
+            "| a |",
+            "é",
+            "{#eq:z}",
+            "{@sec:",
+            "{@eq:z|titre}",
+            " ",
         ];
         let mut graine = 5u64;
         for _ in 0..300 {
@@ -656,7 +724,15 @@ mod tests {
                 graine ^= graine << 17;
                 s.push_str(morceaux[(graine % morceaux.len() as u64) as usize]);
             }
-            let r = rendu(&s, if graine % 2 == 0 { "1.1.1" } else { "" }, Lang::Pt);
+            let r = rendu(
+                &s,
+                if graine.is_multiple_of(2) {
+                    "1.1.1"
+                } else {
+                    ""
+                },
+                Lang::Pt,
+            );
             assert_eq!(r.paras.len(), r.formats.len());
             for a in &r.ancres {
                 assert!(a.para < r.paras.len().max(1));
@@ -707,13 +783,25 @@ mod tests {
         assert!(html.contains("href=\"#fig:plan\""));
         // ODT : signets, lien et champ de numéro de page.
         let odt = crate::odt::odt("t", &docs, &page);
-        let contenu = crate::zip::ZipReader::new(&odt).unwrap().text("content.xml").unwrap();
-        assert!(contenu.contains("<text:bookmark text:name=\"fig:plan\"/>"), "{contenu}");
+        let contenu = crate::zip::ZipReader::new(&odt)
+            .unwrap()
+            .text("content.xml")
+            .unwrap();
+        assert!(
+            contenu.contains("<text:bookmark text:name=\"fig:plan\"/>"),
+            "{contenu}"
+        );
         assert!(contenu.contains("xlink:href=\"#fig:plan\""));
-        assert!(contenu.contains("text:reference-format=\"page\" text:ref-name=\"fig:plan\">2<"), "{contenu}");
+        assert!(
+            contenu.contains("text:reference-format=\"page\" text:ref-name=\"fig:plan\">2<"),
+            "{contenu}"
+        );
         // DOCX : signets, lien interne, champ PAGEREF.
         let docx = crate::docx::docx("t", &docs, &page);
-        let doc = crate::zip::ZipReader::new(&docx).unwrap().text("word/document.xml").unwrap();
+        let doc = crate::zip::ZipReader::new(&docx)
+            .unwrap()
+            .text("word/document.xml")
+            .unwrap();
         assert!(doc.contains("w:name=\"Ref_fig_plan\""), "{doc}");
         assert!(doc.contains("w:anchor=\"Ref_fig_plan\""));
         assert!(doc.contains("PAGEREF Ref_fig_plan \\h"));

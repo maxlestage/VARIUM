@@ -69,7 +69,7 @@ pub use render::{
     Block, Missing, Piece, Values, VarType, blocks, inline_variable, render, render_pieces,
 };
 
-pub use doc::{Align, Para, Run, Stats, Style, Table, document, stats};
 pub use comparer::{CompareOptions, CompareSummary, Comparison, ParaChange, compare, compare_with};
+pub use doc::{Align, Para, Run, Stats, Style, Table, document, stats};
 pub use lang::Lang;
 pub use page::{DocFont, PageSetup, Paper};

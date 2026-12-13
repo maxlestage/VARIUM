@@ -263,7 +263,9 @@ fn runs_xml(runs: &[Run], d: Option<&Rendered>, page: &PageSetup, m: &mut Media)
             if st.is_empty() {
                 out.push_str(&champ);
             } else {
-                out.push_str(&format!("<text:span text:style-name=\"{st}\">{champ}</text:span>"));
+                out.push_str(&format!(
+                    "<text:span text:style-name=\"{st}\">{champ}</text:span>"
+                ));
             }
             continue;
         }
@@ -308,11 +310,7 @@ fn runs_xml(runs: &[Run], d: Option<&Rendered>, page: &PageSetup, m: &mut Media)
 /// Insère `x` au début du premier paragraphe (balise parmi `balises`) écrit
 /// depuis `debut` ; un paragraphe vide `<…/>` est ouvert pour l'accueillir.
 pub(crate) fn inserer_au_debut(s: &mut String, debut: usize, x: &str, balises: &[&str]) {
-    let Some(rel) = balises
-        .iter()
-        .filter_map(|b| s.get(debut..)?.find(b))
-        .min()
-    else {
+    let Some(rel) = balises.iter().filter_map(|b| s.get(debut..)?.find(b)).min() else {
         return;
     };
     let ouv = debut + rel;

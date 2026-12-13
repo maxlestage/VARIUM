@@ -1550,14 +1550,7 @@ pub(super) static TABLE: &[[&str; 6]] = &[
         "Cronologia",
         "Cronologia",
     ],
-    [
-        "Valeurs",
-        "Values",
-        "Valores",
-        "Werte",
-        "Valori",
-        "Valores",
-    ],
+    ["Valeurs", "Values", "Valores", "Werte", "Valori", "Valores"],
     [
         "Prévision",
         "Forecast value",
@@ -1843,12 +1836,5 @@ pub(super) static TEMPLATES: &[[&str; 6]] = &[
         "Righe quasi identiche: {} («{}»)",
         "Linhas quase idênticas: {} («{}»)",
     ],
-    [
-        "{} : {}",
-        "{}: {}",
-        "{}: {}",
-        "{}: {}",
-        "{}: {}",
-        "{}: {}",
-    ],
+    ["{} : {}", "{}: {}", "{}: {}", "{}: {}", "{}: {}", "{}: {}"],
 ];
