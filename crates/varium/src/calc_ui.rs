@@ -4928,6 +4928,20 @@ fn remarque_texte(wb: &Workbook, r: &Remarque) -> String {
     }
 }
 
+/// Ce que fera le bouton « Corriger » d'une remarque (info-bulle).
+fn correction_texte(r: &Remarque) -> String {
+    match r {
+        Remarque::Erreur { .. } => String::new(),
+        Remarque::NombreEnTexte { .. } => tr("Transformer en vrai nombre.").to_string(),
+        Remarque::FormuleIncoherente { attendue, .. } | Remarque::ValeurTapee { attendue, .. } => {
+            trf!("Remplacer par {formule}", formule = attendue)
+        }
+        Remarque::LigneEnDouble { .. } => {
+            tr("Supprimer cette ligne (gardée si des formules l'utilisent).").to_string()
+        }
+    }
+}
+
 impl CalcApp {
     fn relecture_ui(&mut self, ctx: &egui::Context) {
         let Some(remarques) = self.relecture.take() else {
@@ -4936,6 +4950,9 @@ impl CalcApp {
         let mut open = true;
         let mut aller: Option<(usize, CellRef)> = None;
         let mut relancer = false;
+        // Correction demandée : une remarque, ou toutes (`None`).
+        let mut corriger: Option<Option<usize>> = None;
+        let corrigeables = remarques.iter().filter(|r| r.corrigeable()).count();
         crate::tactile::fenetre(egui::Window::new(tr("Relire le classeur")), ctx)
             .id(egui::Id::unique("calc-relecture"))
             .open(&mut open)
@@ -4956,7 +4973,7 @@ impl CalcApp {
                     }
                     ui.separator();
                     egui::ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
-                        for r in &remarques {
+                        for (i, r) in remarques.iter().enumerate() {
                             let (icone, couleur) = if r.grave() {
                                 ("⚠", Color32::from_rgb(200, 120, 20))
                             } else {
@@ -4967,15 +4984,69 @@ impl CalcApp {
                                 if ui.link(remarque_texte(&self.wb, r)).clicked() {
                                     aller = Some((r.feuille(), r.cellule()));
                                 }
+                                if r.corrigeable()
+                                    && ui
+                                        .small_button(tr("Corriger"))
+                                        .on_hover_text(correction_texte(r))
+                                        .clicked()
+                                {
+                                    corriger = Some(Some(i));
+                                }
                             });
                         }
                     });
                 }
                 ui.add_space(6.0);
-                if ui.button(tr("Relire à nouveau")).clicked() {
-                    relancer = true;
-                }
+                ui.horizontal(|ui| {
+                    if corrigeables > 0
+                        && ui
+                            .button(trf!("✨ Tout corriger ({n})", n = corrigeables))
+                            .on_hover_text(tr(
+                                "Corrige tout ce qui peut l'être d'un coup. Les erreurs de calcul restent à vérifier à la main. Ctrl+Z annule.",
+                            ))
+                            .clicked()
+                    {
+                        corriger = Some(None);
+                    }
+                    if ui.button(tr("Relire à nouveau")).clicked() {
+                        relancer = true;
+                    }
+                });
             });
+        if let Some(quoi) = corriger {
+            self.commit();
+            let avant = self.wb.clone();
+            let faites = match quoi {
+                Some(i) => remarques
+                    .get(i)
+                    .map_or(0, |r| usize::from(self.wb.corriger(r))),
+                None => self.wb.corriger_tout(&remarques),
+            };
+            if faites > 0 {
+                // Une seule étape d'annulation pour tout le lot.
+                self.undo.push(avant);
+                if self.undo.len() > 100 {
+                    self.undo.remove(0);
+                }
+                self.redo.clear();
+                self.notify(
+                    ctx,
+                    trf!(
+                        "{n} correction(s) faite(s) — Ctrl+Z pour annuler.",
+                        n = faites
+                    ),
+                    false,
+                );
+            } else {
+                self.notify(
+                    ctx,
+                    tr("Rien n'a été changé : la cellule a été modifiée depuis la relecture, ou la ligne est utilisée par des formules."),
+                    true,
+                );
+            }
+            self.relecture = Some(self.wb.relire());
+            return;
+        }
         if let Some((feuille, cellule)) = aller
             && feuille < self.wb.sheets.len()
         {

@@ -549,6 +549,11 @@ pub static T: &[(&str, &str)] = &[
         "Correction automatique pendant la frappe",
         "AutoCorrect While Typing",
     ),
+    (
+        "Corrige tout ce qui peut l'être d'un coup. Les erreurs de calcul restent à vérifier à la main. Ctrl+Z annule.",
+        "Fixes everything that can be fixed in one go. Calculation errors still need checking by hand. Ctrl+Z undoes.",
+    ),
+    ("Corriger", "Fix"),
     ("Corriger : « {v} »", "Correct: “{v}”"),
     ("Couleur", "Colour"),
     ("Couleur auto", "Automatic colour"),
@@ -1765,6 +1770,7 @@ pub static T: &[(&str, &str)] = &[
     ("Remplacement du document", "Document replaced"),
     ("Remplacer", "Replace"),
     ("Remplacer par", "Replace with"),
+    ("Remplacer par {formule}", "Replace with {formule}"),
     ("Remplacer…", "Replace…"),
     ("Remplir comme un formulaire", "Fill In as a Form"),
     ("Remplissage instantané", "Flash Fill"),
@@ -1810,6 +1816,10 @@ pub static T: &[(&str, &str)] = &[
     ("Revenir au texte (Échap)", "Back to the text (Esc)"),
     ("Revenir à l'affichage habituel", "Back to the usual view"),
     ("Rien", "Nothing"),
+    (
+        "Rien n'a été changé : la cellule a été modifiée depuis la relecture, ou la ligne est utilisée par des formules.",
+        "Nothing was changed: the cell was edited since the check, or the row is used by formulas.",
+    ),
     ("Rien à lire ici", "Nothing to read here"),
     (
         "Rien à proposer : ni date, ni montant, ni e-mail, ni téléphone, ni nom répété.",
@@ -1937,6 +1947,10 @@ pub static T: &[(&str, &str)] = &[
     ("Suppression", "Deletion"),
     ("Supprimer", "Delete"),
     ("Supprimer ce modèle", "Delete this template"),
+    (
+        "Supprimer cette ligne (gardée si des formules l'utilisent).",
+        "Delete this row (kept if formulas use it).",
+    ),
     ("Supprimer l'objet", "Delete Object"),
     ("Supprimer la colonne", "Delete Column"),
     ("Supprimer la diapositive", "Delete Slide"),
@@ -2101,6 +2115,7 @@ pub static T: &[(&str, &str)] = &[
         "Dithering (smoother gradients)",
     ),
     ("Trame de fond des champs", "Field Shading"),
+    ("Transformer en vrai nombre.", "Turn into a real number."),
     ("Transition", "Transition"),
     ("Transitions", "Transitions"),
     (
@@ -2772,6 +2787,10 @@ pub static T: &[(&str, &str)] = &[
         "{n} correction(s) applied",
     ),
     (
+        "{n} correction(s) faite(s) — Ctrl+Z pour annuler.",
+        "{n} fix(es) made — Ctrl+Z to undo.",
+    ),
+    (
         "{n} destinataire(s) chargé(s) depuis « {name} »",
         "{n} recipient(s) loaded from “{name}”",
     ),
@@ -3107,6 +3126,7 @@ pub static T: &[(&str, &str)] = &[
     ("✨ 1 champ possible", "✨ 1 possible field"),
     ("✨ Embellir", "✨ Designer"),
     ("✨ Embellir…", "✨ Designer…"),
+    ("✨ Tout corriger ({n})", "✨ Fix all ({n})"),
     ("✨ {n} champs possibles", "✨ {n} possible fields"),
     ("➕ Diapositive", "➕ Slide"),
     ("⤓ Saut de page", "⤓ Page Break"),

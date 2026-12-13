@@ -5,10 +5,17 @@
 //! ne suivent pas leurs voisines (une recopie oubliée) ou valeur tapée à la main au
 //! milieu d'une colonne de formules, lignes en double. Le contrôle ne modifie rien et
 //! ne bloque jamais : il donne la liste, l'utilisateur décide.
+//!
+//! « Corriger en un clic » : [`Workbook::corriger`] et [`Workbook::corriger_tout`]
+//! appliquent la correction évidente (nombre remis en nombre, formule recopiée,
+//! ligne en double supprimée). Une correction n'est faite que si la remarque est
+//! encore vraie, et une ligne en double n'est jamais supprimée si des formules s'y
+//! réfèrent (elles deviendraient `#REF!`). Les erreurs de calcul restent à la main.
 
 use std::collections::{BTreeSet, HashMap};
 
-use crate::format::parse_number;
+use crate::format::{NumberFormat, parse_number};
+use crate::import::number_input;
 use crate::refs::CellRef;
 use crate::rewrite::shift_formula;
 use crate::value::{CalcError, Value};
@@ -76,6 +83,12 @@ impl Remarque {
     pub fn grave(&self) -> bool {
         !matches!(self, Remarque::LigneEnDouble { .. })
     }
+
+    /// Vrai si Varium sait corriger cette remarque d'un clic (tout sauf les erreurs de
+    /// calcul, dont la cause est à chercher par l'utilisateur).
+    pub fn corrigeable(&self) -> bool {
+        !matches!(self, Remarque::Erreur { .. })
+    }
 }
 
 fn est_formule(saisie: &str) -> bool {
@@ -83,6 +96,174 @@ fn est_formule(saisie: &str) -> bool {
 }
 
 impl Workbook {
+    /// Applique la correction d'une remarque (voir [`Remarque::corrigeable`]). Rend
+    /// faux sans rien toucher si la remarque n'est plus vraie (classeur modifié
+    /// depuis la relecture) ou si la correction casserait d'autres formules.
+    pub fn corriger(&mut self, r: &Remarque) -> bool {
+        match r {
+            Remarque::Erreur { .. } => false,
+            Remarque::LigneEnDouble {
+                feuille,
+                ligne,
+                premiere,
+            } => self.supprimer_lignes_en_double(*feuille, &[(*ligne, *premiere)]) == 1,
+            _ => self.corriger_cellule(r),
+        }
+    }
+
+    /// Corrige d'un coup toutes les remarques corrigeables de la liste ; rend le
+    /// nombre de corrections faites. Les cellules sont corrigées d'abord, puis les
+    /// lignes en double sont supprimées de bas en haut pour que les numéros de
+    /// ligne restent justes.
+    pub fn corriger_tout(&mut self, remarques: &[Remarque]) -> usize {
+        let mut faites = remarques
+            .iter()
+            .filter(|r| !matches!(r, Remarque::LigneEnDouble { .. }))
+            .filter(|r| self.corriger_cellule(r))
+            .count();
+        let mut par_feuille: HashMap<usize, Vec<(u32, u32)>> = HashMap::new();
+        for r in remarques {
+            if let Remarque::LigneEnDouble {
+                feuille,
+                ligne,
+                premiere,
+            } = r
+            {
+                par_feuille
+                    .entry(*feuille)
+                    .or_default()
+                    .push((*ligne, *premiere));
+            }
+        }
+        for (feuille, lignes) in par_feuille {
+            faites += self.supprimer_lignes_en_double(feuille, &lignes);
+        }
+        faites
+    }
+
+    /// Corrige une remarque qui porte sur une seule cellule.
+    fn corriger_cellule(&mut self, r: &Remarque) -> bool {
+        match r {
+            Remarque::NombreEnTexte { feuille, cellule } => {
+                let (feuille, cellule) = (*feuille, *cellule);
+                if feuille >= self.sheets.len() || est_formule(self.input(feuille, cellule)) {
+                    return false;
+                }
+                let Value::Text(t) = self.value(feuille, cellule) else {
+                    return false;
+                };
+                let Some(n) = parse_number(t.trim()) else {
+                    return false;
+                };
+                // Un format « Texte » forcerait encore le texte : il repasse en
+                // « Standard », le reste de la mise en forme est gardé.
+                let mut format = self.format(feuille, cellule);
+                if format.number == NumberFormat::Text {
+                    format.number = NumberFormat::General;
+                    self.set_format(feuille, cellule, format);
+                }
+                self.set_input(feuille, cellule, &number_input(n, NumberFormat::General));
+                matches!(self.value(feuille, cellule), Value::Number(_))
+            }
+            Remarque::FormuleIncoherente {
+                feuille,
+                cellule,
+                attendue,
+            }
+            | Remarque::ValeurTapee {
+                feuille,
+                cellule,
+                attendue,
+            } => {
+                let saisie = self.input(*feuille, *cellule);
+                if *feuille >= self.sheets.len()
+                    || saisie.is_empty()
+                    || saisie == attendue
+                    || !est_formule(attendue)
+                {
+                    return false;
+                }
+                self.set_input(*feuille, *cellule, attendue);
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// Contenu d'une ligne (colonne, saisie), trié, pour comparer deux lignes.
+    fn contenu_ligne(&self, feuille: usize, ligne: u32) -> Vec<(u32, String)> {
+        let Some(f) = self.sheets.get(feuille) else {
+            return Vec::new();
+        };
+        let mut contenu: Vec<(u32, String)> = f
+            .cells()
+            .filter(|(at, c)| at.row == ligne && !c.input.is_empty())
+            .map(|(at, c)| (at.col, c.input.clone()))
+            .collect();
+        contenu.sort_unstable();
+        contenu
+    }
+
+    /// Nombre de cellules en erreur dans tout le classeur.
+    fn nb_erreurs(&self) -> usize {
+        (0..self.sheets.len())
+            .map(|feuille| {
+                self.sheets[feuille]
+                    .cells()
+                    .filter(|(at, c)| {
+                        !c.input.is_empty() && matches!(self.value(feuille, *at), Value::Error(_))
+                    })
+                    .count()
+            })
+            .sum()
+    }
+
+    /// Supprime les lignes `(ligne, premiere)` encore identiques à leur première
+    /// occurrence, de bas en haut. Une suppression qui ferait apparaître des erreurs
+    /// (formules qui pointaient vers la ligne) est annulée. Rend le nombre de lignes
+    /// supprimées.
+    fn supprimer_lignes_en_double(&mut self, feuille: usize, lignes: &[(u32, u32)]) -> usize {
+        if feuille >= self.sheets.len() {
+            return 0;
+        }
+        let mut lignes: Vec<(u32, u32)> = lignes
+            .iter()
+            .copied()
+            .filter(|&(ligne, premiere)| {
+                premiere < ligne && {
+                    let contenu = self.contenu_ligne(feuille, ligne);
+                    contenu.len() >= 2 && contenu == self.contenu_ligne(feuille, premiere)
+                }
+            })
+            .collect();
+        lignes.sort_unstable_by_key(|l| std::cmp::Reverse(l.0));
+        lignes.dedup_by_key(|l| l.0);
+        if lignes.is_empty() {
+            return 0;
+        }
+        let erreurs_avant = self.nb_erreurs();
+        // D'abord tout d'un coup (le cas courant : personne ne pointe vers ces
+        // lignes) ; sinon ligne par ligne, en gardant celles qui ne cassent rien.
+        let mut essai = self.clone();
+        for &(ligne, _) in &lignes {
+            essai.delete_rows(feuille, ligne, 1);
+        }
+        if essai.nb_erreurs() <= erreurs_avant {
+            *self = essai;
+            return lignes.len();
+        }
+        let mut faites = 0;
+        for &(ligne, _) in &lignes {
+            let mut essai = self.clone();
+            essai.delete_rows(feuille, ligne, 1);
+            if essai.nb_erreurs() <= erreurs_avant {
+                *self = essai;
+                faites += 1;
+            }
+        }
+        faites
+    }
+
     /// Relit tout le classeur. Liste vide : rien à signaler. Les remarques sont
     /// classées par feuille, puis par position ; il y en a au plus [`MAX_REMARQUES`].
     pub fn relire(&self) -> Vec<Remarque> {
@@ -341,5 +522,124 @@ mod tests {
             grand.set_input(0, CellRef::new(i, 0), "=1/0");
         }
         assert_eq!(grand.relire().len(), MAX_REMARQUES);
+    }
+
+    #[test]
+    fn corriger_un_nombre_en_texte() {
+        let mut wb = classeur(&[&["'12", "'1 234,5", "=SOMME(A1:B1)"]]);
+        assert_eq!(wb.value(0, CellRef::new(0, 2)), Value::Number(0.0));
+        let r = wb.relire();
+        assert_eq!(r.len(), 2);
+        assert!(r.iter().all(Remarque::corrigeable));
+        assert!(wb.corriger(&r[0]));
+        assert_eq!(wb.value(0, CellRef::new(0, 0)), Value::Number(12.0));
+        assert_eq!(wb.corriger_tout(&wb.relire()), 1);
+        assert_eq!(wb.value(0, CellRef::new(0, 2)), Value::Number(1246.5));
+        assert!(wb.relire().is_empty());
+        // Déjà corrigé : la remarque n'est plus vraie, rien ne bouge.
+        assert!(!wb.corriger(&r[0]));
+    }
+
+    #[test]
+    fn corriger_un_nombre_au_format_texte() {
+        let mut wb = classeur(&[&["42"]]);
+        let a1 = CellRef::new(0, 0);
+        let mut f = wb.format(0, a1);
+        f.number = NumberFormat::Text;
+        f.bold = true;
+        wb.set_format(0, a1, f);
+        assert_eq!(wb.value(0, a1), Value::Text("42".into()));
+        assert_eq!(wb.corriger_tout(&wb.relire()), 1);
+        assert_eq!(wb.value(0, a1), Value::Number(42.0));
+        assert_eq!(wb.format(0, a1).number, NumberFormat::General);
+        assert!(
+            wb.format(0, a1).bold,
+            "le reste de la mise en forme est gardé"
+        );
+    }
+
+    #[test]
+    fn corriger_formule_et_valeur_tapee() {
+        let mut wb = classeur(&[
+            &["1", "=A1*2", "=A1*3"],
+            &["2", "=A2*5", "40"],
+            &["3", "=A3*2", "=A3*3"],
+        ]);
+        let r = wb.relire();
+        assert_eq!(r.len(), 2);
+        assert_eq!(wb.corriger_tout(&r), 2);
+        assert_eq!(wb.input(0, CellRef::new(1, 1)), "=A2*2");
+        assert_eq!(wb.input(0, CellRef::new(1, 2)), "=A2*3");
+        assert_eq!(wb.value(0, CellRef::new(1, 2)), Value::Number(6.0));
+        assert!(wb.relire().is_empty());
+    }
+
+    #[test]
+    fn les_erreurs_ne_se_corrigent_pas_seules() {
+        let mut wb = classeur(&[&["10", "0", "=A1/B1"]]);
+        let r = wb.relire();
+        assert!(!r[0].corrigeable());
+        assert!(!wb.corriger(&r[0]));
+        assert_eq!(wb.corriger_tout(&r), 0);
+        assert_eq!(wb.input(0, CellRef::new(0, 2)), "=A1/B1");
+    }
+
+    #[test]
+    fn supprimer_les_lignes_en_double_de_bas_en_haut() {
+        let mut wb = classeur(&[
+            &["Dupont", "12"],
+            &["Dupont", "12"],
+            &["Martin", "7"],
+            &["Dupont", "12"],
+            &["Martin", "7"],
+            &["Durand", "3"],
+        ]);
+        let r = wb.relire();
+        assert_eq!(r.len(), 3);
+        assert_eq!(wb.corriger_tout(&r), 3);
+        let noms: Vec<String> = (0..4)
+            .map(|l| wb.input(0, CellRef::new(l, 0)).to_string())
+            .collect();
+        assert_eq!(noms, ["Dupont", "Martin", "Durand", ""]);
+        assert!(wb.relire().is_empty());
+    }
+
+    #[test]
+    fn une_ligne_en_double_referencee_est_gardee() {
+        let mut wb = classeur(&[&["Dupont", "12"], &["Dupont", "12"], &["Martin", "7"]]);
+        wb.add_sheet();
+        let nom_feuille = crate::refs::quote_sheet_name(&wb.sheets[0].name);
+        wb.set_input(1, CellRef::new(0, 0), &format!("={nom_feuille}!B2"));
+        assert_eq!(wb.value(1, CellRef::new(0, 0)), Value::Number(12.0));
+        let r: Vec<Remarque> = wb
+            .relire()
+            .into_iter()
+            .filter(|r| matches!(r, Remarque::LigneEnDouble { .. }))
+            .collect();
+        assert_eq!(r.len(), 1);
+        assert!(!wb.corriger(&r[0]));
+        assert_eq!(wb.input(0, CellRef::new(1, 0)), "Dupont");
+        assert_eq!(wb.value(1, CellRef::new(0, 0)), Value::Number(12.0));
+    }
+
+    #[test]
+    fn une_ligne_modifiee_depuis_la_relecture_est_gardee() {
+        let mut wb = classeur(&[&["Dupont", "12"], &["Dupont", "12"]]);
+        let r = wb.relire();
+        wb.set_input(0, CellRef::new(1, 1), "13");
+        assert!(!wb.corriger(&r[0]));
+        assert_eq!(wb.input(0, CellRef::new(1, 1)), "13");
+        // Remarques sur une feuille disparue : ignorées sans paniquer.
+        let fantome = Remarque::NombreEnTexte {
+            feuille: 9,
+            cellule: CellRef::new(0, 0),
+        };
+        assert!(!wb.corriger(&fantome));
+        let fantome = Remarque::LigneEnDouble {
+            feuille: 9,
+            ligne: 1,
+            premiere: 0,
+        };
+        assert_eq!(wb.corriger_tout(&[fantome]), 0);
     }
 }

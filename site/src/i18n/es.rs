@@ -150,7 +150,7 @@ pub const TEXTES: Textes = Textes {
         },
         Item {
             titre: "El libro se revisa solo",
-            texte: "Antes de enviar, Datos → Revisar el libro: celdas con error, números escritos como texto, fórmulas olvidadas en una columna, filas duplicadas. Un clic lleva a la celda.",
+            texte: "Antes de enviar, Datos → Revisar el libro: celdas con error, números escritos como texto, fórmulas olvidadas en una columna, filas duplicadas. Un clic lleva a la celda y otro lo corrige todo: el número vuelve a ser número, la fórmula se copia, el duplicado desaparece.",
         },
         Item {
             titre: "La presentación se revisa sola",
