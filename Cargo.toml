@@ -14,7 +14,9 @@ repository = "https://github.com/maxlestage/varium"
 varium-core = { path = "crates/varium-core", version = "0.7.0" }
 varium-calc = { path = "crates/varium-calc", version = "0.7.0" }
 varium-slides = { path = "crates/varium-slides", version = "0.7.0" }
-eframe = "0.37.0"
+# Sans les fonctions par défaut : le presse-papiers (arboard), Wayland et X11 ne
+# s'activent que sur le bureau (voir crates/varium/Cargo.toml) ; iPadOS n'en veut pas.
+eframe = { version = "0.37.0", default-features = false }
 egui = "0.37.0"
 egui_extras = "0.37.0"
 serde = { version = "1.0.229", features = ["derive"] }

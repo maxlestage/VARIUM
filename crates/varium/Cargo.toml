@@ -11,20 +11,50 @@ default-run = "varium"
 varium-core.workspace = true
 varium-calc.workspace = true
 varium-slides.workspace = true
-eframe = { workspace = true, features = ["persistence"] }
+# Fonctions communes à toutes les plateformes ; le reste des fonctions par défaut
+# d'eframe (presse-papiers, Wayland, X11) est ajouté plus bas pour le bureau.
+eframe = { workspace = true, features = [
+    "accesskit",
+    "default_fonts",
+    "links",
+    "persistence",
+    "system_fonts",
+    "wgpu",
+] }
 egui = { workspace = true, features = ["monochrome_emoji_fonts"] }
 egui_extras = { workspace = true, features = ["datepicker", "serde"] }
 jiff.workspace = true
 serde.workspace = true
 log.workspace = true
-rfd.workspace = true
 
 env_logger.workspace = true
 spellbook = "0.4.2"
 image = { version = "0.25.10", default-features = false, features = ["png", "jpeg"] }
-# Presse-papiers HTML (collage intelligent) ; déjà employé par egui-winit.
+
+
+# Bureau (Linux, Windows, macOS) : fonctions par défaut d'eframe, dialogues de
+# fichiers natifs (rfd) et presse-papiers HTML (arboard, collage intelligent ; déjà
+# employé par egui-winit). iPadOS a ses propres équivalents (voir src/ios).
+[target.'cfg(not(target_os = "ios"))'.dependencies]
+eframe = { workspace = true, features = ["clipboard", "wayland", "web_screen_reader", "x11"] }
+# Fonctions par défaut de winit (chargement dynamique de Wayland, décorations de
+# fenêtre côté client), qu'activait `eframe/default` : non employé directement.
+winit = "0.30.13"
+rfd.workspace = true
 arboard = { version = "3.7", default-features = false }
 
+# iPadOS : UIKit (sélecteur de documents, partage, presse-papiers, clavier),
+# AVFoundation (lecture à voix haute) et Foundation (téléchargements), par objc2 —
+# mêmes versions que celles de winit/wgpu dans Cargo.lock.
+[target.'cfg(target_os = "ios")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = "0.3"
+objc2-ui-kit = "0.3"
+objc2-uniform-type-identifiers = "0.3"
+objc2-avf-audio = "0.3"
+objc2-core-foundation = "0.3"
+block2 = "0.6"
+dispatch2 = "0.3"
 
 # Barre de menus native de macOS (en haut de l'écran), comme Pages.
 [target.'cfg(target_os = "macos")'.dependencies]
@@ -34,7 +64,7 @@ muda = { version = "0.17", default-features = false }
 objc2 = "0.6"
 
 # Langue du système, pour l'interface (sous Linux : LC_ALL, LC_MESSAGES, LANG).
-[target.'cfg(any(target_os = "macos", target_os = "windows"))'.dependencies]
+[target.'cfg(any(target_os = "macos", target_os = "windows", target_os = "ios"))'.dependencies]
 sys-locale = "0.3"
 
 

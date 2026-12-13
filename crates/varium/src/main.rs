@@ -25,10 +25,15 @@ mod menubar;
 mod ouverture;
 mod pageview;
 mod palette;
+// Tablette et marges sûres : lues par l'interface tactile (iPadOS).
+#[allow(dead_code)]
+mod plateforme;
 mod raccourcis;
 mod secours;
 mod slides_ui;
 mod suite;
+// Mode tablette : tailles, gestes, stylet, tiroirs (interface tactile).
+mod tactile;
 mod templates;
 
 fn main() -> eframe::Result {

@@ -76,9 +76,9 @@ fn from_locale(s: &str) -> Option<Lang> {
 
 /// La langue du système ; l'anglais si elle n'est pas proposée.
 pub fn system() -> Lang {
-    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    #[cfg(any(target_os = "macos", target_os = "windows", target_os = "ios"))]
     let found = sys_locale::get_locales().find_map(|l| from_locale(&l));
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "ios")))]
     let found = ["LC_ALL", "LC_MESSAGES", "LANG"]
         .iter()
         .find_map(|k| std::env::var(k).ok().filter(|v| !v.is_empty()))
