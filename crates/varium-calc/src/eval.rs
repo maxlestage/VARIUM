@@ -54,7 +54,13 @@ pub(crate) type CellMap = HashMap<CellRef, Value, BuildHasherDefault<CellHasher>
 pub(crate) struct Computed {
     /// Valeurs de toutes les cellules non vides, feuille par feuille.
     pub values: Vec<CellMap>,
+    /// Numéro de ce calcul, unique dans le processus : il change à chaque recalcul,
+    /// donc à chaque modification du contenu (voir [`crate::Workbook::generation`]).
+    pub generation: u64,
 }
+
+/// Compteur des recalculs (le premier calcul porte le numéro 1).
+static GENERATIONS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 static EMPTY: Value = Value::Empty;
 
@@ -304,7 +310,8 @@ pub(crate) fn recalc(sheets: &[Sheet], today: f64, rates: &RatesTable) -> Comput
             }
         }
     }
-    Computed { values }
+    let generation = GENERATIONS.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
+    Computed { values, generation }
 }
 
 /// Évaluation à la demande d'expressions déjà analysées, avec les valeurs d'un

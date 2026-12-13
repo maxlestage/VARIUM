@@ -435,6 +435,13 @@ impl Workbook {
         c
     }
 
+    /// Numéro du calcul en cours : il change dès que le contenu du classeur change
+    /// (saisie, collage, suppression, annulation…). Sert à savoir, sans tout
+    /// comparer, s'il faut relire le classeur ou rafraîchir un résultat.
+    pub fn generation(&self) -> u64 {
+        self.computed().generation
+    }
+
     /// Date du jour utilisée pour le calcul (numéro de série).
     pub(crate) fn today(&self) -> f64 {
         self.today.unwrap_or_else(today_serial)

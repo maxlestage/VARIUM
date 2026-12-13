@@ -150,7 +150,7 @@ pub const TEXTES: Textes = Textes {
         },
         Item {
             titre: "Le classeur se relit",
-            texte: "Avant d'envoyer, Données → Relire le classeur\u{a0}: cellules en erreur, nombres écrits comme du texte, formules oubliées dans une colonne, lignes en double. Un clic mène à la cellule, un autre corrige tout : le nombre redevient un nombre, la formule est recopiée, le doublon disparaît.",
+            texte: "Avant d'envoyer, Données → Relire le classeur\u{a0}: cellules en erreur, nombres écrits comme du texte, formules oubliées dans une colonne, lignes en double. Un clic mène à la cellule, un autre corrige tout : le nombre redevient un nombre, la formule est recopiée, le doublon disparaît. Et pendant que vous tapez, il se relit tout seul : une vague souligne la cellule douteuse, comme une faute d'orthographe.",
         },
         Item {
             titre: "Le diaporama se relit",

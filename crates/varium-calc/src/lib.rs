@@ -126,7 +126,7 @@ pub use pivot::{
 pub use prevision::{Ets, PrevErreur, Regression, detect_season, linest};
 pub use question::{Answer, MAX_GROUPS, Operation, Period, QuestionError};
 pub use refs::{CellRef, MAX_COLS, MAX_ROWS, Range, col_index, col_name, quote_sheet_name};
-pub use relecture::{MAX_REMARQUES, Remarque};
+pub use relecture::{CelluleSignalee, MAX_REMARQUES, Remarque, SEUIL_RELECTURE_DISCRETE};
 pub use rewrite::{shift_formula, translate_to_english};
 pub use solveur::{
     ConstraintKind, ConstraintRhs, ConstraintSensitivity, GoalSeek, GoalSeekError,
