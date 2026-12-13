@@ -471,7 +471,7 @@ fn quantifier(rgb: &[u8], w: usize, h: usize, n: usize, tramage: bool) -> (Vec<[
     let px = w * h;
     // Couleurs distinctes (sur 15 bits) et leur nombre.
     let mut hist: HashMap<u16, (u32, [u64; 3])> = HashMap::new();
-    for p in rgb.chunks_exact(3).take(px) {
+    for p in rgb.as_chunks::<3>().0.iter().take(px) {
         let k = (u16::from(p[0] >> 3) << 10) | (u16::from(p[1] >> 3) << 5) | u16::from(p[2] >> 3);
         let e = hist.entry(k).or_insert((0, [0; 3]));
         e.0 += 1;
@@ -523,7 +523,7 @@ fn quantifier(rgb: &[u8], w: usize, h: usize, n: usize, tramage: bool) -> (Vec<[
     };
     let mut indices = vec![0u8; px];
     if exacte {
-        for (i, p) in rgb.chunks_exact(3).take(px).enumerate() {
+        for (i, p) in rgb.as_chunks::<3>().0.iter().take(px).enumerate() {
             indices[i] = proche(p[0] as i32, p[1] as i32, p[2] as i32, &mut cache);
         }
         // Couleurs exactes (peu de couleurs) : la plus proche réelle.
@@ -533,7 +533,7 @@ fn quantifier(rgb: &[u8], w: usize, h: usize, n: usize, tramage: bool) -> (Vec<[
                 .enumerate()
                 .map(|(i, c)| (*c, i as u8))
                 .collect();
-            for (i, p) in rgb.chunks_exact(3).take(px).enumerate() {
+            for (i, p) in rgb.as_chunks::<3>().0.iter().take(px).enumerate() {
                 if let Some(k) = exactes.get(&[p[0], p[1], p[2]]) {
                     indices[i] = *k;
                 }
