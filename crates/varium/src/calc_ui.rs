@@ -2,6 +2,9 @@
 //! Numbers. Grille, barre de formule, feuilles, formats, tri, recopie, graphiques,
 //! exports XLSX / ODS / CSV. Le calcul vient du moteur `varium-calc`.
 
+// iPadOS : sélecteur de documents d'UIKit, même interface que rfd.
+#[cfg(target_os = "ios")]
+use crate::ios::rfd;
 use crate::labels;
 use crate::tr::{n_, tr};
 use std::path::PathBuf;
@@ -224,6 +227,10 @@ pub struct CalcApp {
     toast: Option<(String, f64, bool)>,
     chart: Option<Chart>,
     functions_open: bool,
+    /// Zoom de la grille (pincement, Ctrl + molette).
+    zoom: f32,
+    /// Décalage de la grille à l'image précédente (le zoom suit les doigts).
+    grid_offset: Vec2,
     function_filter: String,
     rename: Option<(usize, String)>,
     dragging_col: Option<(u32, f32)>,
@@ -301,6 +308,8 @@ impl CalcApp {
             toast: None,
             chart: None,
             functions_open: false,
+            zoom: 1.0,
+            grid_offset: Vec2::ZERO,
             function_filter: String::new(),
             rename: None,
             dragging_col: None,
@@ -1427,7 +1436,7 @@ impl CalcApp {
         {
             let galley = ui.painter().layout_no_wrap(
                 text.clone(),
-                FontId::proportional(14.0),
+                FontId::proportional(14.0 * g.k),
                 g.ink.gamma_multiply(0.45),
             );
             let pos = Pos2::new(cr.left() + 4.0, cr.center().y - galley.size().y / 2.0);
@@ -1464,7 +1473,7 @@ impl CalcApp {
         let mut job = egui::text::LayoutJob::single_section(
             text,
             egui::TextFormat {
-                font_id: FontId::new(14.0, family),
+                font_id: FontId::new(14.0 * g.k, family),
                 color,
                 italics: italic,
                 ..Default::default()
@@ -1503,16 +1512,40 @@ impl CalcApp {
     }
 
     fn grid(&mut self, ui: &mut egui::Ui) {
+        // Pincer (tablette) ou Ctrl + molette : zoom de la grille autour des doigts.
+        let zone = ui.max_rect();
+        let mut defile = egui::ScrollArea::both()
+            .id_salt("calc-grid")
+            .auto_shrink(false);
+        if let Some((dz, _, centre)) = crate::tactile::pincement(ui, zone) {
+            let avant = self.zoom;
+            self.zoom = (avant * dz).clamp(0.5, 3.0);
+            if self.zoom != avant {
+                let off = crate::tactile::decalage_zoom(
+                    self.grid_offset,
+                    centre - zone.min,
+                    avant,
+                    self.zoom,
+                );
+                defile = defile.scroll_offset(off.max(Vec2::ZERO));
+            }
+        }
+        let k = self.zoom;
+        let row_hd = ROW_H * k;
+        let head_w = HEAD_W * k;
+        let tactile = crate::tactile::actif();
+        // Bords des colonnes et des lignes : plus faciles à attraper au doigt.
+        let tol = if tactile { 12.0 } else { 4.0 };
         let (used_r, used_c) = self.wb.used_size(self.sheet);
         let (fr, fc) = self.frozen();
         let rows = (used_r.max(self.cur.row + 1).max(fr) + 60).max(100);
         let cols = (used_c.max(self.cur.col + 1).max(fc) + 8).max(26);
         let fc = fc.min(cols);
         let mut xs = Vec::with_capacity(cols as usize + 1);
-        let mut x = HEAD_W;
+        let mut x = head_w;
         for c in 0..cols {
             xs.push(x);
-            x += self.col_width(c);
+            x += self.col_width(c) * k;
         }
         xs.push(x);
         let widths: Vec<f32> = xs.windows(2).map(|w| w[1] - w[0]).collect();
@@ -1525,7 +1558,7 @@ impl CalcApp {
                 if hidden.contains(&r) {
                     0.0
                 } else {
-                    self.row_height(r)
+                    self.row_height(r) * k
                 }
             })
             .collect();
@@ -1536,8 +1569,8 @@ impl CalcApp {
             y += h;
         }
         ys.push(y);
-        let row_h = |r: u32| heights.get(r as usize).copied().unwrap_or(ROW_H);
-        let total = Vec2::new(x, ROW_H + ys[rows as usize]);
+        let row_h = |r: u32| heights.get(r as usize).copied().unwrap_or(row_hd);
+        let total = Vec2::new(x, row_hd + ys[rows as usize]);
         let dark = ui.visuals().dark_mode;
         let (bg, line, head_bg, ink) = if dark {
             (
@@ -1571,12 +1604,10 @@ impl CalcApp {
             ink,
             cols,
             widths: widths.clone(),
+            k,
         };
 
-        egui::ScrollArea::both()
-            .id_salt("calc-grid")
-            .auto_shrink(false)
-            .show_viewport(ui, |ui, viewport| {
+        let sortie = defile.show_viewport(ui, |ui, viewport| {
                 let (rect, resp) = ui.allocate_exact_size(total, Sense::click_and_drag());
                 self.grid_id = Some(resp.id);
                 // Aperçu de l'analyse rapide : la feuille telle qu'elle serait.
@@ -1592,11 +1623,11 @@ impl CalcApp {
                 let left = clip.left();
                 // Hauteur de l'en-tête et des lignes figées ; largeur de l'en-tête
                 // et des colonnes figées.
-                let band_y = ROW_H + ys[fr.min(rows) as usize];
+                let band_y = row_hd + ys[fr.min(rows) as usize];
                 let band_x = xs[fc as usize];
                 let row_at =
                     |local: f32| -> u32 { (ys.partition_point(|&v| v <= local).max(1) - 1) as u32 };
-                let first_row = row_at(viewport.min.y - ROW_H).saturating_sub(1);
+                let first_row = row_at(viewport.min.y - row_hd).saturating_sub(1);
                 let last_row = (row_at(viewport.max.y) + 2).min(rows);
                 let first_col = xs
                     .iter()
@@ -1613,7 +1644,7 @@ impl CalcApp {
                 // aux bords, les autres défilent.
                 let row_y = |r: u32| {
                     (if r < fr { top } else { origin.y })
-                        + ROW_H
+                        + row_hd
                         + ys[(r as usize).min(ys.len() - 1)]
                 };
                 let col_x = |c: u32| (if c < fc { left } else { origin.x }) + xs[c as usize];
@@ -1627,15 +1658,15 @@ impl CalcApp {
                 // figées, et coin figé.
                 let body = Rect::from_min_max(Pos2::new(left + band_x, top + band_y), clip.max);
                 let rows_band = Rect::from_min_max(
-                    Pos2::new(left + band_x, top + ROW_H),
+                    Pos2::new(left + band_x, top + row_hd),
                     Pos2::new(clip.right(), top + band_y),
                 );
                 let cols_band = Rect::from_min_max(
-                    Pos2::new(left + HEAD_W, top + band_y),
+                    Pos2::new(left + head_w, top + band_y),
                     Pos2::new(left + band_x, clip.bottom()),
                 );
                 let corner = Rect::from_min_max(
-                    Pos2::new(left + HEAD_W, top + ROW_H),
+                    Pos2::new(left + head_w, top + row_hd),
                     Pos2::new(left + band_x, top + band_y),
                 );
                 let area_of = |at: CellRef| match (at.row < fr, at.col < fc) {
@@ -1699,7 +1730,7 @@ impl CalcApp {
                     let sr = cell_rect(sel.start.row, sel.start.col)
                         .union(cell_rect(sel.end.row, sel.end.col));
                     let cells_area =
-                        Rect::from_min_max(Pos2::new(left + HEAD_W, top + ROW_H), clip.max);
+                        Rect::from_min_max(Pos2::new(left + head_w, top + row_hd), clip.max);
                     painter.with_clip_rect(cells_area).rect_stroke(
                         sr,
                         0.0,
@@ -1762,10 +1793,12 @@ impl CalcApp {
                 {
                     let sr = cell_rect(sel.start.row, sel.start.col)
                         .union(cell_rect(sel.end.row, sel.end.col));
-                    let br = Rect::from_min_size(
-                        sr.right_bottom() + Vec2::new(2.0, 2.0),
-                        Vec2::splat(22.0),
-                    );
+                    // En mode tablette, la poignée de sélection prend le coin.
+                    let br = if tactile {
+                        Rect::from_min_size(sr.right_top() + Vec2::new(6.0, 0.0), Vec2::splat(34.0))
+                    } else {
+                        Rect::from_min_size(sr.right_bottom() + Vec2::new(2.0, 2.0), Vec2::splat(22.0))
+                    };
                     if body.intersect(clip).contains_rect(br) {
                         let b = ui
                             .put(br, egui::Button::new("⚡").small())
@@ -1780,14 +1813,14 @@ impl CalcApp {
                 }
 
                 // En-têtes (dessinés par-dessus, collés aux bords visibles)
-                let head_font = FontId::proportional(12.5);
+                let head_font = FontId::proportional(12.5 * k);
                 let col_heads = Rect::from_min_max(
                     Pos2::new(left + band_x, top),
-                    Pos2::new(clip.right(), top + ROW_H),
+                    Pos2::new(clip.right(), top + row_hd),
                 );
                 let row_heads = Rect::from_min_max(
                     Pos2::new(left, top + band_y),
-                    Pos2::new(left + HEAD_W, clip.bottom()),
+                    Pos2::new(left + head_w, clip.bottom()),
                 );
                 for c in (0..fc).chain(first_col.max(fc)..last_col) {
                     let p = if c < fc {
@@ -1798,7 +1831,7 @@ impl CalcApp {
                     let cr = cell_rect(0, c);
                     let hr = Rect::from_min_max(
                         Pos2::new(cr.left(), top),
-                        Pos2::new(cr.right(), top + ROW_H),
+                        Pos2::new(cr.right(), top + row_hd),
                     );
                     let on = c >= sel.start.col && c <= sel.end.col;
                     p.rect_filled(
@@ -1831,7 +1864,7 @@ impl CalcApp {
                     let y = row_y(r);
                     let hr = Rect::from_min_max(
                         Pos2::new(left, y),
-                        Pos2::new(left + HEAD_W, y + row_h(r)),
+                        Pos2::new(left + head_w, y + row_h(r)),
                     );
                     let on = r >= sel.start.row && r <= sel.end.row;
                     p.rect_filled(
@@ -1862,7 +1895,7 @@ impl CalcApp {
                     );
                 }
                 painter.rect_filled(
-                    Rect::from_min_size(Pos2::new(left, top), Vec2::new(HEAD_W, ROW_H)),
+                    Rect::from_min_size(Pos2::new(left, top), Vec2::new(head_w, row_hd)),
                     0.0,
                     head_bg,
                 );
@@ -1884,7 +1917,7 @@ impl CalcApp {
                         y - top
                     } else {
                         y - origin.y
-                    } - ROW_H;
+                    } - row_hd;
                     if local < 0.0 {
                         -1
                     } else {
@@ -1892,13 +1925,57 @@ impl CalcApp {
                     }
                 };
                 let to_cell = |p: Pos2| -> Option<CellRef> {
-                    if p.y < top + ROW_H || p.x < left + HEAD_W {
+                    if p.y < top + row_hd || p.x < left + head_w {
                         return None;
                     }
                     let r = to_row(p.y);
                     let c = to_col(p.x)?;
                     (r >= 0).then(|| CellRef::new(r as u32, c))
                 };
+                // Mode tablette : bords des en-têtes gardés pour le redimensionnement,
+                // et poignée ronde au coin de la sélection pour l'étendre au doigt.
+                if tactile {
+                    let ctx = ui.ctx().clone();
+                    for c in (0..fc).chain(first_col.max(fc)..last_col) {
+                        let bx = col_x(c) + widths[c as usize];
+                        crate::tactile::zone_exclue(
+                            &ctx,
+                            Rect::from_center_size(
+                                Pos2::new(bx, top + row_hd / 2.0),
+                                Vec2::new(2.0 * tol, row_hd),
+                            ),
+                        );
+                    }
+                    for r in (0..fr.min(rows)).chain(first_row.max(fr)..last_row) {
+                        let by = row_y(r) + row_h(r);
+                        crate::tactile::zone_exclue(
+                            &ctx,
+                            Rect::from_center_size(
+                                Pos2::new(left + head_w / 2.0, by),
+                                Vec2::new(head_w, 2.0 * tol),
+                            ),
+                        );
+                    }
+                    let sr = cell_rect(sel.start.row, sel.start.col)
+                        .union(cell_rect(sel.end.row, sel.end.col));
+                    let coin = sr.right_bottom();
+                    if self.edit.is_none() && body.intersect(clip).expand(2.0).contains(coin) {
+                        let prise = Rect::from_center_size(coin, Vec2::splat(crate::tactile::CIBLE));
+                        crate::tactile::zone_exclue(&ctx, prise);
+                        let h = ui.interact(prise, resp.id.with("poignee"), Sense::drag());
+                        painter.circle(coin, 7.5, Color32::WHITE, Stroke::new(2.5, accent));
+                        if h.drag_started() {
+                            self.commit();
+                            self.anchor = sel.start;
+                            self.cur = sel.end;
+                        }
+                        if h.dragged()
+                            && let Some(cell) = h.interact_pointer_pos().and_then(to_cell)
+                        {
+                            self.cur = cell;
+                        }
+                    }
+                }
                 // Ligne dont le bord bas est sous le pointeur (en-tête des lignes).
                 let row_border = |y: f32| -> Option<u32> {
                     let r = to_row(y);
@@ -1907,9 +1984,9 @@ impl CalcApp {
                     }
                     let r = r as u32;
                     let bottom = row_y(r) + row_h(r);
-                    if (bottom - y).abs() <= 4.0 {
+                    if (bottom - y).abs() <= tol {
                         Some(r)
-                    } else if r > 0 && (row_y(r) - y).abs() <= 4.0 && row_h(r - 1) > 0.0 {
+                    } else if r > 0 && (row_y(r) - y).abs() <= tol && row_h(r - 1) > 0.0 {
                         Some(r - 1)
                     } else {
                         None
@@ -1953,10 +2030,10 @@ impl CalcApp {
                     }
                 } else if let Some(p) = resp.interact_pointer_pos() {
                     // Redimensionner une colonne : glisser son bord dans l'en-tête.
-                    if resp.drag_started() && p.y < top + ROW_H {
+                    if resp.drag_started() && p.y < top + row_hd {
                         let border = (1..xs.len()).find(|&k| {
                             let bx = if k <= fc as usize { left } else { origin.x } + xs[k];
-                            (bx - p.x).abs() < 4.0 && (k <= fc as usize || bx >= left + band_x)
+                            (bx - p.x).abs() < tol && (k <= fc as usize || bx >= left + band_x)
                         });
                         if let Some(k) = border {
                             self.dragging_col = Some(((k - 1) as u32, p.x));
@@ -1965,20 +2042,20 @@ impl CalcApp {
                     // Hauteur d'une ligne : glisser son bord bas dans l'en-tête.
                     if resp.drag_started()
                         && self.dragging_col.is_none()
-                        && p.x < left + HEAD_W
-                        && p.y >= top + ROW_H
+                        && p.x < left + head_w
+                        && p.y >= top + row_hd
                         && let Some(r) = row_border(p.y)
                     {
                         self.snapshot();
                         self.dragging_row = Some(r);
                     }
                     if let Some((c, _)) = self.dragging_col {
-                        let w = (p.x - col_x(c)).clamp(30.0, 600.0);
+                        let w = ((p.x - col_x(c)) / k).clamp(30.0, 600.0);
                         if let Some(s) = self.wb.sheets.get_mut(self.sheet) {
                             s.col_widths.insert(c, w);
                         }
                     } else if let Some(r) = self.dragging_row {
-                        let h = (p.y - row_y(r)).clamp(8.0, 600.0);
+                        let h = ((p.y - row_y(r)) / k).clamp(8.0, 600.0);
                         if let Some(s) = self.wb.sheets.get_mut(self.sheet) {
                             s.row_heights.insert(r, h);
                         }
@@ -1993,14 +2070,14 @@ impl CalcApp {
                         } else if resp.dragged() {
                             self.cur = cell;
                         }
-                    } else if resp.clicked() && p.y < top + ROW_H && p.x >= left + HEAD_W {
+                    } else if resp.clicked() && p.y < top + row_hd && p.x >= left + head_w {
                         // Clic sur une lettre de colonne : toute la colonne.
                         if let Some(c) = to_col(p.x) {
                             self.commit();
                             self.anchor = CellRef::new(0, c);
                             self.cur = CellRef::new(used_r.max(1) - 1, c);
                         }
-                    } else if resp.clicked() && p.x < left + HEAD_W && p.y >= top + ROW_H {
+                    } else if resp.clicked() && p.x < left + head_w && p.y >= top + row_hd {
                         let r = to_row(p.y);
                         if r >= 0 {
                             self.commit();
@@ -2016,7 +2093,7 @@ impl CalcApp {
                 // Double-clic sur le bord d'une ligne : hauteur ajustée au contenu.
                 let fit = resp
                     .interact_pointer_pos()
-                    .filter(|p| resp.double_clicked() && p.x < left + HEAD_W && p.y >= top + ROW_H)
+                    .filter(|p| resp.double_clicked() && p.x < left + head_w && p.y >= top + row_hd)
                     .and_then(|p| row_border(p.y));
                 if let Some(r) = fit {
                     let ctx = ui.ctx().clone();
@@ -2027,10 +2104,42 @@ impl CalcApp {
                     && on_filter_button.is_none()
                     && resp
                         .interact_pointer_pos()
-                        .is_some_and(|p| p.x >= left + HEAD_W)
+                        .is_some_and(|p| p.x >= left + head_w)
                 {
                     self.anchor = self.cur;
                     self.start_edit(None);
+                }
+                // Clic droit ou appui long : la cellule (ou l'en-tête) est sélectionnée,
+                // puis son menu.
+                if resp.secondary_clicked()
+                    && let Some(p) = resp.interact_pointer_pos()
+                {
+                    if let Some(cell) = to_cell(p) {
+                        if !sel_contains(sel, cell) {
+                            self.commit();
+                            self.cur = cell;
+                            self.anchor = cell;
+                        }
+                    } else if p.y < top + row_hd && p.x >= left + head_w {
+                        if let Some(c) = to_col(p.x) {
+                            self.commit();
+                            self.anchor = CellRef::new(0, c);
+                            self.cur = CellRef::new(used_r.max(1) - 1, c);
+                        }
+                    } else if p.x < left + head_w && p.y >= top + row_hd {
+                        let r = to_row(p.y);
+                        if r >= 0 {
+                            self.commit();
+                            self.anchor = CellRef::new(r as u32, 0);
+                            self.cur = CellRef::new(r as u32, used_c.max(1) - 1);
+                        }
+                    }
+                }
+                let mut choisie = None;
+                resp.context_menu(|ui| choisie = self.menu_cellule(ui));
+                if let Some(a) = choisie {
+                    let ctx = ui.ctx().clone();
+                    self.perform(&ctx, a);
                 }
                 if resp.clicked() || resp.drag_started() {
                     resp.request_focus();
@@ -2063,6 +2172,9 @@ impl CalcApp {
                     );
                 }
             });
+        self.grid_offset = sortie.state.clamped_offset();
+        // Au doigt, glisser dans la grille la fait défiler (l'appui long sélectionne).
+        crate::tactile::zone_defilement(ui.ctx(), sortie.inner_rect);
     }
 
     /// Clavier de la grille (quand aucune saisie n'est en cours).
@@ -5008,6 +5120,8 @@ struct GridPaint {
     cols: u32,
     /// Largeur de chaque colonne affichée.
     widths: Vec<f32>,
+    /// Zoom de la grille.
+    k: f32,
 }
 
 /// Octets d'un fichier binaire ouvert (XLSX, ODS) : relus sur le disque, ou
@@ -6648,6 +6762,11 @@ impl CalcApp {
             d.error = None;
             let ctx = ctx.clone();
             std::thread::spawn(move || {
+                // iPadOS : pas de curl, NSURLSession.
+                #[cfg(target_os = "ios")]
+                let res = crate::ios::reseau::telecharger(varium_calc::ECB_DAILY_URL, 20.0)
+                    .map(|o| String::from_utf8_lossy(&o).into_owned());
+                #[cfg(not(target_os = "ios"))]
                 let res = std::process::Command::new("curl")
                     .args(["-sS", "-L", "--max-time", "20", varium_calc::ECB_DAILY_URL])
                     .output()

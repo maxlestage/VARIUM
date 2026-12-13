@@ -405,7 +405,8 @@ pub struct VariumApp {
     queue: Vec<Act>,
     io: Io,
     pages: usize,
-    mobile_style: Option<bool>,
+    /// Décalage de la vue des pages (le pincement zoome autour des doigts).
+    page_offset: Vec2,
     /// Fichier du document ouvert (Ctrl+S le réécrit).
     path: Option<std::path::PathBuf>,
     /// État au dernier enregistrement (pour l'indicateur de modifications).
@@ -482,7 +483,7 @@ impl VariumApp {
             queue: Vec::new(),
             io: Io::default(),
             pages: 1,
-            mobile_style: None,
+            page_offset: Vec2::ZERO,
             path: None,
             saved: Snapshot {
                 title: String::new(),
@@ -1427,6 +1428,17 @@ impl VariumApp {
                 Act::ToggleStatus,
             );
             ui.separator();
+            let mut tactile = crate::tactile::actif();
+            if ui
+                .checkbox(&mut tactile, tr("Interface tactile"))
+                .on_hover_text(tr(
+                    "Grandes cibles, gestes (pincer, balayer, appui long) et tiroirs : automatique sur iPad",
+                ))
+                .changed()
+            {
+                crate::tactile::basculer();
+            }
+            ui.separator();
             self.check(
                 ui,
                 tr("Mode concentration"),
@@ -1871,7 +1883,7 @@ impl VariumApp {
     /// L'éditeur. `focus` : mode concentration (texte plus grand, paragraphes autres
     /// que celui du curseur estompés, défilement « machine à écrire »).
     fn text_pane_ex(&mut self, ui: &mut egui::Ui, mobile: bool, focus: bool) {
-        let id = egui::Id::unique("varium-source");
+        let id = id_editeur();
         let ctx = ui.ctx().clone();
         // Collage intelligent : le texte collé (Ctrl+V) est converti avant que
         // l'éditeur l'insère, à sa place parmi les autres frappes.
@@ -1969,7 +1981,7 @@ impl VariumApp {
         let avant = self.source.clone();
         let sel_avant = self.sel;
         let hauteur = ui.available_height();
-        egui::ScrollArea::vertical()
+        let defile = egui::ScrollArea::vertical()
             .id_salt("source-scroll")
             .auto_shrink(false)
             .show(ui, |ui| {
@@ -2028,6 +2040,8 @@ impl VariumApp {
                     ui.add_space(hauteur * 0.45);
                 }
             });
+        // Au doigt, glisser dans le texte le fait défiler (l'appui long sélectionne).
+        crate::tactile::zone_defilement(&ctx, defile.inner_rect);
     }
 
     /// Orthographe dans l'éditeur : mots inconnus soulignés d'une vague rouge
@@ -3131,21 +3145,34 @@ impl VariumApp {
         };
         egui::Frame::new().fill(desk).show(ui, |ui| {
             ui.set_min_size(ui.available_size());
-            egui::ScrollArea::both()
+            let zone = ui.max_rect();
+            let fit = ((ui.available_width() - 40.0) / pageview::page_width_px(&self.page))
+                .clamp(0.25, 3.0);
+            let avant = self.prefs.zoom.unwrap_or(fit.min(1.6));
+            let mut zoom = avant;
+            let mut defile = egui::ScrollArea::both()
                 .id_salt("page-scroll")
-                .auto_shrink(false)
-                .show(ui, |ui| {
-                    let fit = ((ui.available_width() - 40.0) / pageview::page_width_px(&self.page))
-                        .clamp(0.25, 3.0);
-                    let mut zoom = self.prefs.zoom.unwrap_or(fit.min(1.6));
-                    // Pincer (téléphone) ou Ctrl + molette (ordinateur) pour zoomer.
-                    let delta = ui.input(|i| i.zoom_delta());
-                    if (delta - 1.0).abs() > 0.001 && ui.rect_contains_pointer(ui.max_rect()) {
-                        zoom = (zoom * delta).clamp(0.3, 3.0);
-                        self.prefs.zoom = Some(zoom);
-                    }
-                    self.pages = pageview::show(ui, &View { zoom, ..view });
-                });
+                .auto_shrink(false);
+            // Pincer (tablette) ou Ctrl + molette (ordinateur) : zoom autour des
+            // doigts ou du pointeur.
+            if let Some((delta, _, centre)) = crate::tactile::pincement(ui, zone)
+                && (delta - 1.0).abs() > 0.0005
+            {
+                zoom = (avant * delta).clamp(0.3, 3.0);
+                self.prefs.zoom = Some(zoom);
+                let off = crate::tactile::decalage_zoom(
+                    self.page_offset,
+                    centre - zone.min,
+                    avant,
+                    zoom,
+                );
+                defile = defile.scroll_offset(off.max(Vec2::ZERO));
+            }
+            let sortie = defile.show(ui, |ui| {
+                self.pages = pageview::show(ui, &View { zoom, ..view });
+            });
+            self.page_offset = sortie.state.clamped_offset();
+            crate::tactile::zone_defilement(ui.ctx(), sortie.inner_rect);
         });
     }
 
@@ -3738,22 +3765,50 @@ impl VariumApp {
             });
     }
 
-    fn apply_style(&mut self, ctx: &egui::Context, mobile: bool) {
-        if self.mobile_style == Some(mobile) {
-            return;
-        }
-        self.mobile_style = Some(mobile);
-        ctx.all_styles_mut(|s| {
-            if mobile {
-                s.spacing.interact_size.y = 34.0;
-                s.spacing.button_padding = Vec2::new(10.0, 6.0);
-                s.spacing.item_spacing = Vec2::new(8.0, 8.0);
-            } else {
-                s.spacing.interact_size.y = 22.0;
-                s.spacing.button_padding = Vec2::new(6.0, 3.0);
-                s.spacing.item_spacing = Vec2::new(8.0, 4.0);
+    /// La rangée d'accessoires au-dessus du clavier (mode tablette) : titres,
+    /// listes, gras, italique, champ.
+    pub fn accessoires(&mut self, ui: &mut egui::Ui) {
+        let style = editor::line_style_at(&self.source, self.sel.1);
+        ui.spacing_mut().item_spacing.x = 4.0;
+        for n in 1..=3 {
+            let st = LineStyle::Heading(n);
+            if ui
+                .selectable_label(style == st, st.label())
+                .clicked()
+            {
+                self.queue.push(Act::Style(if style == st {
+                    LineStyle::Body
+                } else {
+                    st
+                }));
             }
-        });
+        }
+        sep(ui);
+        self.tool(
+            ui,
+            Icon::Bullets,
+            tr("Liste à puces"),
+            Act::Style(LineStyle::Bullet),
+            style == LineStyle::Bullet,
+        );
+        self.tool(
+            ui,
+            Icon::Numbers,
+            tr("Liste numérotée"),
+            Act::Style(LineStyle::Numbered),
+            style == LineStyle::Numbered,
+        );
+        sep(ui);
+        self.tool(ui, Icon::Bold, tr("Gras"), Act::Wrap("**"), false);
+        self.tool(ui, Icon::Italic, tr("Italique"), Act::Wrap("*"), false);
+        sep(ui);
+        self.tool(
+            ui,
+            Icon::Field,
+            tr("Insérer un champ {{…}}"),
+            Act::InsertField,
+            false,
+        );
     }
 
     // ---------------- Dispositions ----------------
@@ -3984,8 +4039,14 @@ impl eframe::App for VariumApp {
             }
         }
 
-        let mobile = ctx.content_rect().width() < MOBILE_WIDTH;
-        self.apply_style(&ctx, mobile);
+        // En mode tablette, l'iPad en portrait et le Split View prennent la
+        // disposition à onglets (Texte, Champs, Page), comme Pages.
+        let mobile = ctx.content_rect().width()
+            < if crate::tactile::actif() {
+                900.0
+            } else {
+                MOBILE_WIDTH
+            };
         if mobile {
             self.mobile(ui);
         } else {
@@ -4041,6 +4102,11 @@ impl eframe::App for VariumApp {
     fn auto_save_interval(&self) -> std::time::Duration {
         std::time::Duration::from_secs(5)
     }
+}
+
+/// L'éditeur du document (la barre de sélection tactile le reconnaît).
+pub fn id_editeur() -> egui::Id {
+    egui::Id::unique("varium-source")
 }
 
 /// Le formulaire de mise en page (dialogue « Page… » et onglet Document de l'inspecteur).
@@ -4281,7 +4347,7 @@ fn icon_button(ui: &mut egui::Ui, icon: Icon, on: bool) -> egui::Response {
     let ink = v.text_color();
     let s = Stroke::new(1.4, ink);
     let c = rect.center();
-    let u = side / 26.0; // unité
+    let u = side.min(34.0) / 26.0; // unité (en mode tablette, la cible grandit, pas le dessin)
     let r = |x0: f32, y0: f32, x1: f32, y1: f32| {
         Rect::from_min_max(c + Vec2::new(x0, y0) * u, c + Vec2::new(x1, y1) * u)
     };

@@ -295,6 +295,11 @@ pub fn appliquer(ctx: &Context, tactile: bool, mobile: bool) {
             appliquer_visuels(&mut s.visuals);
         }
     });
+    // L'appui long (menu contextuel) vient plus vite au doigt, comme sur iPad.
+    let defaut = egui::InputOptions::default().max_click_duration;
+    ctx.options_mut(|o| {
+        o.input_options.max_click_duration = if tactile { 0.5 } else { defaut };
+    });
 }
 
 // ---------------------------------------------------------------------------------

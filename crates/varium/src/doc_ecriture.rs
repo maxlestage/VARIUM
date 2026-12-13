@@ -10,6 +10,9 @@ use varium_core::lisibilite::{self, Niveau};
 use varium_core::{Lang, autocorrect, collage};
 
 use super::{Act, Dialog, VariumApp, accent, editor, err};
+// iPadOS : UIPasteboard (texte et HTML), même interface qu'arboard.
+#[cfg(target_os = "ios")]
+use crate::ios::arboard;
 use crate::tr::tr;
 
 /// L'état des outils d'écriture du module Documents.

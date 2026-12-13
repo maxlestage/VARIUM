@@ -1,5 +1,8 @@
-//! Ouverture, enregistrement et impression (dialogues natifs rfd).
+//! Ouverture, enregistrement et impression (dialogues natifs rfd ; sur iPadOS,
+//! sélecteur de documents, feuille de partage et impression d'UIKit).
 
+#[cfg(target_os = "ios")]
+use crate::ios::rfd;
 use crate::tr::tr;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -119,9 +122,27 @@ impl Io {
         let _ = mime;
         let inbox = self.inbox.clone();
         let ctx = ctx.clone();
+        // iPadOS : un document va dans le dossier de l'app (puis « Enregistrer
+        // dans… ») ; un export, dans la feuille de partage.
+        #[cfg(target_os = "ios")]
+        {
+            use crate::ios::fichiers::{self, Issue};
+            let name = file_name.clone();
+            fichiers::enregistrer(file_name, content, project, move |issue| {
+                let ev = match issue {
+                    Issue::Enregistre(path) => Event::Saved { path, project },
+                    Issue::Partage(true) => Event::Info(trf!("« {name} » exporté", name)),
+                    Issue::Partage(false) => return,
+                    Issue::Erreur(e) => Event::Error(trf!("Écriture impossible : {e}", e)),
+                };
+                Self::push(&inbox, &ctx, ev);
+            });
+        }
+        #[cfg(not(target_os = "ios"))]
         let dialog = rfd::AsyncFileDialog::new()
             .set_title(tr("Enregistrer"))
             .set_file_name(&file_name);
+        #[cfg(not(target_os = "ios"))]
         spawn(async move {
             let Some(handle) = dialog.save_file().await else {
                 return;
@@ -155,7 +176,19 @@ impl Io {
             "<script>window.addEventListener('load',()=>setTimeout(()=>window.print(),600));</script>\n</body>",
             1,
         );
+        // iPadOS : feuille d'impression du système (et « Enregistrer en PDF »).
+        #[cfg(target_os = "ios")]
+        {
+            crate::ios::fichiers::imprimer_html(file_name, html);
+            Self::push(
+                &self.inbox,
+                ctx,
+                Event::Info(tr("Impression : choisissez l'imprimante, ou Partager pour un PDF").into()),
+            );
+        }
+        #[cfg(not(target_os = "ios"))]
         let path = std::env::temp_dir().join(file_name);
+        #[cfg(not(target_os = "ios"))]
         let ev = match std::fs::write(&path, html) {
             Ok(()) => match open_in_browser(&path) {
                 Ok(()) => Event::Info(
@@ -170,6 +203,7 @@ impl Io {
             },
             Err(e) => Event::Error(trf!("Écriture impossible : {e}", e)),
         };
+        #[cfg(not(target_os = "ios"))]
         Self::push(&self.inbox, ctx, ev);
     }
 }
@@ -227,6 +261,9 @@ fn is_zip_deck(name: &str) -> bool {
 
 /// Écrit dans un fichier temporaire voisin puis le renomme : un plantage ou un
 /// disque plein ne laisse jamais un document à moitié écrit.
+///
+/// iPadOS : un fichier ouvert hors du dossier de l'app (iCloud Drive…) n'est
+/// accessible que lui-même, pas son dossier ; il est alors réécrit sur place.
 pub fn write_atomic(path: &Path, content: &[u8]) -> std::io::Result<()> {
     let mut tmp = path.as_os_str().to_owned();
     tmp.push(".varium-tmp");
@@ -234,6 +271,13 @@ pub fn write_atomic(path: &Path, content: &[u8]) -> std::io::Result<()> {
     let res = std::fs::write(&tmp, content).and_then(|()| std::fs::rename(&tmp, path));
     if res.is_err() {
         let _ = std::fs::remove_file(&tmp);
+    }
+    #[cfg(target_os = "ios")]
+    if let Err(e) = &res
+        && e.kind() == std::io::ErrorKind::PermissionDenied
+        && path.is_file()
+    {
+        return std::fs::write(path, content);
     }
     res
 }
@@ -251,6 +295,7 @@ fn cp1252(b: u8) -> char {
     }
 }
 
+#[cfg(not(target_os = "ios"))]
 fn open_in_browser(path: &std::path::Path) -> std::io::Result<()> {
     #[cfg(target_os = "macos")]
     let mut cmd = std::process::Command::new("open");

@@ -7,6 +7,8 @@
 //! Rien ici ne bloque l'interface : chargements, suggestions et téléchargements
 //! tournent dans des fils d'exécution et sont relevés par [`Dicos::poll`].
 
+#[cfg(target_os = "ios")]
+use crate::ios::rfd;
 use crate::tr::tr;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::hash::{Hash, Hasher};
@@ -524,6 +526,7 @@ pub struct Progress {
     pub result: Option<Result<(), String>>,
 }
 
+#[cfg(not(target_os = "ios"))]
 fn curl_message(code: Option<i32>, stderr: &str) -> String {
     let why = match code {
         Some(6) => tr("adresse introuvable : vérifiez la connexion à Internet").to_string(),
@@ -544,7 +547,20 @@ fn curl_message(code: Option<i32>, stderr: &str) -> String {
     trf!("Téléchargement impossible : {why}.", why)
 }
 
+/// iPadOS (pas de `curl`) : NSURLSession ; `bytes` reçoit la taille à la fin.
+#[cfg(target_os = "ios")]
+fn curl(url: &str, dest: &Path, bytes: &dyn Fn(u64)) -> Result<(), String> {
+    let contenu = crate::ios::reseau::telecharger(url, 600.0)
+        .map_err(|why| trf!("Téléchargement impossible : {why}.", why))?;
+    bytes(contenu.len() as u64);
+    let part = dest.with_extension("part");
+    std::fs::write(&part, contenu)
+        .and_then(|()| std::fs::rename(&part, dest))
+        .map_err(|e| trf!("Écriture impossible : {e}", e))
+}
+
 /// Télécharge `url` dans `dest` avec curl ; `bytes` reçoit la taille déjà reçue.
+#[cfg(not(target_os = "ios"))]
 fn curl(url: &str, dest: &Path, bytes: &dyn Fn(u64)) -> Result<(), String> {
     let part = dest.with_extension("part");
     let mut cmd = std::process::Command::new("curl");

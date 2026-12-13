@@ -254,11 +254,20 @@ mod tests {
     /// Les littéraux passés à `tr(`, `trf!(` et `n_(` dans les sources du crate.
     fn keys() -> BTreeMap<String, String> {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-        let mut files: Vec<_> = std::fs::read_dir(&dir)
-            .unwrap()
-            .map(|e| e.unwrap().path())
-            .filter(|p| p.extension().is_some_and(|e| e == "rs"))
-            .collect();
+        // Les sources et leurs sous-dossiers (ios/…), sans les tables de traduction.
+        let mut files = Vec::new();
+        let mut dossiers = vec![dir.clone()];
+        while let Some(d) = dossiers.pop() {
+            for p in std::fs::read_dir(&d).unwrap().map(|e| e.unwrap().path()) {
+                if p.is_dir() {
+                    if p != dir.join("tr") {
+                        dossiers.push(p);
+                    }
+                } else if p.extension().is_some_and(|e| e == "rs") {
+                    files.push(p);
+                }
+            }
+        }
         files.sort();
         let mut keys = BTreeMap::new();
         for f in files {

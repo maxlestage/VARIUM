@@ -5,6 +5,9 @@
 //! PPTX et exports PDF / ODP / HTML.
 //! Le modèle et les exports viennent du moteur `varium-slides`.
 
+// iPadOS : sélecteur de documents d'UIKit, même interface que rfd.
+#[cfg(target_os = "ios")]
+use crate::ios::rfd;
 use crate::labels;
 use crate::tr::tr;
 use std::collections::HashMap;
