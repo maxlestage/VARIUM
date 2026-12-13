@@ -153,6 +153,10 @@ pub const TEXTES: Textes = Textes {
             texte: "Avant d'envoyer, Données → Relire le classeur\u{a0}: cellules en erreur, nombres écrits comme du texte, formules oubliées dans une colonne, lignes en double. Un clic mène à la cellule, un autre corrige tout : le nombre redevient un nombre, la formule est recopiée, le doublon disparaît. Et pendant que vous tapez, il se relit tout seul : une vague souligne la cellule douteuse, comme une faute d'orthographe.",
         },
         Item {
+            titre: "Pourquoi ce total a changé\u{a0}?",
+            texte: "Votre total n'est plus le même\u{a0}? Données → Pourquoi cette valeur a changé\u{a0}: Varium remonte les formules, même entre feuilles, et montre ce qui a bougé depuis l'ouverture — la valeur retapée, la cellule vidée, la formule réécrite — avec l'ancienne et la nouvelle valeur, encadrées dans la grille.",
+        },
+        Item {
             titre: "Le diaporama se relit",
             texte: "Avant de présenter, Diapositive → Relire le diaporama\u{a0}: diapositives vides, texte qui déborde, images introuvables, champs sans valeur, fautes d'orthographe et notes oubliées. Un clic mène à la diapositive.",
         },

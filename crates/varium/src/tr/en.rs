@@ -174,6 +174,7 @@ pub static T: &[(&str, &str)] = &[
     ("Aller au mot", "Go to word"),
     ("Aller au texte", "Go to text"),
     ("Aller à ce titre", "Go to this heading"),
+    ("Aller à la cellule", "Go to the cell"),
     ("Aller à la diapositive n", "Go to slide n"),
     (
         "Aller à la diapositive {n} (Entrée)",
@@ -293,6 +294,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Aucune remarque ✔", "No issues ✔"),
     ("Aucune règle sur cette feuille.", "No rules on this sheet."),
+    (
+        "Aucune saisie n'a changé : la valeur dépend de la date du jour, du hasard ou de taux de change (AUJOURDHUI, ALEA, DEVISE…).",
+        "No entry has changed: the value depends on today's date, chance or exchange rates (TODAY, RAND…).",
+    ),
     ("Aucune suggestion", "No suggestions"),
     (
         "Aucune synthèse vocale trouvée : installez espeak-ng (ou speech-dispatcher), par exemple « sudo apt install espeak-ng »",
@@ -383,6 +388,14 @@ pub static T: &[(&str, &str)] = &[
         "What you type is marked; click to open the panel",
     ),
     (
+        "Ce qui a été modifié (1 cellule) :",
+        "What was changed (1 cell):",
+    ),
+    (
+        "Ce qui a été modifié ({n} cellules) :",
+        "What was changed ({n} cells):",
+    ),
+    (
         "Ce type de fichier n'est pas pris en charge",
         "This file type is not supported",
     ),
@@ -406,6 +419,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Cette extension ne contient aucun dictionnaire Hunspell (.aff + .dic) pour le français, l'anglais, l'espagnol, l'allemand, l'italien ou le portugais.",
         "This extension contains no Hunspell dictionary (.aff + .dic) for French, English, Spanish, German, Italian or Portuguese.",
+    ),
+    (
+        "Cette valeur n'a pas changé depuis l'ouverture du classeur.",
+        "This value has not changed since the workbook was opened.",
     ),
     ("Cette version", "This version"),
     ("Champ", "Field"),
@@ -445,6 +462,10 @@ pub static T: &[(&str, &str)] = &[
         "Spreadsheet (Varium, Excel, OpenDocument, CSV)",
     ),
     ("Classeur d'exemple", "Sample Spreadsheet"),
+    (
+        "Classeur très grand : seule une partie des cellules a été examinée.",
+        "Very large workbook: only some of the cells were examined.",
+    ),
     (
         "Classeur → Champs du document",
         "Spreadsheet → Document Fields",
@@ -512,6 +533,10 @@ pub static T: &[(&str, &str)] = &[
     ("Comparer avec", "Compare with"),
     ("Comparer avec « {nom} »", "Compare with “{nom}”"),
     ("Comparer avec…", "Compare with…"),
+    (
+        "Comparé au classeur tel qu'il était à l'ouverture (ou au dernier « Repartir d'ici »).",
+        "Compared with the workbook as it was when opened (or at the last “Start from here”).",
+    ),
     (
         "Compte les mots du texte (sans les mots courants)",
         "Counts the words of the text (without common words)",
@@ -612,6 +637,10 @@ pub static T: &[(&str, &str)] = &[
     ("Ctrl+Y", "Ctrl+Y"),
     ("Ctrl+Z", "Ctrl+Z"),
     ("Côte à côte", "Side by Side"),
+    (
+        "Dans la grille : les modifications sont encadrées en orange, les étapes en pointillés bleus.",
+        "In the grid: changes are framed in orange, steps in blue dotted lines.",
+    ),
     ("Dans le texte", "Inline"),
     ("Dans le texte : {code}", "In the text: {code}"),
     ("Date", "Date"),
@@ -622,6 +651,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Dernière valeur prévue : {p} (de {lo} à {hi})",
         "Last forecast value: {p} (from {lo} to {hi})",
+    ),
+    (
+        "Des calculs intermédiaires ont bougé, mais pas leurs données.",
+        "Some intermediate calculations moved, but not their data.",
     ),
     (
         "Des classeurs prêts à l'emploi, avec formules, mises en forme et graphiques.",
@@ -832,6 +865,11 @@ pub static T: &[(&str, &str)] = &[
         "Exemples : « moyenne de B », « combien de clients », « maximum des ventes », « total des ventes par région ».",
         "Examples: “average of B”, “how many customers”, “maximum of sales”, “total sales by region”.",
     ),
+    (
+        "Expliquer la cellule sélectionnée dans la grille.",
+        "Explain the cell selected in the grid.",
+    ),
+    ("Expliquer {cellule}", "Explain {cellule}"),
     ("Export annulé", "Export cancelled"),
     ("Exporter", "Export"),
     (
@@ -1278,6 +1316,14 @@ pub static T: &[(&str, &str)] = &[
         "Rules apply in order: the first condition met gives its style; colour scales and data bars are added on top.",
     ),
     (
+        "Les valeurs actuelles deviennent le point de comparaison : les changements déjà faits sont oubliés.",
+        "The current values become the point of comparison: changes already made are forgotten.",
+    ),
+    (
+        "Les valeurs actuelles servent désormais de point de comparaison.",
+        "The current values are now the point of comparison.",
+    ),
+    (
         "Les valeurs choisies deviennent des champs vides, et chacun reçoit une question. « Nouveau à partir d'un modèle » posera ces questions une à une pour écrire un nouveau document.",
         "The chosen values become empty fields, each with a question. “New from template” will ask these questions one by one to write a new document.",
     ),
@@ -1448,6 +1494,10 @@ pub static T: &[(&str, &str)] = &[
     ("Moyenne : {v}", "Average: {v}"),
     ("Médiane", "Median"),
     ("Méthode", "Method"),
+    (
+        "Même valeur qu'à l'ouverture, mais des modifications se compensent :",
+        "Same value as when opened, but some changes cancel each other out:",
+    ),
     (
         "Navigateur introuvable ({e}) : ouvrez {path}",
         "Browser not found ({e}): open {path}",
@@ -1698,6 +1748,14 @@ pub static T: &[(&str, &str)] = &[
         "A total by month, quarter, week or year needs a date column.",
     ),
     ("Pourcentage", "Percentage"),
+    (
+        "Pourquoi cette valeur a changé ?",
+        "Why did this value change?",
+    ),
+    (
+        "Pourquoi cette valeur a changé ?…",
+        "Why did this value change?…",
+    ),
     ("PowerPoint", "PowerPoint"),
     ("Premier plan", "Bring to Front"),
     ("Première ligne", "First line"),
@@ -1821,6 +1879,11 @@ pub static T: &[(&str, &str)] = &[
     ("Renvoi…", "Cross-reference…"),
     ("Renvoyer à :", "Refer to:"),
     ("Renvoyer à la ligne", "Wrap text"),
+    ("Repartir d'ici", "Start from here"),
+    (
+        "Repartir d'ici (oublier les changements)",
+        "Start from here (forget the changes)",
+    ),
     ("Reprendre", "Resume"),
     ("Respecter la casse", "Match case"),
     ("Restaurer", "Restore"),
@@ -2393,6 +2456,10 @@ pub static T: &[(&str, &str)] = &[
     ("finit par", "ends with"),
     ("flèche", "arrow"),
     ("formule", "formula"),
+    (
+        "formule réécrite : {avant} → {apres}",
+        "formula rewritten: {avant} → {apres}",
+    ),
     (
         "formules LaTeX, en ligne ou centrées",
         "LaTeX formulas, inline or displayed",
@@ -3075,6 +3142,10 @@ pub static T: &[(&str, &str)] = &[
     ("Édition", "Edit"),
     ("Élégant", "Elegant"),
     ("Équation", "Equation"),
+    (
+        "Étapes du calcul qui ont suivi ({n})",
+        "Calculation steps that followed ({n})",
+    ),
     ("Étendre la sélection", "Extend selection"),
     ("Étiquette", "Label"),
     (
