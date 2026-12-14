@@ -20,6 +20,7 @@ use varium_calc::{
     PivotField, PivotFilter, PivotGroup, PivotTable, PivotValue, PlaceOubli, QuestionError,
     QuickFormat, QuickTotal, Range, Remarque, TotalProlonge, Value, Workbook,
 };
+use varium_calc::{ColonnePresentee, FormatPresente};
 use varium_calc::{Dependant, Explication, Impact, NatureChangement, Repere, SourceChangee};
 
 use crate::io::{Event, Io, OpenKind};
@@ -38,6 +39,8 @@ pub const QUESTIONS_KEY: &str = "varium.calc.questions";
 pub const RELECTURE_KEY: &str = "varium.calc.relecture_discrete";
 /// Clé d'enregistrement du réglage « Le total suit la liste ».
 pub const TOTAL_SUIT_KEY: &str = "varium.calc.total_suit";
+/// Clé d'enregistrement du réglage « La colonne se présente ».
+pub const COLONNE_PRESENTE_KEY: &str = "varium.calc.colonne_presente";
 /// Délai de calme après une modification avant la relecture discrète (secondes) :
 /// on ne souligne pas une cellule pendant qu'on est encore en train de taper.
 const RELECTURE_DELAI: f64 = 0.8;
@@ -174,6 +177,8 @@ pub enum CalcAction {
     RelectureDiscrete,
     /// « Le total suit la liste » : prolonger les totaux (bascule).
     TotalSuitListe,
+    /// « La colonne se présente » : format et formule proposés (bascule).
+    ColonnePresente,
     /// Analyse rapide de la sélection (Ctrl+Q).
     QuickAnalysis,
     /// Mettre sous forme de tableau.
@@ -310,6 +315,9 @@ pub struct CalcApp {
     /// « Le total suit la liste » : une valeur ajoutée au bout d'une colonne
     /// rejoint le total placé dessous.
     total_suit: bool,
+    /// « La colonne se présente » : réglage, et proposition affichée.
+    colonne_presente: bool,
+    presente: Option<ColonnePresentee>,
     /// Info-bulle « formule en clair » au survol des cellules.
     explain_formulas: bool,
     /// Heure de l'image en cours (secondes).
@@ -422,6 +430,10 @@ impl CalcApp {
             total_suit: storage
                 .and_then(|s| eframe::get_value::<bool>(s, TOTAL_SUIT_KEY))
                 .unwrap_or(true),
+            colonne_presente: storage
+                .and_then(|s| eframe::get_value::<bool>(s, COLONNE_PRESENTE_KEY))
+                .unwrap_or(true),
+            presente: None,
             explain_formulas: true,
             now: 0.0,
             templates_open: false,
@@ -461,6 +473,7 @@ impl CalcApp {
         eframe::set_value(storage, QUESTIONS_KEY, &self.questions);
         eframe::set_value(storage, RELECTURE_KEY, &self.discrete.active);
         eframe::set_value(storage, TOTAL_SUIT_KEY, &self.total_suit);
+        eframe::set_value(storage, COLONNE_PRESENTE_KEY, &self.colonne_presente);
     }
 
     pub fn title(&self) -> String {
@@ -526,7 +539,12 @@ impl CalcApp {
             // Deux exemples tapés à côté d'une colonne : le remplissage
             // instantané se propose de lui-même.
             self.flash = None;
-            if !text.starts_with('=') && !text.trim().is_empty() {
+            // « La colonne se présente » : un intitulé connu propose son format.
+            self.presente = None;
+            if self.colonne_presente && !text.starts_with('=') {
+                self.presente = self.wb.colonne_qui_se_presente(self.sheet, self.cur);
+            }
+            if !text.starts_with('=') && !text.trim().is_empty() && self.presente.is_none() {
                 self.suggest_flash(true);
             }
         }
@@ -932,6 +950,7 @@ impl CalcApp {
             self.import_bank_text(&ctx, &name, &text);
         }
         self.flash_hint_ui(&ctx);
+        self.presente_ui(&ctx);
         // Le système n'a rien donné à coller : la copie interne, s'il y en a une.
         if let Some((special, t)) = self.paste_request
             && self.now - t > 0.6
@@ -1118,6 +1137,14 @@ impl CalcApp {
                 .on_hover_text(tr("Après chaque modification, souligne les cellules à vérifier (erreurs, nombres en texte, formules différentes de leurs voisines…)"))
                 .clicked()
             {
+                ui.close();
+            }
+            if ui
+                .checkbox(&mut self.colonne_presente, tr("La colonne se présente"))
+                .on_hover_text(tr("Un intitulé connu tapé en tête de colonne (« Date », « Quantité », « Montant TTC »…) propose son format et, à côté des bonnes colonnes, la formule de chaque ligne"))
+                .clicked()
+            {
+                self.presente = None;
                 ui.close();
             }
             if ui
@@ -1350,6 +1377,10 @@ impl CalcApp {
             A::ExplainFormulas => self.explain_formulas = !self.explain_formulas,
             A::RelectureDiscrete => self.discrete.active = !self.discrete.active,
             A::TotalSuitListe => self.total_suit = !self.total_suit,
+            A::ColonnePresente => {
+                self.colonne_presente = !self.colonne_presente;
+                self.presente = None;
+            }
             A::NewFromTemplate => self.templates_open = true,
             A::Pivot => self.open_pivot(ctx),
             A::RefreshPivots => self.refresh_pivots(ctx),
@@ -2894,6 +2925,83 @@ impl CalcApp {
         if self.cur.row == r.start.row && (r.start.col..=r.end.col).contains(&self.cur.col) {
             let pos = ctx.content_rect().center() - Vec2::new(120.0, 150.0);
             self.open_filter_popup(ctx, self.cur.col, pos);
+        }
+    }
+
+    /// Bandeau « La colonne se présente » : format et formule proposés pour
+    /// l'intitulé qu'on vient de taper.
+    fn presente_ui(&mut self, ctx: &egui::Context) {
+        let Some(p) = &self.presente else { return };
+        // Feuille changée, intitulé retapé ou effacé, annulation : on retire.
+        if p.sheet != self.sheet
+            || self.wb.input(p.sheet, p.entete).trim() != p.intitule
+            || self.flash.is_some()
+        {
+            self.presente = None;
+            return;
+        }
+        let intitule = p.intitule.clone();
+        let mut parts = Vec::new();
+        if let Some((f, zone)) = p.format {
+            let format = match f {
+                FormatPresente::Monetaire => tr("monétaire"),
+                FormatPresente::Date => tr("date"),
+                FormatPresente::Entier => tr("nombre entier"),
+                FormatPresente::Pourcentage => tr("pourcentage"),
+            };
+            let plage = zone.to_string();
+            parts.push(trf!("format {format} ({plage})", format, plage));
+        }
+        if let Some(formule) = p.premiere_formule() {
+            let n = p.lignes_calcul();
+            parts.push(if n == 1 {
+                trf!("formule {formule} sur 1 ligne", formule)
+            } else {
+                trf!("formule {formule} recopiée sur {n} lignes", formule, n)
+            });
+        }
+        let detail = parts.join(" + ");
+        let mut appliquer = false;
+        let mut fermer = false;
+        egui::Area::new(egui::Id::unique("calc-colonne-presente"))
+            .anchor(Align2::CENTER_BOTTOM, [0.0, -90.0])
+            .order(egui::Order::Foreground)
+            .show(ctx, |ui| {
+                egui::Frame::popup(ui.style()).show(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.label(trf!(
+                            "💡 La colonne « {intitule} » se présente : {detail}",
+                            intitule,
+                            detail
+                        ));
+                        if ui
+                            .button(tr("Appliquer"))
+                            .on_hover_text(tr("Une seule étape d'annulation (Ctrl+Z)"))
+                            .clicked()
+                        {
+                            appliquer = true;
+                        }
+                        if ui.button(tr("Non merci")).clicked() {
+                            fermer = true;
+                        }
+                    });
+                });
+            });
+        if appliquer {
+            if let Some(p) = self.presente.take() {
+                self.snapshot();
+                self.wb.presenter_colonne(&p);
+                self.toast = Some((
+                    trf!(
+                        "La colonne « {intitule} » est prête (Ctrl+Z pour annuler)",
+                        intitule
+                    ),
+                    self.now,
+                    false,
+                ));
+            }
+        } else if fermer {
+            self.presente = None;
         }
     }
 
@@ -8583,6 +8691,7 @@ pub fn native_menus(b: &mut crate::menubar::Builder) -> muda::Result<Vec<muda::S
                 None,
             ),
             &b.item(tr("Le total suit la liste"), A::TotalSuitListe, None),
+            &b.item(tr("La colonne se présente"), A::ColonnePresente, None),
         ],
     )?;
     let data = Submenu::with_items(
@@ -8909,6 +9018,13 @@ impl CalcApp {
             (
                 A::TotalSuitListe,
                 n_("Le total suit la liste"),
+                affichage,
+                None,
+                false,
+            ),
+            (
+                A::ColonnePresente,
+                n_("La colonne se présente"),
                 affichage,
                 None,
                 false,

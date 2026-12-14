@@ -169,6 +169,10 @@ pub const TEXTES: Textes = Textes {
             texte: "Escreva uma nova despesa logo abaixo da lista, numa linha inserida acima do total ou logo abaixo do cabeçalho: o total conta-a sozinho, =SOMA(B2:B40) passa a =SOMA(B2:B41). O Varium avisa numa breve mensagem, e Ctrl+Z desfaz. O mesmo ao colar várias linhas no fim da lista, e «Rever a pasta» deteta um total que esquece os últimos valores, a primeira linha sob o cabeçalho ou uma linha saltada em =B2+B3+B5. Também deteta um total de linha que conta a linha ao lado, =SOMA(B7:D7) em E8 entre vizinhos que contam cada um a sua: um clique devolve-o à sua linha.",
         },
         Item {
+            titre: "A coluna apresenta-se",
+            texte: "Escreva «\u{a0}Data\u{a0}», «\u{a0}Quantidade\u{a0}» ou «\u{a0}Valor com IVA\u{a0}» no topo de uma coluna: o Varium propõe com um clique o formato adequado (data, número inteiro, moeda, percentagem). Ao lado de uma quantidade e de um preço unitário, propõe também o total de cada linha, =B2*C2; ao lado de um valor sem IVA e do IVA, o valor com IVA, =B2*(1+C2). Os títulos são reconhecidos nas seis línguas.",
+        },
+        Item {
             titre: "A apresentação revê-se sozinha",
             texte: "Antes de apresentar, Diapositivo → Rever a apresentação: diapositivos vazios, texto que transborda, imagens em falta, campos sem valor, erros ortográficos e notas esquecidas. Um clique leva ao diapositivo.",
         },

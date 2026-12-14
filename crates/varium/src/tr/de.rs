@@ -236,6 +236,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Apparence", "Erscheinungsbild"),
     ("Apparence selon l'heure", "Erscheinungsbild nach Tageszeit"),
+    ("Appliquer", "Anwenden"),
     ("Appliquer cette valeur", "Diesen Wert anwenden"),
     (
         "Après chaque modification, souligne les cellules à vérifier (erreurs, nombres en texte, formules différentes de leurs voisines…)",
@@ -1337,6 +1338,11 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("La cellule est vide", "Zelle ist leer"),
     ("La cellule n'est pas vide", "Zelle ist nicht leer"),
+    ("La colonne se présente", "Die Spalte stellt sich vor"),
+    (
+        "La colonne « {intitule} » est prête (Ctrl+Z pour annuler)",
+        "Die Spalte „{intitule}“ ist fertig (Strg+Z zum Rückgängigmachen)",
+    ),
     (
         "La commande « curl » est introuvable sur cet ordinateur : téléchargez le dictionnaire avec un navigateur, puis utilisez « Importer… ».",
         "Der Befehl „curl“ wurde auf diesem Computer nicht gefunden: Laden Sie das Wörterbuch mit einem Browser herunter und verwenden Sie dann „Importieren…“.",
@@ -1820,6 +1826,7 @@ pub static T: &[(&str, &str)] = &[
     ("Nommer…", "Benennen…"),
     ("Non", "Nein"),
     ("Non linéaire", "Nichtlinear"),
+    ("Non merci", "Nein danke"),
     ("Notes", "Notizen"),
     (
         "Notes de l'orateur (touche N pendant le diaporama)",
@@ -2693,6 +2700,10 @@ pub static T: &[(&str, &str)] = &[
         "Eine Datei pro Empfänger (ZIP)",
     ),
     (
+        "Un intitulé connu tapé en tête de colonne (« Date », « Quantité », « Montant TTC »…) propose son format et, à côté des bonnes colonnes, la formule de chaque ligne",
+        "Eine bekannte Überschrift oben in einer Spalte („Datum“, „Menge“, „Betrag brutto“…) schlägt ihr Format vor und, neben den passenden Spalten, die Formel jeder Zeile",
+    ),
+    (
         "Un nombre tapé au bout d'une colonne, ou juste sous son intitulé, rejoint le total placé dessous (=SOMME(B2:B40) devient =SOMME(B2:B41))",
         "Eine am Ende einer Spalte oder direkt unter ihrer Überschrift eingegebene Zahl wird in die Summe darunter aufgenommen (=SUMME(B2:B40) wird zu =SUMME(B2:B41))",
     ),
@@ -2731,6 +2742,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Une ou deux colonnes : les dates (facultatives) puis les valeurs. La prévision suit la tendance et la saison (lissage exponentiel, PREVISION.ETS).",
         "Eine oder zwei Spalten: die Daten (optional), dann die Werte. Die Prognose folgt Trend und Saison (exponentielle Glättung, PROGNOSE.ETS).",
+    ),
+    (
+        "Une seule étape d'annulation (Ctrl+Z)",
+        "Ein einziger Rückgängig-Schritt (Strg+Z)",
     ),
     (
         "Unités : =CONVERTIR(10; \"km\"; \"mi\"), =CONVERTIR(20; \"C\"; \"F\"), =CONVERTIR(1; \"Go\"; \"Mo\").",
@@ -2905,6 +2920,7 @@ pub static T: &[(&str, &str)] = &[
         "curl a échoué (code {c}) {stderr}",
         "curl ist fehlgeschlagen (Code {c}) {stderr}",
     ),
+    ("date", "Datum"),
     ("date du jour, automatique", "heutiges Datum, automatisch"),
     ("degré", "Grad"),
     (
@@ -2956,10 +2972,19 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("finit par", "endet mit"),
     ("flèche", "Pfeil"),
+    ("format {format} ({plage})", "Format {format} ({plage})"),
     ("formule", "Formel"),
     (
         "formule réécrite : {avant} → {apres}",
         "Formel umgeschrieben: {avant} → {apres}",
+    ),
+    (
+        "formule {formule} recopiée sur {n} lignes",
+        "Formel {formule} in {n} Zeilen übernommen",
+    ),
+    (
+        "formule {formule} sur 1 ligne",
+        "Formel {formule} in 1 Zeile",
     ),
     (
         "formules LaTeX, en ligne ou centrées",
@@ -3070,6 +3095,7 @@ pub static T: &[(&str, &str)] = &[
         "verfolgte Änderung (Extras → Überarbeitung)",
     ),
     ("moins {x}", "minus {x}"),
+    ("monétaire", "Währung"),
     ("moyenne de {all}", "Mittelwert von {all}"),
     (
         "moyenne des cellules de {a} qui correspondent à {b}",
@@ -3105,6 +3131,7 @@ pub static T: &[(&str, &str)] = &[
         "nombre de valeurs numériques dans {all}",
         "Anzahl der Zahlen in {all}",
     ),
+    ("nombre entier", "ganze Zahl"),
     ("nombre ou cellule", "Zahl oder Zelle"),
     ("non comprise entre", "nicht zwischen"),
     ("non précisée", "nicht angegeben"),
@@ -3138,6 +3165,7 @@ pub static T: &[(&str, &str)] = &[
         "pour les métadonnées des exports",
         "für die Metadaten der Exporte",
     ),
+    ("pourcentage", "Prozent"),
     ("produit de {all}", "Produkt von {all}"),
     (
         "prénom, montant, date_rdv…",
@@ -3922,6 +3950,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "💡 Garde-fous suggérés ({n})",
         "💡 Vorgeschlagene Schutzregeln ({n})",
+    ),
+    (
+        "💡 La colonne « {intitule} » se présente : {detail}",
+        "💡 Die Spalte „{intitule}“ stellt sich vor: {detail}",
     ),
     ("💬 Commenter la sélection", "💬 Auswahl kommentieren"),
     ("📂 Choisir un fichier CSV…", "📂 CSV-Datei wählen…"),

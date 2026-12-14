@@ -169,6 +169,10 @@ pub const TEXTES: Textes = Textes {
             texte: "Type a new expense just below the list, in a row inserted above the total or just under the heading: the total counts it on its own, =SUM(B2:B40) becomes =SUM(B2:B41). Varium tells you in a short message, and Ctrl+Z takes it back. The same when you paste several rows at the end of the list, and “Review the workbook” spots a total that leaves out the last values, the first row under the heading or a row skipped in =B2+B3+B5. It also spots a row total that counts the row next to it, =SUM(B7:D7) in E8 among neighbours that each count their own: one click puts it back on its row.",
         },
         Item {
+            titre: "Columns introduce themselves",
+            texte: "Type “Date”, “Quantity” or “Amount incl. VAT” at the top of a column: Varium offers the matching format in one click (date, whole number, currency, percentage). Next to a quantity and a unit price, it also offers each row's total, =B2*C2; next to a net amount and VAT, the gross amount, =B2*(1+C2). Headings are recognised in all six languages.",
+        },
+        Item {
             titre: "The slideshow proofreads itself",
             texte: "Before presenting, Slide → Review slideshow: empty slides, overflowing text, missing images, fields without a value, spelling mistakes and forgotten notes. One click takes you to the slide.",
         },

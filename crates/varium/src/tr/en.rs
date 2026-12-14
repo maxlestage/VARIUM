@@ -227,6 +227,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Apparence", "Appearance"),
     ("Apparence selon l'heure", "Appearance by time of day"),
+    ("Appliquer", "Apply"),
     ("Appliquer cette valeur", "Apply this value"),
     (
         "Après chaque modification, souligne les cellules à vérifier (erreurs, nombres en texte, formules différentes de leurs voisines…)",
@@ -1298,6 +1299,11 @@ pub static T: &[(&str, &str)] = &[
     ("La cellule contient une erreur", "Cell contains an error"),
     ("La cellule est vide", "Cell is empty"),
     ("La cellule n'est pas vide", "Cell is not empty"),
+    ("La colonne se présente", "Columns introduce themselves"),
+    (
+        "La colonne « {intitule} » est prête (Ctrl+Z pour annuler)",
+        "The “{intitule}” column is ready (Ctrl+Z to undo)",
+    ),
     (
         "La commande « curl » est introuvable sur cet ordinateur : téléchargez le dictionnaire avec un navigateur, puis utilisez « Importer… ».",
         "The “curl” command was not found on this computer: download the dictionary with a browser, then use “Import…”.",
@@ -1775,6 +1781,7 @@ pub static T: &[(&str, &str)] = &[
     ("Nommer…", "Name…"),
     ("Non", "No"),
     ("Non linéaire", "Non-linear"),
+    ("Non merci", "No thanks"),
     ("Notes", "Notes"),
     (
         "Notes de l'orateur (touche N pendant le diaporama)",
@@ -2615,6 +2622,10 @@ pub static T: &[(&str, &str)] = &[
         "One file per recipient (ZIP)",
     ),
     (
+        "Un intitulé connu tapé en tête de colonne (« Date », « Quantité », « Montant TTC »…) propose son format et, à côté des bonnes colonnes, la formule de chaque ligne",
+        "A familiar heading typed at the top of a column (“Date”, “Quantity”, “Amount incl. VAT”…) offers its format and, next to the right columns, the formula for each row",
+    ),
+    (
         "Un nombre tapé au bout d'une colonne, ou juste sous son intitulé, rejoint le total placé dessous (=SOMME(B2:B40) devient =SOMME(B2:B41))",
         "A number typed at the end of a column, or just under its heading, joins the total below it (=SUM(B2:B40) becomes =SUM(B2:B41))",
     ),
@@ -2653,6 +2664,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Une ou deux colonnes : les dates (facultatives) puis les valeurs. La prévision suit la tendance et la saison (lissage exponentiel, PREVISION.ETS).",
         "One or two columns: the dates (optional) then the values. The forecast follows the trend and the season (exponential smoothing, FORECAST.ETS).",
+    ),
+    (
+        "Une seule étape d'annulation (Ctrl+Z)",
+        "A single undo step (Ctrl+Z)",
     ),
     (
         "Unités : =CONVERTIR(10; \"km\"; \"mi\"), =CONVERTIR(20; \"C\"; \"F\"), =CONVERTIR(1; \"Go\"; \"Mo\").",
@@ -2821,6 +2836,7 @@ pub static T: &[(&str, &str)] = &[
         "curl a échoué (code {c}) {stderr}",
         "curl failed (code {c}) {stderr}",
     ),
+    ("date", "date"),
     ("date du jour, automatique", "today's date, automatic"),
     ("degré", "degree"),
     (
@@ -2872,10 +2888,19 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("finit par", "ends with"),
     ("flèche", "arrow"),
+    ("format {format} ({plage})", "{format} format ({plage})"),
     ("formule", "formula"),
     (
         "formule réécrite : {avant} → {apres}",
         "formula rewritten: {avant} → {apres}",
+    ),
+    (
+        "formule {formule} recopiée sur {n} lignes",
+        "formula {formule} copied down {n} rows",
+    ),
+    (
+        "formule {formule} sur 1 ligne",
+        "formula {formule} on 1 row",
     ),
     (
         "formules LaTeX, en ligne ou centrées",
@@ -2983,6 +3008,7 @@ pub static T: &[(&str, &str)] = &[
         "tracked change (Tools → Review)",
     ),
     ("moins {x}", "minus {x}"),
+    ("monétaire", "currency"),
     ("moyenne de {all}", "average of {all}"),
     (
         "moyenne des cellules de {a} qui correspondent à {b}",
@@ -3018,6 +3044,7 @@ pub static T: &[(&str, &str)] = &[
         "nombre de valeurs numériques dans {all}",
         "count of numbers in {all}",
     ),
+    ("nombre entier", "whole number"),
     ("nombre ou cellule", "number or cell"),
     ("non comprise entre", "not between"),
     ("non précisée", "not specified"),
@@ -3048,6 +3075,7 @@ pub static T: &[(&str, &str)] = &[
         "pour les métadonnées des exports",
         "for the exports' metadata",
     ),
+    ("pourcentage", "percentage"),
     ("produit de {all}", "product of {all}"),
     (
         "prénom, montant, date_rdv…",
@@ -3814,6 +3842,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "💡 Garde-fous suggérés ({n})",
         "💡 Suggested guard rails ({n})",
+    ),
+    (
+        "💡 La colonne « {intitule} » se présente : {detail}",
+        "💡 The “{intitule}” column introduces itself: {detail}",
     ),
     ("💬 Commenter la sélection", "💬 Comment on selection"),
     ("📂 Choisir un fichier CSV…", "📂 Choose a CSV File…"),

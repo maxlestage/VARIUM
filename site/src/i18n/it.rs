@@ -169,6 +169,10 @@ pub const TEXTES: Textes = Textes {
             texte: "Digitate una nuova spesa subito sotto l'elenco, in una riga inserita sopra il totale o subito sotto l'intestazione: il totale la conta da solo, =SOMMA(B2:B40) diventa =SOMMA(B2:B41). Varium lo segnala con un breve messaggio, e Ctrl+Z torna indietro. Lo stesso quando incollate più righe in fondo all'elenco, e «Rivedi la cartella» trova un totale che dimentica gli ultimi valori, la prima riga sotto l'intestazione o una riga saltata in =B2+B3+B5. Individua anche un totale di riga che conta la riga accanto, =SOMMA(B7:D7) in E8 tra vicini che contano ciascuno la propria: un clic lo riporta sulla sua riga.",
         },
         Item {
+            titre: "La colonna si presenta",
+            texte: "Digitate «\u{a0}Data\u{a0}», «\u{a0}Quantità\u{a0}» o «\u{a0}Importo IVA inclusa\u{a0}» in cima a una colonna: Varium propone con un clic il formato giusto (data, numero intero, valuta, percentuale). Accanto a una quantità e a un prezzo unitario propone anche il totale di ogni riga, =B2*C2; accanto a un imponibile e all'IVA, il lordo, =B2*(1+C2). Le intestazioni sono riconosciute in tutte e sei le lingue.",
+        },
+        Item {
             titre: "La presentazione si rilegge",
             texte: "Prima di presentare, Diapositiva → Rivedi la presentazione: diapositive vuote, testo che trabocca, immagini mancanti, campi senza valore, errori di ortografia e note dimenticate. Un clic porta alla diapositiva.",
         },
