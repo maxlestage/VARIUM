@@ -276,6 +276,10 @@ pub static T: &[(&str, &str)] = &[
         "Attestation de formation datée du jour",
         "Attestato di formazione con la data di oggi",
     ),
+    (
+        "Au bout d'une liste à intitulés, propose la ligne de total (sommes des montants et des quantités, moyenne des pourcentages) et, si la liste dépasse l'écran, l'en-tête figé",
+        "Alla fine di un elenco con intestazioni, propone la riga del totale (somme di importi e quantità, media delle percentuali) e, se l'elenco supera lo schermo, l'intestazione bloccata",
+    ),
     ("Au moins…", "Almeno…"),
     ("Au plus…", "Al massimo…"),
     (
@@ -651,6 +655,7 @@ pub static T: &[(&str, &str)] = &[
         "Comparé au classeur tel qu'il était à l'ouverture (ou au dernier « Repartir d'ici »).",
         "Confrontato con la cartella com'era all'apertura (o all'ultimo «Ripartire da qui»).",
     ),
+    ("Compléter", "Completa"),
     (
         "Compléter le total : {formule}",
         "Completa il totale: {formule}",
@@ -1359,6 +1364,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("L'aperçu apparaît ici.", "L'anteprima appare qui."),
     (
+        "L'en-tête reste à l'écran (Ctrl+Z pour annuler)",
+        "L'intestazione resta sullo schermo (Ctrl+Z per annullare)",
+    ),
+    (
         "L'état actuel du document est gardé dans l'historique sous ce nom, et ne sera jamais effacé automatiquement.",
         "Lo stato attuale del documento resta nella cronologia con questo nome e non verrà mai cancellato automaticamente.",
     ),
@@ -1540,6 +1549,11 @@ pub static T: &[(&str, &str)] = &[
         "La stampa unione produce una lettera per ogni riga di una tabella CSV, senza ricopiare nulla.",
     ),
     ("Le soir, passer en", "La sera, passa a"),
+    (
+        "Le tableau a sa ligne de total en ligne {ligne} (Ctrl+Z pour annuler)",
+        "La tabella ha la sua riga del totale alla riga {ligne} (Ctrl+Z per annullare)",
+    ),
+    ("Le tableau se complète", "La tabella si completa"),
     ("Le texte commence par…", "Il testo inizia con…"),
     ("Le texte contient…", "Il testo contiene…"),
     ("Le texte finit par…", "Il testo finisce con…"),
@@ -1824,6 +1838,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Ne plus afficher la suggestion dans la barre d'état pour ce classeur.",
         "Non mostrare più il suggerimento nella barra di stato per questa cartella.",
+    ),
+    (
+        "Ne plus le proposer pour ce tableau pendant cette séance",
+        "Non proporlo più per questa tabella durante questa sessione",
     ),
     ("Ne plus proposer", "Non proporre più"),
     (
@@ -2985,6 +3003,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("elle est vide.", "è vuota."),
     ("en pourcentage", "in percentuale"),
+    (
+        "en-tête figé pour le garder à l'écran",
+        "intestazione bloccata per tenerla sullo schermo",
+    ),
     ("entier", "intero"),
     ("entre", "tra"),
     ("entre {min} et {max}", "tra {min} e {max}"),
@@ -3116,6 +3138,14 @@ pub static T: &[(&str, &str)] = &[
     (
         "les {b} premiers caractères de {a}",
         "i primi {b} caratteri di {a}",
+    ),
+    (
+        "ligne de total en ligne {ligne} ({cellule} : {formule})",
+        "riga del totale alla riga {ligne} ({cellule}: {formule})",
+    ),
+    (
+        "ligne de total en ligne {ligne} ({n} colonnes, dont {cellule} : {formule})",
+        "riga del totale alla riga {ligne} ({n} colonne, tra cui {cellule}: {formule})",
     ),
     ("ligne horizontale", "linea orizzontale"),
     ("liste numérotée", "elenco numerato"),
@@ -4009,6 +4039,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "💡 La colonne « {intitule} » se présente : {detail}",
         "💡 La colonna «{intitule}» si presenta: {detail}",
+    ),
+    (
+        "💡 Le tableau se complète : {detail}",
+        "💡 La tabella si completa: {detail}",
     ),
     ("💬 Commenter la sélection", "💬 Commenta la selezione"),
     ("📂 Choisir un fichier CSV…", "📂 Scegli un file CSV…"),

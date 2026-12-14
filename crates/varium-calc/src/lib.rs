@@ -63,6 +63,7 @@
 mod analysis;
 mod anomalies;
 mod bank;
+mod complete;
 mod cond;
 mod convert;
 mod csv;
@@ -110,6 +111,7 @@ pub use anomalies::{Anomaly, AnomalyKind, DuplicateGroup, MAX_ANOMALIES, MAX_ANO
 pub use bank::{
     BankImport, CATEGORIES, CategoryRule, Transaction, categorize, default_rules, parse_statement,
 };
+pub use complete::{LIGNES_MIN_TOTAL, TableauComplete, TotalColonne};
 pub use cond::{CompareOp, CondFormat, CondFormatter, CondPaint, CondRule, CondStyle};
 pub use convert::{ECB_DAILY_URL, Quantity, RatesTable, convert, parse_ecb_xml, unit_quantity};
 pub use decale::TotalDecale;

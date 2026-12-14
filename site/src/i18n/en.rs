@@ -170,7 +170,7 @@ pub const TEXTES: Textes = Textes {
         },
         Item {
             titre: "Columns introduce themselves",
-            texte: "Type “Date”, “Quantity” or “Amount incl. VAT” at the top of a column: Varium offers the matching format in one click (date, whole number, currency, percentage). Next to a quantity and a unit price, it also offers each row's total, =B2*C2; next to a net amount and VAT, the gross amount, =B2*(1+C2). Headings are recognised in all six languages.",
+            texte: "Type “Date”, “Quantity” or “Amount incl. VAT” at the top of a column: Varium offers the matching format in one click (date, whole number, currency, percentage). Next to a quantity and a unit price, it also offers each row's total, =B2*C2; next to a net amount and VAT, the gross amount, =B2*(1+C2). Headings are recognised in all six languages. At the end of the list, it offers the total row (sums of amounts and quantities, average discount) and freezes the header when the list is taller than the screen.",
         },
         Item {
             titre: "The slideshow proofreads itself",

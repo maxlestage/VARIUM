@@ -145,7 +145,7 @@ impl ColonnePresentee {
 
 /// Nature d'un intitulé reconnu.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Nature {
+pub(crate) enum Nature {
     Monetaire,
     Date,
     Entier,
@@ -156,7 +156,7 @@ enum Nature {
 
 /// Mots d'un intitulé, en minuscules, sans accents ni ponctuation (`%` et les
 /// symboles monétaires restent des mots).
-fn mots(texte: &str) -> Vec<String> {
+pub(crate) fn mots(texte: &str) -> Vec<String> {
     let mut plie = String::with_capacity(texte.len());
     for ch in texte.chars().flat_map(char::to_lowercase) {
         let c = match ch {
@@ -181,7 +181,7 @@ fn mots(texte: &str) -> Vec<String> {
     plie.split_whitespace().map(str::to_string).collect()
 }
 
-fn contient(m: &[String], liste: &[&str]) -> bool {
+pub(crate) fn contient(m: &[String], liste: &[&str]) -> bool {
     m.iter().any(|w| liste.contains(&w.as_str()))
 }
 
@@ -347,10 +347,10 @@ const MOTS_MONETAIRE: &[&str] = &[
     "usd",
 ];
 
-const MOTS_TAXE: &[&str] = &["tva", "vat", "iva", "mwst", "ust", "tax", "taxe", "taxes"];
+pub(crate) const MOTS_TAXE: &[&str] = &["tva", "vat", "iva", "mwst", "ust", "tax", "taxe", "taxes"];
 
 /// Intitulé d'un prix unitaire.
-const MOTS_PRIX: &[&str] = &[
+pub(crate) const MOTS_PRIX: &[&str] = &[
     "prix",
     "pu",
     "unitaire",
@@ -367,7 +367,7 @@ const MOTS_PRIX: &[&str] = &[
 ];
 
 /// Intitulé d'un total de ligne.
-const MOTS_TOTAL: &[&str] = &[
+pub(crate) const MOTS_TOTAL: &[&str] = &[
     "total", "montant", "amount", "subtotal", "importe", "betrag", "gesamt", "summe", "importo",
     "totale", "valor",
 ];
@@ -395,7 +395,7 @@ fn est_ht(m: &[String]) -> bool {
         || expression(m, &["before", "tax"])
 }
 
-fn nature(m: &[String]) -> Option<Nature> {
+pub(crate) fn nature(m: &[String]) -> Option<Nature> {
     if m.is_empty() || m.len() > 6 {
         return None;
     }

@@ -170,7 +170,7 @@ pub const TEXTES: Textes = Textes {
         },
         Item {
             titre: "La columna se presenta",
-            texte: "Escriba «\u{a0}Fecha\u{a0}», «\u{a0}Cantidad\u{a0}» o «\u{a0}Importe con IVA\u{a0}» al principio de una columna: Varium propone con un clic el formato adecuado (fecha, número entero, moneda, porcentaje). Junto a una cantidad y un precio unitario, propone también el total de cada fila, =B2*C2; junto a una base y un IVA, el total con IVA, =B2*(1+C2). Los encabezados se reconocen en los seis idiomas.",
+            texte: "Escriba «\u{a0}Fecha\u{a0}», «\u{a0}Cantidad\u{a0}» o «\u{a0}Importe con IVA\u{a0}» al principio de una columna: Varium propone con un clic el formato adecuado (fecha, número entero, moneda, porcentaje). Junto a una cantidad y un precio unitario, propone también el total de cada fila, =B2*C2; junto a una base y un IVA, el total con IVA, =B2*(1+C2). Los encabezados se reconocen en los seis idiomas. Al final de la lista, propone la fila de total (sumas de importes y cantidades, descuento medio) y fija el encabezado cuando la lista no cabe en la pantalla.",
         },
         Item {
             titre: "La presentación se revisa sola",
