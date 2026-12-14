@@ -166,7 +166,11 @@ pub const TEXTES: Textes = Textes {
         },
         Item {
             titre: "Le total suit la liste",
-            texte: "Tapez une nouvelle dépense juste sous la liste, ou dans une ligne insérée au-dessus du total\u{a0}: le total la compte tout seul, =SOMME(B2:B40) devient =SOMME(B2:B41). Varium le dit dans un petit message, et Ctrl+Z revient en arrière. Même chose quand vous collez plusieurs lignes au bout de la liste, et « Relire le classeur » repère un total qui oublie les dernières valeurs, la première ligne sous l'intitulé ou une ligne sautée dans =B2+B3+B5. Il repère aussi un total de ligne qui compte la ligne d'à côté, =SOMME(B7:D7) en E8 au milieu de voisins qui comptent chacun la leur\u{a0}: un clic le ramène sur sa ligne.",
+            texte: "Tapez une nouvelle dépense juste sous la liste, dans une ligne insérée au-dessus du total ou juste sous l'intitulé\u{a0}: le total la compte tout seul, =SOMME(B2:B40) devient =SOMME(B2:B41). Varium le dit dans un petit message, et Ctrl+Z revient en arrière. Même chose quand vous collez plusieurs lignes au bout de la liste, et « Relire le classeur » repère un total qui oublie les dernières valeurs, la première ligne sous l'intitulé ou une ligne sautée dans =B2+B3+B5. Il repère aussi un total de ligne qui compte la ligne d'à côté, =SOMME(B7:D7) en E8 au milieu de voisins qui comptent chacun la leur\u{a0}: un clic le ramène sur sa ligne.",
+        },
+        Item {
+            titre: "La colonne se présente",
+            texte: "Tapez «\u{a0}Date\u{a0}», «\u{a0}Quantité\u{a0}» ou «\u{a0}Montant TTC\u{a0}» en tête d'une colonne\u{a0}: Varium propose d'un clic le format qui va avec (date, nombre entier, monétaire, pourcentage). À côté d'une quantité et d'un prix unitaire, il propose aussi le total de chaque ligne, =B2*C2\u{a0}; à côté d'un HT et d'une TVA, le TTC, =B2*(1+C2). Les intitulés sont reconnus dans les six langues.",
         },
         Item {
             titre: "Le diaporama se relit",

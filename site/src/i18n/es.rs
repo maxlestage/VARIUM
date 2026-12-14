@@ -166,7 +166,11 @@ pub const TEXTES: Textes = Textes {
         },
         Item {
             titre: "El total sigue a la lista",
-            texte: "Escriba un nuevo gasto justo debajo de la lista, o en una fila insertada encima del total: el total lo cuenta solo, =SUMA(B2:B40) pasa a =SUMA(B2:B41). Varium lo indica con un breve mensaje, y Ctrl+Z lo deshace. Lo mismo al pegar varias filas al final de la lista, y «Revisar el libro» detecta un total que olvida los últimos valores, la primera fila bajo el encabezado o una fila saltada en =B2+B3+B5. También detecta un total de fila que cuenta la fila de al lado, =SUMA(B7:D7) en E8 entre vecinos que cuentan cada uno la suya: un clic lo devuelve a su fila.",
+            texte: "Escriba un nuevo gasto justo debajo de la lista, en una fila insertada encima del total o justo debajo del encabezado: el total lo cuenta solo, =SUMA(B2:B40) pasa a =SUMA(B2:B41). Varium lo indica con un breve mensaje, y Ctrl+Z lo deshace. Lo mismo al pegar varias filas al final de la lista, y «Revisar el libro» detecta un total que olvida los últimos valores, la primera fila bajo el encabezado o una fila saltada en =B2+B3+B5. También detecta un total de fila que cuenta la fila de al lado, =SUMA(B7:D7) en E8 entre vecinos que cuentan cada uno la suya: un clic lo devuelve a su fila.",
+        },
+        Item {
+            titre: "La columna se presenta",
+            texte: "Escriba «\u{a0}Fecha\u{a0}», «\u{a0}Cantidad\u{a0}» o «\u{a0}Importe con IVA\u{a0}» al principio de una columna: Varium propone con un clic el formato adecuado (fecha, número entero, moneda, porcentaje). Junto a una cantidad y un precio unitario, propone también el total de cada fila, =B2*C2; junto a una base y un IVA, el total con IVA, =B2*(1+C2). Los encabezados se reconocen en los seis idiomas.",
         },
         Item {
             titre: "La presentación se revisa sola",

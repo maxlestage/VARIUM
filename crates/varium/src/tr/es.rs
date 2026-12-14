@@ -239,6 +239,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Apparence", "Apariencia"),
     ("Apparence selon l'heure", "Apariencia según la hora"),
+    ("Appliquer", "Aplicar"),
     ("Appliquer cette valeur", "Aplicar este valor"),
     (
         "Après chaque modification, souligne les cellules à vérifier (erreurs, nombres en texte, formules différentes de leurs voisines…)",
@@ -1379,6 +1380,11 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("La cellule est vide", "La celda está vacía"),
     ("La cellule n'est pas vide", "La celda no está vacía"),
+    ("La colonne se présente", "La columna se presenta"),
+    (
+        "La colonne « {intitule} » est prête (Ctrl+Z pour annuler)",
+        "La columna «{intitule}» está lista (Ctrl+Z para deshacer)",
+    ),
     (
         "La commande « curl » est introuvable sur cet ordinateur : téléchargez le dictionnaire avec un navigateur, puis utilisez « Importer… ».",
         "No se encuentra el comando «curl» en este equipo: descargue el diccionario con un navegador y luego use «Importar…».",
@@ -1860,6 +1866,7 @@ pub static T: &[(&str, &str)] = &[
     ("Nommer…", "Nombrar…"),
     ("Non", "No"),
     ("Non linéaire", "No lineal"),
+    ("Non merci", "No, gracias"),
     ("Notes", "Notas"),
     (
         "Notes de l'orateur (touche N pendant le diaporama)",
@@ -2752,8 +2759,12 @@ pub static T: &[(&str, &str)] = &[
         "Un archivo por destinatario (ZIP)",
     ),
     (
-        "Un nombre tapé au bout d'une colonne rejoint le total placé dessous (=SOMME(B2:B40) devient =SOMME(B2:B41))",
-        "Un número escrito al final de una columna se suma al total de debajo (=SUMA(B2:B40) pasa a =SUMA(B2:B41))",
+        "Un intitulé connu tapé en tête de colonne (« Date », « Quantité », « Montant TTC »…) propose son format et, à côté des bonnes colonnes, la formule de chaque ligne",
+        "Un encabezado conocido escrito al principio de una columna («Fecha», «Cantidad», «Importe con IVA»…) propone su formato y, junto a las columnas adecuadas, la fórmula de cada fila",
+    ),
+    (
+        "Un nombre tapé au bout d'une colonne, ou juste sous son intitulé, rejoint le total placé dessous (=SOMME(B2:B40) devient =SOMME(B2:B41))",
+        "Un número escrito al final de una columna, o justo debajo de su encabezado, se suma al total de debajo (=SUMA(B2:B40) pasa a =SUMA(B2:B41))",
     ),
     (
         "Un nombre, par exemple 1 500, 12,5 ou 100 %.",
@@ -2790,6 +2801,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Une ou deux colonnes : les dates (facultatives) puis les valeurs. La prévision suit la tendance et la saison (lissage exponentiel, PREVISION.ETS).",
         "Una o dos columnas: las fechas (opcionales) y luego los valores. La previsión sigue la tendencia y la estacionalidad (suavizado exponencial, PRONOSTICO.ETS).",
+    ),
+    (
+        "Une seule étape d'annulation (Ctrl+Z)",
+        "Un solo paso de deshacer (Ctrl+Z)",
     ),
     (
         "Unités : =CONVERTIR(10; \"km\"; \"mi\"), =CONVERTIR(20; \"C\"; \"F\"), =CONVERTIR(1; \"Go\"; \"Mo\").",
@@ -2961,6 +2976,7 @@ pub static T: &[(&str, &str)] = &[
         "curl a échoué (code {c}) {stderr}",
         "curl ha fallado (código {c}) {stderr}",
     ),
+    ("date", "fecha"),
     ("date du jour, automatique", "fecha de hoy, automática"),
     ("degré", "grado"),
     (
@@ -3012,10 +3028,19 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("finit par", "termina en"),
     ("flèche", "flecha"),
+    ("format {format} ({plage})", "formato {format} ({plage})"),
     ("formule", "fórmula"),
     (
         "formule réécrite : {avant} → {apres}",
         "fórmula reescrita: {avant} → {apres}",
+    ),
+    (
+        "formule {formule} recopiée sur {n} lignes",
+        "fórmula {formule} copiada en {n} filas",
+    ),
+    (
+        "formule {formule} sur 1 ligne",
+        "fórmula {formule} en 1 fila",
     ),
     (
         "formules LaTeX, en ligne ou centrées",
@@ -3126,6 +3151,7 @@ pub static T: &[(&str, &str)] = &[
         "cambio controlado (Herramientas → Revisión)",
     ),
     ("moins {x}", "menos {x}"),
+    ("monétaire", "moneda"),
     ("moyenne de {all}", "media de {all}"),
     (
         "moyenne des cellules de {a} qui correspondent à {b}",
@@ -3161,6 +3187,7 @@ pub static T: &[(&str, &str)] = &[
         "nombre de valeurs numériques dans {all}",
         "cantidad de números en {all}",
     ),
+    ("nombre entier", "número entero"),
     ("nombre ou cellule", "número o celda"),
     ("non comprise entre", "no comprendido entre"),
     ("non précisée", "sin especificar"),
@@ -3191,6 +3218,7 @@ pub static T: &[(&str, &str)] = &[
         "pour les métadonnées des exports",
         "para los metadatos de las exportaciones",
     ),
+    ("pourcentage", "porcentaje"),
     ("produit de {all}", "producto de {all}"),
     ("prénom, montant, date_rdv…", "nombre, importe, fecha_cita…"),
     ("quantité * prix_unitaire", "cantidad * precio_unitario"),
@@ -3989,6 +4017,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "💡 Garde-fous suggérés ({n})",
         "💡 Salvaguardas sugeridas ({n})",
+    ),
+    (
+        "💡 La colonne « {intitule} » se présente : {detail}",
+        "💡 La columna «{intitule}» se presenta: {detail}",
     ),
     ("💬 Commenter la sélection", "💬 Comentar la selección"),
     ("📂 Choisir un fichier CSV…", "📂 Elegir un archivo CSV…"),

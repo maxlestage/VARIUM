@@ -88,6 +88,7 @@ mod parser;
 mod paste;
 mod pivot;
 mod pourquoi;
+mod presente;
 mod prevision;
 mod question;
 mod refs;
@@ -136,6 +137,7 @@ pub use pivot::{
 pub use pourquoi::{
     Explication, MAX_PARCOURS, MAX_SOURCES, NatureChangement, Repere, SourceChangee,
 };
+pub use presente::{CalculPresente, ColonnePresentee, FormatPresente, MARGE_PRESENTEE};
 pub use prevision::{Ets, PrevErreur, Regression, detect_season, linest};
 pub use question::{Answer, MAX_GROUPS, Operation, Period, QuestionError};
 pub use refs::{CellRef, MAX_COLS, MAX_ROWS, Range, col_index, col_name, quote_sheet_name};
