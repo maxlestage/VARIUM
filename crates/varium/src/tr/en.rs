@@ -446,6 +446,10 @@ pub static T: &[(&str, &str)] = &[
         "This document has no fields yet, and Varium found no date, amount, email or repeated name in it. Write some {{fields}} (F2) and try again.",
     ),
     (
+        "Ce montant ne correspond à aucune combinaison des factures en attente : seule cette facture sera marquée réglée.",
+        "This amount matches no combination of the outstanding invoices: only this invoice will be marked as paid.",
+    ),
+    (
         "Ce que vous tapez devient des ajouts et des suppressions proposés, à accepter ou refuser",
         "What you type becomes suggested insertions and deletions, to accept or reject",
     ),
@@ -487,6 +491,7 @@ pub static T: &[(&str, &str)] = &[
         "Cette extension ne contient aucun dictionnaire Hunspell (.aff + .dic) pour le français, l'anglais, l'espagnol, l'allemand, l'italien ou le portugais.",
         "This extension contains no Hunspell dictionary (.aff + .dic) for French, English, Spanish, German, Italian or Portuguese.",
     ),
+    ("Cette facture ({m})", "This invoice ({m})"),
     (
         "Cette saisie n'est pas encore validée. Échap pour l'abandonner, Entrée pour la valider quand même.",
         "This entry is not confirmed yet. Esc to discard it, Enter to confirm it anyway.",
@@ -1444,6 +1449,10 @@ pub static T: &[(&str, &str)] = &[
         "The workbook proofreads itself: nothing to report.",
     ),
     (
+        "Le client a réglé toutes ses factures en attente d'un seul virement",
+        "The client paid all their outstanding invoices in a single transfer",
+    ),
+    (
         "Le contenu de la seconde rejoint la première ; son titre devient une ligne en gras.",
         "The second one's content joins the first; its title becomes a bold line.",
     ),
@@ -1491,6 +1500,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Le mode concentration (Ctrl+Maj+F) ne laisse que la page et votre texte.",
         "Focus mode (Ctrl+Shift+F) leaves just the page and your text.",
+    ),
+    (
+        "Le montant reçu est exactement la somme de ces factures : elles sont marquées réglées à la même date, et le client n'est plus relancé pour aucune",
+        "The amount received is exactly the sum of these invoices: they are marked as paid on the same date, and the client is no longer reminded about any of them",
     ),
     (
         "Le plus petit texte se lit jusqu'à {m} m ; le dernier rang est à {d} m.",
@@ -1773,6 +1786,7 @@ pub static T: &[(&str, &str)] = &[
     ("Mon modèle", "My template"),
     ("Monnaie de référence :", "Base currency:"),
     ("Montant", "Amount"),
+    ("Montant reçu :", "Amount received:"),
     ("Monter", "Move Up"),
     ("Monter (appliquée plus tôt)", "Move up (applied earlier)"),
     (
@@ -2385,6 +2399,10 @@ pub static T: &[(&str, &str)] = &[
     ("Section", "Section"),
     ("Services", "Services"),
     ("Seulement ce qui est à corriger", "Only what needs fixing"),
+    (
+        "Si le virement couvre plusieurs factures de ce client, Varium les reconnaît et les marque toutes réglées",
+        "If the transfer covers several invoices from this client, Varium recognises them and marks them all as paid",
+    ),
     ("Signature", "Signature"),
     ("Signatures enregistrées", "Saved signatures"),
     ("Signature…", "Signature…"),
@@ -2606,6 +2624,7 @@ pub static T: &[(&str, &str)] = &[
     ("Tout afficher", "Show All"),
     ("Tout corriger", "Fix All"),
     ("Tout corriger ({fixable})", "Correct all ({fixable})"),
+    ("Tout le solde ({m})", "Whole balance ({m})"),
     ("Tout ramener au premier plan", "Bring All to Front"),
     ("Tout refuser", "Reject all"),
     ("Tout remplacer", "Replace All"),
@@ -3111,6 +3130,7 @@ pub static T: &[(&str, &str)] = &[
         "tracked change (Tools → Review)",
     ),
     ("moins {x}", "minus {x}"),
+    ("montant du virement", "transfer amount"),
     (
         "montant introuvable pour {n} facture(s)",
         "amount not found for {n} invoice(s)",
@@ -3155,6 +3175,7 @@ pub static T: &[(&str, &str)] = &[
     ("nombre ou cellule", "number or cell"),
     ("non comprise entre", "not between"),
     ("non précisée", "not specified"),
+    ("n° {n}", "No. {n}"),
     ("ou une autre réponse…", "or another answer…"),
     ("ou une autre valeur…", "or another value…"),
     ("oui", "yes"),
@@ -3551,6 +3572,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "{n} diapositive(s) harmonisée(s)",
         "{n} slide(s) made consistent",
+    ),
+    (
+        "{n} factures de {client} marquées réglées",
+        "{n} invoices from {client} marked as paid",
     ),
     (
         "{n} fichier(s) dans l'archive",
@@ -3977,6 +4002,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "🎭 Répétition générale — diapositive {n} : rien à signaler",
         "🎭 Dress rehearsal — slide {n}: nothing to report",
+    ),
+    (
+        "💡 Ce virement règle {n} factures de {client} : les marquer toutes réglées",
+        "💡 This transfer pays {n} invoices from {client}: mark them all as paid",
     ),
     (
         "💡 Garde-fous suggérés ({n})",

@@ -464,6 +464,10 @@ pub static T: &[(&str, &str)] = &[
         "Dieses Dokument hat noch keine Felder, und Varium hat weder Datum noch Betrag, E-Mail oder wiederholten Namen gefunden. Schreiben Sie {{Felder}} (F2) und versuchen Sie es erneut.",
     ),
     (
+        "Ce montant ne correspond à aucune combinaison des factures en attente : seule cette facture sera marquée réglée.",
+        "Dieser Betrag passt zu keiner Kombination der offenen Rechnungen: Nur diese Rechnung wird als bezahlt markiert.",
+    ),
+    (
         "Ce que vous tapez devient des ajouts et des suppressions proposés, à accepter ou refuser",
         "Was Sie tippen, wird zu vorgeschlagenen Einfügungen und Löschungen, die man annehmen oder ablehnen kann",
     ),
@@ -505,6 +509,7 @@ pub static T: &[(&str, &str)] = &[
         "Cette extension ne contient aucun dictionnaire Hunspell (.aff + .dic) pour le français, l'anglais, l'espagnol, l'allemand, l'italien ou le portugais.",
         "Diese Erweiterung enthält kein Hunspell-Wörterbuch (.aff + .dic) für Französisch, Englisch, Spanisch, Deutsch, Italienisch oder Portugiesisch.",
     ),
+    ("Cette facture ({m})", "Diese Rechnung ({m})"),
     (
         "Cette saisie n'est pas encore validée. Échap pour l'abandonner, Entrée pour la valider quand même.",
         "Diese Eingabe ist noch nicht bestätigt. Esc zum Verwerfen, Eingabe, um sie trotzdem zu übernehmen.",
@@ -1483,6 +1488,10 @@ pub static T: &[(&str, &str)] = &[
         "Die Arbeitsmappe prüft sich selbst: nichts zu melden.",
     ),
     (
+        "Le client a réglé toutes ses factures en attente d'un seul virement",
+        "Der Kunde hat alle offenen Rechnungen mit einer einzigen Überweisung bezahlt",
+    ),
+    (
         "Le contenu de la seconde rejoint la première ; son titre devient une ligne en gras.",
         "Der Inhalt der zweiten kommt zur ersten; ihr Titel wird eine fette Zeile.",
     ),
@@ -1530,6 +1539,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Le mode concentration (Ctrl+Maj+F) ne laisse que la page et votre texte.",
         "Der Fokusmodus (Strg+Umschalt+F) lässt nur die Seite und Ihren Text übrig.",
+    ),
+    (
+        "Le montant reçu est exactement la somme de ces factures : elles sont marquées réglées à la même date, et le client n'est plus relancé pour aucune",
+        "Der erhaltene Betrag entspricht genau der Summe dieser Rechnungen: Sie werden mit demselben Datum als bezahlt markiert, und der Kunde wird für keine mehr gemahnt",
     ),
     (
         "Le plus petit texte se lit jusqu'à {m} m ; le dernier rang est à {d} m.",
@@ -1815,6 +1828,7 @@ pub static T: &[(&str, &str)] = &[
     ("Mon modèle", "Meine Vorlage"),
     ("Monnaie de référence :", "Referenzwährung:"),
     ("Montant", "Betrag"),
+    ("Montant reçu :", "Erhaltener Betrag:"),
     ("Monter", "Nach oben"),
     (
         "Monter (appliquée plus tôt)",
@@ -2451,6 +2465,10 @@ pub static T: &[(&str, &str)] = &[
         "Seulement ce qui est à corriger",
         "Nur, was zu korrigieren ist",
     ),
+    (
+        "Si le virement couvre plusieurs factures de ce client, Varium les reconnaît et les marque toutes réglées",
+        "Deckt die Überweisung mehrere Rechnungen dieses Kunden, erkennt Varium sie und markiert alle als bezahlt",
+    ),
     ("Signature", "Unterschrift"),
     ("Signatures enregistrées", "Gespeicherte Unterschriften"),
     ("Signature…", "Unterschrift…"),
@@ -2678,6 +2696,7 @@ pub static T: &[(&str, &str)] = &[
     ("Tout afficher", "Alle einblenden"),
     ("Tout corriger", "Alles korrigieren"),
     ("Tout corriger ({fixable})", "Alle korrigieren ({fixable})"),
+    ("Tout le solde ({m})", "Gesamter Saldo ({m})"),
     ("Tout ramener au premier plan", "Alle nach vorne bringen"),
     ("Tout refuser", "Alle ablehnen"),
     ("Tout remplacer", "Alle ersetzen"),
@@ -3198,6 +3217,7 @@ pub static T: &[(&str, &str)] = &[
         "verfolgte Änderung (Extras → Überarbeitung)",
     ),
     ("moins {x}", "minus {x}"),
+    ("montant du virement", "Überweisungsbetrag"),
     (
         "montant introuvable pour {n} facture(s)",
         "Betrag bei {n} Rechnung(en) nicht gefunden",
@@ -3242,6 +3262,7 @@ pub static T: &[(&str, &str)] = &[
     ("nombre ou cellule", "Zahl oder Zelle"),
     ("non comprise entre", "nicht zwischen"),
     ("non précisée", "nicht angegeben"),
+    ("n° {n}", "Nr. {n}"),
     ("ou une autre réponse…", "oder eine andere Antwort…"),
     ("ou une autre valeur…", "oder ein anderer Wert…"),
     ("oui", "ja"),
@@ -3656,6 +3677,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "{n} diapositive(s) harmonisée(s)",
         "{n} Folie(n) vereinheitlicht",
+    ),
+    (
+        "{n} factures de {client} marquées réglées",
+        "{n} Rechnungen von {client} als bezahlt markiert",
     ),
     ("{n} fichier(s) dans l'archive", "{n} Datei(en) im Archiv"),
     ("{n} garde-fous franchis", "{n} Schutzregeln verletzt"),
@@ -4088,6 +4113,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "🎭 Répétition générale — diapositive {n} : rien à signaler",
         "🎭 Generalprobe — Folie {n}: nichts zu melden",
+    ),
+    (
+        "💡 Ce virement règle {n} factures de {client} : les marquer toutes réglées",
+        "💡 Diese Überweisung begleicht {n} Rechnungen von {client}: alle als bezahlt markieren",
     ),
     (
         "💡 Garde-fous suggérés ({n})",

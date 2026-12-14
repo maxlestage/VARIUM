@@ -13,13 +13,17 @@
 //! « Relevé qui part tout seul » : quand le client a au moins deux factures en
 //! attente, la relance ferme propose de joindre ce relevé en PDF au courriel, pour
 //! qu'il voie d'un coup tout ce qu'il doit et règle en une seule fois.
+//! « Un seul virement, une seule ligne » : au moment de « Facture réglée », le
+//! montant reçu est demandé ; s'il solde plusieurs factures du client (tout le solde,
+//! les plus anciennes, ou la seule combinaison exacte), elles sont toutes marquées
+//! réglées à la même date (`varium_core::releve::reglement_recu`).
 //!
 //! Sous-module de `app` : il prolonge `VariumApp`.
 
 use egui::{Color32, RichText};
 use varium_core::envoi::Courriel;
 use varium_core::relance::{self, Envoi, Genre, Jour, Ton};
-use varium_core::releve::Releve;
+use varium_core::releve::{Reglement, Releve};
 
 use super::{Dialog, Pending, VariumApp};
 use crate::tr::tr;
@@ -36,6 +40,10 @@ pub(super) struct Suivi {
     /// « Relevé qui part tout seul » : joindre le relevé de compte en PDF au
     /// courriel (proposé d'office à partir de la relance ferme).
     pub joindre: bool,
+    /// « Un seul virement, une seule ligne » : le montant reçu, tel que tapé.
+    pub recu: String,
+    /// Marquer réglées toutes les factures que ce montant solde (proposé d'office).
+    pub tout_regler: bool,
 }
 
 /// Joindre d'office le relevé ? Oui à partir de la relance ferme, quand le client a
@@ -90,6 +98,19 @@ fn aide_ton(t: Ton, g: Genre) -> &'static str {
             tr("Sans réponse dans huit jours, le devis est classé sans suite")
         }
     }
+}
+
+/// Un montant suivi (« 1200 ») tel qu'on le tape : « 1 200,00 » ; vide s'il est
+/// inconnu.
+fn montant_tape(m: &str) -> String {
+    varium_core::filters::parse_number(m)
+        .map(|n| varium_core::filters::format_number(n, Some(2)))
+        .unwrap_or_default()
+}
+
+/// Un montant dans la langue du document : « 1 200,00 € ».
+fn en_euros(n: f64, l: varium_core::lang::Lang) -> String {
+    varium_core::lang::with_lang(l, || varium_core::filters::format_money(n, "EUR"))
 }
 
 /// « la facture n° 3 », « le devis » : le document suivi, dans la langue de
@@ -230,6 +251,8 @@ impl VariumApp {
             ton,
             reglement: None,
             joindre,
+            recu: String::new(),
+            tout_regler: true,
         })));
     }
 
@@ -474,6 +497,7 @@ impl VariumApp {
         if let Some(i) = choix {
             s.choisi = Some(i);
             s.reglement = None;
+            s.recu.clear();
             s.ton = relance::ton(&self.prefs.relances[i]);
             s.joindre = joindre_d_office(&self.prefs.relances, i, s.ton);
             s.courriel = Some(self.courriel_de_relance(i, s.ton, s.joindre));
@@ -739,9 +763,28 @@ impl VariumApp {
                 .small()
                 .weak(),
             );
+            // « Un seul virement, une seule ligne » : le client a d'autres factures
+            // en attente ; le montant reçu dit lesquelles il vient de régler.
+            let groupe = self.virement_groupe(ui, i, &mut s.recu, &mut s.tout_regler);
             if valider {
                 let jour = Jour::depuis_iso(date).unwrap_or(aujourdhui);
-                self.prefs.relances[i].regler_le(jour, aujourdhui);
+                match groupe.filter(|_| s.tout_regler) {
+                    Some(v) => {
+                        for &j in &v {
+                            self.prefs.relances[j].regler_le(jour, aujourdhui);
+                        }
+                        self.notify(
+                            ui.ctx(),
+                            trf!(
+                                "{n} factures de {client} marquées réglées",
+                                n = v.len(),
+                                client = e.client
+                            ),
+                            false,
+                        );
+                    }
+                    None => self.prefs.relances[i].regler_le(jour, aujourdhui),
+                }
                 s.choisi = None;
                 s.courriel = None;
                 s.reglement = None;
@@ -765,6 +808,8 @@ impl VariumApp {
                     .clicked()
             {
                 s.reglement = Some(aujourdhui.iso());
+                s.recu = montant_tape(&e.montant);
+                s.tout_regler = true;
             }
             if !e.clos && ui.button(tr("⏰ Rappeler dans 7 jours")).clicked() {
                 self.prefs.relances[i].reporter(aujourdhui, 7);
@@ -812,5 +857,92 @@ impl VariumApp {
             }
         });
         garder
+    }
+
+    /// « Un seul virement, une seule ligne » : sous « Réglée le », le montant reçu
+    /// quand le client de la facture `i` en a d'autres en attente, avec « Cette
+    /// facture » et « Tout le solde » en un clic. Rend les factures que ce montant
+    /// solde (toujours plusieurs), sinon `None`.
+    fn virement_groupe(
+        &self,
+        ui: &mut egui::Ui,
+        i: usize,
+        recu: &mut String,
+        tout_regler: &mut bool,
+    ) -> Option<Vec<usize>> {
+        let envois = &self.prefs.relances;
+        let e = &envois[i];
+        let solde = varium_core::releve::solde_en_attente(envois, i)?;
+        ui.horizontal_wrapped(|ui| {
+            ui.label(tr("Montant reçu :"));
+            ui.add(
+                egui::TextEdit::singleline(recu)
+                    .desired_width(110.0)
+                    .hint_text(tr("montant du virement")),
+            )
+            .on_hover_text(tr(
+                "Si le virement couvre plusieurs factures de ce client, Varium les reconnaît et les marque toutes réglées",
+            ));
+            if let Some(m) = varium_core::filters::parse_number(&e.montant)
+                && ui
+                    .selectable_label(
+                        varium_core::releve::montant_saisi(recu)
+                            .is_some_and(|r| (r - m).abs() < 0.005),
+                        trf!("Cette facture ({m})", m = en_euros(m, e.langue)),
+                    )
+                    .clicked()
+            {
+                *recu = montant_tape(&e.montant);
+            }
+            if ui
+                .selectable_label(
+                    varium_core::releve::montant_saisi(recu)
+                        .is_some_and(|r| (r - solde).abs() < 0.005),
+                    trf!("Tout le solde ({m})", m = en_euros(solde, e.langue)),
+                )
+                .on_hover_text(tr(
+                    "Le client a réglé toutes ses factures en attente d'un seul virement",
+                ))
+                .clicked()
+            {
+                *recu = varium_core::filters::format_number(solde, Some(2));
+                *tout_regler = true;
+            }
+        });
+        let montant = varium_core::releve::montant_saisi(recu)?;
+        match varium_core::releve::reglement_recu(envois, i, montant) {
+            Reglement::Plusieurs(v) => {
+                let numeros: Vec<String> = v
+                    .iter()
+                    .map(|&j| envois[j].numero.trim())
+                    .filter(|n| !n.is_empty())
+                    .map(|n| trf!("n° {n}", n))
+                    .collect();
+                let mut libelle = trf!(
+                    "💡 Ce virement règle {n} factures de {client} : les marquer toutes réglées",
+                    n = v.len(),
+                    client = e.client
+                );
+                if !numeros.is_empty() {
+                    libelle.push_str(&format!(" ({})", numeros.join(", ")));
+                }
+                ui.checkbox(tout_regler, RichText::new(libelle).color(Color32::from_rgb(40, 120, 170)))
+                    .on_hover_text(tr(
+                        "Le montant reçu est exactement la somme de ces factures : elles sont marquées réglées à la même date, et le client n'est plus relancé pour aucune",
+                    ));
+                Some(v)
+            }
+            Reglement::Seule => None,
+            Reglement::Inconnu => {
+                ui.label(
+                    RichText::new(tr(
+                        "Ce montant ne correspond à aucune combinaison des factures en attente : seule cette facture sera marquée réglée.",
+                    ))
+                    .small()
+                    .color(Color32::from_rgb(200, 120, 20)),
+                );
+                None
+            }
+        }
     }
 }

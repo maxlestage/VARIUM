@@ -33,7 +33,7 @@ pub const TEXTES: Textes = Textes {
                 "Titoli, elenchi, tabelle e vere pagine A4, A5 o Letter",
                 "Campi {{…}} globali, calcolati e condizionali, stampa unione, rilevamento automatico dei campi",
                 "Barra degli strumenti come in Writer, pannello laterale come in Pages",
-                "Esportazione in PDF, DOCX, ODT, RTF, EPUB, HTML e LaTeX, un controllo «Pronto per l'invio» prima del PDF, l'e-mail già scritta e il sollecito proposto al momento giusto (quindici giorni, o il tempo abituale del cliente appreso dai suoi pagamenti), sempre più fermo fino alla diffida, e l'estratto conto di ogni cliente in un clic, allegato da solo al sollecito quando più fatture sono in sospeso",
+                "Esportazione in PDF, DOCX, ODT, RTF, EPUB, HTML e LaTeX, un controllo «Pronto per l'invio» prima del PDF, l'e-mail già scritta e il sollecito proposto al momento giusto (quindici giorni, o il tempo abituale del cliente appreso dai suoi pagamenti), sempre più fermo fino alla diffida, e l'estratto conto di ogni cliente in un clic, allegato da solo al sollecito quando più fatture sono in sospeso — e un unico bonifico che salda tutto il conto segna in un colpo tutte le fatture come pagate",
                 "Ortografia in sei lingue, con veri dizionari Hunspell",
             ],
         },

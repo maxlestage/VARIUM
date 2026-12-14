@@ -457,6 +457,148 @@ impl Releve {
     }
 }
 
+/// « Un seul virement, une seule ligne » : ce que règle le montant reçu pour une
+/// facture dont le client en a d'autres en attente.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Reglement {
+    /// Le montant est celui de la facture elle-même.
+    Seule,
+    /// Le montant solde plusieurs factures en attente du client (indices dans la
+    /// liste suivie, de la plus ancienne à la plus récente, la facture choisie
+    /// comprise).
+    Plusieurs(Vec<usize>),
+    /// Aucune combinaison des factures en attente ne fait ce montant.
+    Inconnu,
+}
+
+/// Au-delà, on ne cherche plus de combinaison exacte (2^14 essais au plus).
+const MAX_COMBINAISONS: usize = 14;
+
+/// Montant en centimes, pour comparer sans erreur d'arrondi.
+fn centimes(n: f64) -> i64 {
+    (n * 100.0).round() as i64
+}
+
+/// Lit un montant tapé à la main : « 1 730,10 € », « 1.730,10 », « 1,730.10 »,
+/// « EUR 1730.1 ». `None` s'il n'y a pas de nombre positif.
+pub fn montant_saisi(s: &str) -> Option<f64> {
+    let s: String = s
+        .chars()
+        .filter(|c| c.is_ascii_digit() || matches!(c, ',' | '.' | '-'))
+        .collect();
+    // Le dernier séparateur est la virgule décimale ; les autres groupent les milliers.
+    let s = match (s.rfind(','), s.rfind('.')) {
+        (Some(v), Some(p)) if v > p => s.replace('.', ""),
+        (Some(_), Some(_)) => s.replace(',', ""),
+        _ => s,
+    };
+    // Une virgule seule reste décimale (« 1,5 », et même « 1,730 ») : c'est l'usage
+    // des six langues de Varium, sauf l'anglais où l'on tape rarement un séparateur.
+    crate::filters::parse_number(&s).filter(|n| *n > 0.0)
+}
+
+/// Ce que règle `recu` pour la facture `envois[i]` : elle seule, plusieurs factures
+/// en attente du même client (tout le solde, les plus anciennes d'abord, ou la seule
+/// combinaison exacte qui la comprend), ou rien de reconnaissable. Les factures sans
+/// montant connu n'entrent dans aucune combinaison.
+pub fn reglement_recu(envois: &[Envoi], i: usize, recu: f64) -> Reglement {
+    let Some(e) = envois.get(i) else {
+        return Reglement::Inconnu;
+    };
+    let recu = centimes(recu);
+    let montant = |x: &Envoi| crate::filters::parse_number(&x.montant).map(centimes);
+    if e.genre != Genre::Facture || recu <= 0 {
+        return Reglement::Inconnu;
+    }
+    if montant(e) == Some(recu) {
+        return Reglement::Seule;
+    }
+    let Some(m) = montant(e) else {
+        return Reglement::Inconnu;
+    };
+    // Les factures en attente du client, avec montant, de la plus ancienne à la plus
+    // récente ; celle choisie comprise.
+    let date = |x: &Envoi| Jour::depuis_iso(&x.date_document).or(Jour::depuis_iso(&x.envoye_le));
+    let mut attente: Vec<(usize, i64)> = envois
+        .iter()
+        .enumerate()
+        .filter(|(j, x)| *j == i || (x.genre == Genre::Facture && !x.clos && x.meme_client(e)))
+        .filter_map(|(j, x)| montant(x).filter(|m| *m > 0).map(|m| (j, m)))
+        .collect();
+    attente.sort_by(|a, b| {
+        date(&envois[a.0])
+            .cmp(&date(&envois[b.0]))
+            .then_with(|| envois[a.0].envoye_le.cmp(&envois[b.0].envoye_le))
+            .then_with(|| a.0.cmp(&b.0))
+    });
+    if attente.len() < 2 || m <= 0 {
+        return Reglement::Inconnu;
+    }
+    let liste = |v: &[(usize, i64)]| Reglement::Plusieurs(v.iter().map(|x| x.0).collect());
+    // Tout le solde.
+    if attente.iter().map(|x| x.1).sum::<i64>() == recu {
+        return liste(&attente);
+    }
+    // Les plus anciennes d'abord, jusqu'à la facture choisie au moins.
+    let pos = attente.iter().position(|x| x.0 == i).unwrap_or(0);
+    let mut cumul = 0;
+    for (n, x) in attente.iter().enumerate() {
+        cumul += x.1;
+        if cumul == recu && n >= pos && n >= 1 {
+            return liste(&attente[..=n]);
+        }
+        if cumul > recu {
+            break;
+        }
+    }
+    // Sinon la seule combinaison exacte qui comprend la facture choisie : s'il y en a
+    // deux, on ne devine pas.
+    if attente.len() > MAX_COMBINAISONS {
+        return Reglement::Inconnu;
+    }
+    let mut trouve: Option<u32> = None;
+    for masque in 1u32..(1 << attente.len()) {
+        if masque & (1 << pos) == 0 || masque.count_ones() < 2 {
+            continue;
+        }
+        let somme: i64 = (0..attente.len())
+            .filter(|b| masque & (1 << b) != 0)
+            .map(|b| attente[b].1)
+            .sum();
+        if somme == recu {
+            if trouve.is_some() {
+                return Reglement::Inconnu;
+            }
+            trouve = Some(masque);
+        }
+    }
+    match trouve {
+        Some(masque) => Reglement::Plusieurs(
+            (0..attente.len())
+                .filter(|b| masque & (1 << b) != 0)
+                .map(|b| attente[b].0)
+                .collect(),
+        ),
+        None => Reglement::Inconnu,
+    }
+}
+
+/// Le solde de toutes les factures en attente du client de `envois[i]` (montants
+/// connus), s'il en a au moins deux ; sinon `None`.
+pub fn solde_en_attente(envois: &[Envoi], i: usize) -> Option<f64> {
+    let e = envois.get(i)?;
+    if e.genre != Genre::Facture || e.clos {
+        return None;
+    }
+    let montants: Vec<f64> = envois
+        .iter()
+        .enumerate()
+        .filter(|(j, x)| *j == i || (x.genre == Genre::Facture && !x.clos && x.meme_client(e)))
+        .filter_map(|(_, x)| crate::filters::parse_number(&x.montant))
+        .collect();
+    (montants.len() >= 2).then(|| arrondi(montants.iter().sum()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -709,5 +851,122 @@ mod tests {
         let j = jour("2026-12-14");
         let r = a_joindre(&v, &v[0], j).unwrap();
         assert_eq!(r.nom_de_fichier(j), "Releve-de-compte-Marc-2026-12-14.pdf");
+    }
+    #[test]
+    fn montants_tapes_a_la_main() {
+        assert_eq!(montant_saisi("1 730,10 €"), Some(1730.1));
+        assert_eq!(montant_saisi("1.730,10"), Some(1730.1));
+        assert_eq!(montant_saisi("1,730.10"), Some(1730.1));
+        assert_eq!(montant_saisi("EUR 450"), Some(450.0));
+        assert_eq!(montant_saisi("80,1"), Some(80.1));
+        assert_eq!(montant_saisi(""), None);
+        assert_eq!(montant_saisi("abc"), None);
+        assert_eq!(montant_saisi("0"), None);
+        assert_eq!(montant_saisi("-12"), None);
+        assert_eq!(montant_saisi("1-2"), None);
+    }
+
+    /// Marc : n° 3 (1 200, 01/10), n° 5 (450, 02/11), n° 7 (80,10, 01/12) en attente ;
+    /// Léa : n° 4 (99).
+    fn trois_en_attente() -> Vec<Envoi> {
+        vec![
+            facture("Marc", "marc@exemple.fr", "5", "450", "2026-11-02"),
+            facture("Marc", "marc@exemple.fr", "3", "1200", "2026-10-01"),
+            facture("Léa", "lea@exemple.fr", "4", "99", "2026-10-15"),
+            facture("Marc", "marc@exemple.fr", "7", "80.10", "2026-12-01"),
+        ]
+    }
+
+    #[test]
+    fn un_seul_virement_pour_tout_le_solde() {
+        let v = trois_en_attente();
+        assert_eq!(solde_en_attente(&v, 0), Some(1730.1));
+        // Le solde exact règle les trois, de la plus ancienne à la plus récente.
+        assert_eq!(
+            reglement_recu(&v, 0, 1730.10),
+            Reglement::Plusieurs(vec![1, 0, 3])
+        );
+        // Le montant de la facture elle-même : elle seule.
+        assert_eq!(reglement_recu(&v, 0, 450.0), Reglement::Seule);
+        // Les deux plus anciennes.
+        assert_eq!(
+            reglement_recu(&v, 0, 1650.0),
+            Reglement::Plusieurs(vec![1, 0])
+        );
+        // La seule combinaison exacte qui comprend la facture choisie.
+        assert_eq!(
+            reglement_recu(&v, 3, 530.10),
+            Reglement::Plusieurs(vec![0, 3])
+        );
+        // Un montant qui ne correspond à rien.
+        assert_eq!(reglement_recu(&v, 0, 500.0), Reglement::Inconnu);
+        // Une combinaison sans la facture choisie ne compte pas.
+        assert_eq!(reglement_recu(&v, 3, 1650.0), Reglement::Inconnu);
+        // Léa n'a qu'une facture : pas de solde groupé, et les factures de Marc
+        // n'entrent jamais dans ses combinaisons.
+        assert_eq!(solde_en_attente(&v, 2), None);
+        assert_eq!(reglement_recu(&v, 2, 99.0), Reglement::Seule);
+        assert_eq!(reglement_recu(&v, 2, 549.0), Reglement::Inconnu);
+    }
+
+    #[test]
+    fn un_seul_virement_prudent() {
+        let mut v = trois_en_attente();
+        // Une facture réglée sort du solde.
+        v[1].regler(jour("2026-10-31"));
+        assert_eq!(solde_en_attente(&v, 0), Some(530.1));
+        assert_eq!(
+            reglement_recu(&v, 0, 530.10),
+            Reglement::Plusieurs(vec![0, 3])
+        );
+        assert_eq!(reglement_recu(&v, 0, 1730.10), Reglement::Inconnu);
+        // Deux combinaisons possibles : on ne devine pas.
+        let mut v = trois_en_attente();
+        v.push(facture("Marc", "marc@exemple.fr", "8", "450", "2026-12-03"));
+        v.push(facture(
+            "Marc",
+            "marc@exemple.fr",
+            "9",
+            "80.10",
+            "2026-12-04",
+        ));
+        assert_eq!(reglement_recu(&v, 3, 530.10), Reglement::Inconnu);
+        // Sans montant, une facture n'entre dans aucune combinaison.
+        let mut v = trois_en_attente();
+        v[0].montant.clear();
+        assert_eq!(reglement_recu(&v, 0, 1730.10), Reglement::Inconnu);
+        assert_eq!(
+            reglement_recu(&v, 1, 1280.10),
+            Reglement::Plusieurs(vec![1, 3])
+        );
+        // Un devis, un indice hors liste, un montant nul : rien.
+        let mut v = trois_en_attente();
+        v[0].genre = Genre::Devis;
+        assert_eq!(reglement_recu(&v, 0, 450.0), Reglement::Inconnu);
+        assert_eq!(reglement_recu(&v, 99, 450.0), Reglement::Inconnu);
+        assert_eq!(reglement_recu(&v, 1, 0.0), Reglement::Inconnu);
+        assert_eq!(solde_en_attente(&v, 99), None);
+    }
+
+    #[test]
+    fn un_seul_virement_beaucoup_de_factures() {
+        // Vingt factures de 10 € : le solde se reconnaît, la recherche de
+        // combinaisons s'arrête prudemment.
+        let v: Vec<Envoi> = (0..20)
+            .map(|n| {
+                facture(
+                    "Marc",
+                    "marc@exemple.fr",
+                    &n.to_string(),
+                    "10",
+                    &jour("2026-01-01").plus(n).iso(),
+                )
+            })
+            .collect();
+        assert!(matches!(reglement_recu(&v, 5, 200.0), Reglement::Plusieurs(l) if l.len() == 20));
+        assert!(
+            matches!(reglement_recu(&v, 5, 60.0), Reglement::Plusieurs(l) if l == (0..6).collect::<Vec<_>>())
+        );
+        assert_eq!(reglement_recu(&v, 5, 30.0), Reglement::Inconnu);
     }
 }
