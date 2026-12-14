@@ -232,6 +232,7 @@ pub static T: &[(&str, &str)] = &[
         "After a crash, the interrupted document is offered to you at the next launch.",
     ),
     ("Arrière-plan", "Send to Back"),
+    ("Arrêt suivant ▶", "Next stop ▶"),
     ("Arrêter la lecture", "Stop reading"),
     ("Assistant de formule", "Formula wizard"),
     ("Assistant de formule (Maj+F3)", "Formula wizard (Shift+F3)"),
@@ -296,6 +297,7 @@ pub static T: &[(&str, &str)] = &[
     ("Aucune", "None"),
     ("Aucune commande ne correspond", "No matching command"),
     ("Aucune condition", "No condition"),
+    ("Aucune diapositive à revoir.", "No slide to review."),
     (
         "Aucune différence dans le texte.",
         "No difference in the text.",
@@ -648,6 +650,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Corriger", "Fix"),
     ("Corriger : « {v} »", "Correct: “{v}”"),
+    (
+        "Corrigez la diapositive {n}, puis reprenez : Varium relit le diaporama et repart de là.",
+        "Fix slide {n}, then resume: Varium reviews the presentation again and continues from there.",
+    ),
     ("Couleur", "Colour"),
     ("Couleur auto", "Automatic colour"),
     ("Couleur de fond", "Background Colour"),
@@ -1301,6 +1307,10 @@ pub static T: &[(&str, &str)] = &[
         "Leave empty to fill in later.",
     ),
     (
+        "Lance le diaporama en plein écran, arrêté sur chacune des {n} diapositives signalées, avec la remarque en surimpression.",
+        "Starts the slide show full screen, stopping on each of the {n} flagged slides with the remark shown on top.",
+    ),
+    (
         "Lancer le diaporama (F5 ; Maj+F5 depuis la diapositive actuelle)",
         "Start the slide show (F5; Shift+F5 from the current slide)",
     ),
@@ -1637,6 +1647,10 @@ pub static T: &[(&str, &str)] = &[
     ("Ne garder que les résultats", "Keep only the results"),
     ("Ne pas enregistrer", "Don't Save"),
     (
+        "Ne pas s'arrêter sur les simples conseils (titre absent, notes oubliées…).",
+        "Don't stop on mere tips (missing title, forgotten notes…).",
+    ),
+    (
         "Ne plus afficher la suggestion dans la barre d'état pour ce classeur.",
         "Stop showing the suggestion in the status bar for this workbook.",
     ),
@@ -1871,6 +1885,10 @@ pub static T: &[(&str, &str)] = &[
     ("Plein écran", "Full Screen"),
     ("Plus", "More"),
     ("Plus de contraste", "More contrast"),
+    (
+        "Plus rien à signaler après la diapositive {n} : répétition générale terminée.",
+        "Nothing left to report after slide {n}: dress rehearsal finished.",
+    ),
     ("Pointeur laser (maintenir)", "Laser pointer (hold)"),
     ("Police", "Font"),
     ("Ponctuation", "Punctuation"),
@@ -1949,6 +1967,10 @@ pub static T: &[(&str, &str)] = &[
     ("Questions fréquentes…", "Frequent questions…"),
     ("Qui dépend de moi ?", "Who depends on me?"),
     ("Qui dépend de moi ?…", "Who depends on me?…"),
+    (
+        "Quitte la projection sur cette diapositive ; « Reprendre » relit le diaporama et repart d'ici.",
+        "Leaves the show on this slide; “Resume” reviews the presentation again and starts from here.",
+    ),
     ("Quitter", "Quit"),
     ("Quitter (Entrée)", "Exit (Enter)"),
     ("Quitter (Échap)", "Leave (Esc)"),
@@ -1990,6 +2012,7 @@ pub static T: &[(&str, &str)] = &[
         "Relecture automatique en pause (très grand classeur)",
         "Automatic proofreading paused (very large workbook)",
     ),
+    ("Relecture du diaporama…", "Reviewing the presentation…"),
     (
         "Relevé bancaire (CSV, OFX, QIF)",
         "Bank statement (CSV, OFX, QIF)",
@@ -2098,6 +2121,15 @@ pub static T: &[(&str, &str)] = &[
     ("Réponse", "Answer"),
     ("Répéter le minutage", "Rehearse timings"),
     ("Répétition", "Repetition"),
+    ("Répétition générale", "Dress rehearsal"),
+    (
+        "Répétition générale terminée : il reste {n} diapositive(s) à revoir avant la diapositive {d}.",
+        "Dress rehearsal finished: {n} slide(s) still to review before slide {d}.",
+    ),
+    (
+        "Répétition générale terminée : {n} diapositive(s) revue(s).",
+        "Dress rehearsal finished: {n} slide(s) reviewed.",
+    ),
     ("Résoudre", "Resolve"),
     ("Résultat : {v}", "Result: {v}"),
     (
@@ -2149,6 +2181,7 @@ pub static T: &[(&str, &str)] = &[
     ("Secteurs", "Pie"),
     ("Section", "Section"),
     ("Services", "Services"),
+    ("Seulement ce qui est à corriger", "Only what needs fixing"),
     ("Signature", "Signature"),
     ("Signatures enregistrées", "Saved signatures"),
     ("Signature…", "Signature…"),
@@ -2288,6 +2321,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Terminer", "Finish"),
     ("Terminer (Échap)", "End (Esc)"),
+    ("Terminer la répétition ✔", "Finish the rehearsal ✔"),
     ("Terminer le publipostage", "Finish Mail Merge"),
     ("Texte", "Text"),
     ("Texte brut (.txt)", "Plain Text (.txt)"),
@@ -3383,6 +3417,7 @@ pub static T: &[(&str, &str)] = &[
     ("À propos de Varium", "About Varium"),
     ("À voix haute", "Aloud"),
     ("Échap", "Esc"),
+    ("Échap pour quitter", "Esc to quit"),
     ("Échelle de couleurs", "Color scale"),
     ("Échelle de deux couleurs", "2-colour scale"),
     ("Échelle de trois couleurs", "3-colour scale"),
@@ -3492,6 +3527,8 @@ pub static T: &[(&str, &str)] = &[
     ("▶ Lancer le kiosque", "▶ Start the kiosk"),
     ("▶ Présenter", "▶ Present"),
     ("▶ Reprendre", "▶ Resume"),
+    ("▶ Reprendre la répétition", "▶ Resume the rehearsal"),
+    ("◀ Arrêt précédent", "◀ Previous stop"),
     ("◀ Précédent", "◀ Previous"),
     ("◀ Précédente", "◀ Previous"),
     ("☰ Plan", "☰ Outline"),
@@ -3506,6 +3543,7 @@ pub static T: &[(&str, &str)] = &[
     ("✉ Préparer le courriel…", "✉ Prepare the email…"),
     ("✉ Publipostage", "✉ Mail Merge"),
     ("✎ Suivi des modifications", "✎ Tracking changes"),
+    ("✏ Corriger", "✏ Fix"),
     (
         "✏ Stylo — 1 à 4 : couleur, E : effacer, P : terminer",
         "✏ Pen — 1 to 4: color, E: erase, P: done",
@@ -3559,6 +3597,15 @@ pub static T: &[(&str, &str)] = &[
     ("⤓ Saut de page", "⤓ Page Break"),
     ("⤓ Télécharger", "⤓ Download"),
     ("⬟ Forme", "⬟ Shape"),
+    ("🎭 Répétition générale", "🎭 Dress rehearsal"),
+    (
+        "🎭 Répétition générale — arrêt {k} sur {n}",
+        "🎭 Dress rehearsal — stop {k} of {n}",
+    ),
+    (
+        "🎭 Répétition générale — diapositive {n} : rien à signaler",
+        "🎭 Dress rehearsal — slide {n}: nothing to report",
+    ),
     (
         "💡 Garde-fous suggérés ({n})",
         "💡 Suggested guard rails ({n})",

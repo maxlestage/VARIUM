@@ -84,6 +84,7 @@ mod plan;
 mod pptx;
 mod quiz;
 mod relecture;
+mod repetition;
 mod salle;
 mod texte;
 mod theme;
@@ -114,6 +115,7 @@ pub use quiz::{
     Results, ResultsKind, answer_frames, timer_frame,
 };
 pub use relecture::{ECHELLE_LISIBLE, MAX_REMARQUES, MOTS_MAX, Remarque, Zone};
+pub use repetition::Repetition;
 pub use salle::{
     CONTRASTE_SALLE, Endroit, FACTEUR_LECTURE, Lisibilite, MAX_REMARQUES_SALLE, RemarqueSalle,
     Salle, SalleType,

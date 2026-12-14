@@ -193,6 +193,10 @@ pub const TEXTES: Textes = Textes {
             texte: "The audience on the projector, and for you the notes, the next slide, the timer, the laser pointer, the pen and zoom.",
         },
         Item {
+            titre: "Dress rehearsal",
+            texte: "A trial slide show that only stops on the slides to review, with the remark shown on top. “Fix” takes you to the slide; “Resume” reviews the presentation again and carries on from there.",
+        },
+        Item {
             titre: "Kiosk mode and photo album",
             texte: "A looping slideshow with no controls that returns to the start after inactivity; an album made from a folder of images, sorted by date.",
         },

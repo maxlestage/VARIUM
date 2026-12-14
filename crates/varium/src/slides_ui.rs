@@ -96,6 +96,8 @@ pub enum SlideAction {
     Review,
     /// « Lisible du fond de la salle ? » : la présentation vue du dernier rang.
     RoomCheck,
+    /// « Répétition générale » : diaporama d'essai arrêté sur chaque remarque.
+    DressRehearsal,
 }
 
 pub struct SlidesApp {
@@ -170,6 +172,12 @@ pub struct SlidesApp {
     /// Une relecture est à (re)faire : la suite la lance avec le correcteur
     /// orthographique du module Documents (voir [`SlidesApp::relire`]).
     relecture_demande: bool,
+    /// « Répétition générale » en cours (ou en pause pour corriger).
+    repetition: Option<RepetitionEnCours>,
+    /// Ne s'arrêter que sur ce qui est à corriger (pas sur les conseils).
+    repetition_graves: bool,
+    /// Diapositive d'où lancer la répétition à l'image suivante.
+    repetition_depart: Option<usize>,
     /// Fenêtre « Lisible du fond de la salle ? » ouverte.
     salle: Option<FenetreSalle>,
     /// Dernière salle décrite (mémorisée d'une session à l'autre).
@@ -449,6 +457,9 @@ impl SlidesApp {
             kiosk: None,
             relecture: None,
             relecture_demande: false,
+            repetition: None,
+            repetition_graves: false,
+            repetition_depart: None,
             salle: None,
             salle_reglages: storage
                 .and_then(|s| eframe::get_value::<ReglagesSalle>(s, SALLE_KEY))
@@ -785,6 +796,10 @@ impl SlidesApp {
             ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(false));
         }
         self.black = false;
+        // Quitter le diaporama termine la répétition générale, sauf pour corriger.
+        if self.repetition.as_ref().is_some_and(|r| !r.en_pause()) {
+            self.repetition = None;
+        }
     }
 
     // ---------------- Interface ----------------
@@ -803,6 +818,12 @@ impl SlidesApp {
             self.selected = None;
         }
 
+        if let Some(d) = self.repetition_depart.take()
+            && self.presenting.is_none()
+            && self.presenter.is_none()
+        {
+            self.start(&ctx, d);
+        }
         if self.presenter.is_some() {
             self.presenter_ui(ui);
             return;
@@ -1129,6 +1150,7 @@ impl SlidesApp {
             self.entry(ui, true, tr("✨ Embellir…"), "", A::Beautify);
             self.entry(ui, true, tr("Harmoniser la présentation"), "", A::Harmonize);
             self.entry(ui, true, tr("Relire le diaporama…"), "", A::Review);
+            self.entry(ui, true, tr("Répétition générale"), "", A::DressRehearsal);
             self.entry(
                 ui,
                 true,
@@ -1309,6 +1331,7 @@ impl SlidesApp {
             A::InsertResults => self.inserer_resultats(ctx),
             A::Review => self.relecture_demande = true,
             A::RoomCheck => self.ouvrir_salle(),
+            A::DressRehearsal => self.lancer_repetition(),
         }
     }
 
@@ -2385,11 +2408,19 @@ impl SlidesApp {
                 .interact_pos()
                 .is_some_and(|p| self.barre_diaporama.is_some_and(|r| r.contains(p)))
         });
+        let sur_bandeau = ctx.input(|i| {
+            i.pointer.interact_pos().is_some_and(|p| {
+                self.repetition
+                    .as_ref()
+                    .and_then(|r| r.bandeau)
+                    .is_some_and(|r| r.contains(p))
+            })
+        });
         let mut navs = if self.kiosk.is_some() {
             self.kiosk_nav(&ctx, now)
         } else {
             let mut navs = self.tools_keys(&ctx);
-            let used = self.tools_pointer(&ctx, base, i0) || sur_barre;
+            let used = sur_bandeau || self.tools_pointer(&ctx, base, i0) || sur_barre;
             // Balayer du doigt : vers la gauche la suivante, vers la droite la précédente.
             match (used, crate::tactile::balayage_termine(&ctx)) {
                 (false, Some(crate::tactile::Balayage::Gauche)) => navs.push(Nav::Next),
@@ -2467,6 +2498,12 @@ impl SlidesApp {
             });
         if let Some(k) = goto {
             self.apply_nav(&ctx, Nav::Goto(k), true);
+        }
+        if self.kiosk.is_none()
+            && let Some((i, _)) = self.presenting
+            && let Some(c) = self.repetition_bandeau(&ctx, screen, i)
+        {
+            self.repetition_commande(&ctx, i, c);
         }
         // Sans clavier, la barre tactile donne les commandes des touches.
         self.barre_diaporama = None;
@@ -3268,6 +3305,7 @@ impl SlidesApp {
         self.kiosk_window(ctx);
         self.gif_window(ctx);
         self.relecture_window(ctx);
+        self.repetition_window(ctx);
         self.salle_window(ctx);
     }
 
@@ -5570,6 +5608,7 @@ pub fn native_menus(b: &mut crate::menubar::Builder) -> muda::Result<Vec<muda::S
             &b.item(tr("✨ Embellir…"), A::Beautify, None),
             &b.item(tr("Harmoniser la présentation"), A::Harmonize, None),
             &b.item(tr("Relire le diaporama…"), A::Review, None),
+            &b.item(tr("Répétition générale"), A::DressRehearsal, None),
             &b.item(tr("Lisible du fond de la salle ?…"), A::RoomCheck, None),
             &sep(),
             &b.item(tr("Mode plan"), A::OutlineView, None),
@@ -5857,6 +5896,13 @@ impl SlidesApp {
                 true,
             ),
             (
+                A::DressRehearsal,
+                n_("Répétition générale"),
+                diapositive,
+                None,
+                false,
+            ),
+            (
                 A::RoomCheck,
                 n_("Lisible du fond de la salle ?…"),
                 diapositive,
@@ -6016,6 +6062,10 @@ impl SlidesApp {
     /// Le dictionnaire se charge : la fenêtre montre déjà le reste, l'orthographe
     /// suivra (la relecture reste demandée).
     pub fn relecture_en_attente(&mut self) {
+        // La répétition générale attend sa relecture sans ouvrir la fenêtre.
+        if self.repetition.as_ref().is_some_and(|r| r.relance) && self.relecture.is_none() {
+            return;
+        }
         if !matches!(&self.relecture, Some(r) if r.orthographe.is_none()) {
             self.relecture = Some(Relecture {
                 remarques: self.deck.relire(),
@@ -6031,11 +6081,51 @@ impl SlidesApp {
         orthographe: bool,
         fautes: &mut dyn FnMut(&str) -> Vec<std::ops::Range<usize>>,
     ) {
+        let remarques = self.deck.relire_avec(fautes);
+        self.relecture_demande = false;
+        if let Some(rep) = self.repetition.as_mut()
+            && rep.relance
+        {
+            rep.relance = false;
+            rep.r.mettre_a_jour(remarques.clone());
+            let depuis = rep.pause.unwrap_or(0);
+            match rep.r.premier_depuis(depuis) {
+                Some(d) => {
+                    rep.pause = None;
+                    self.repetition_depart = Some(d);
+                }
+                None => {
+                    let plus_haut = rep.r.arrets().len();
+                    let message = if rep.r.est_vide() {
+                        tr("✔ Rien à signaler : le diaporama est prêt.").to_string()
+                    } else if plus_haut > 0 && depuis > 0 {
+                        trf!(
+                            "Répétition générale terminée : il reste {n} diapositive(s) à revoir avant la diapositive {d}.",
+                            n = plus_haut,
+                            d = depuis + 1
+                        )
+                    } else {
+                        trf!(
+                            "Plus rien à signaler après la diapositive {n} : répétition générale terminée.",
+                            n = depuis + 1
+                        )
+                    };
+                    self.repetition = None;
+                    self.notices
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .push((message, false));
+                }
+            }
+            // La fenêtre de relecture n'est mise à jour que si elle est ouverte.
+            if self.relecture.is_none() {
+                return;
+            }
+        }
         self.relecture = Some(Relecture {
-            remarques: self.deck.relire_avec(fautes),
+            remarques,
             orthographe: Some(orthographe),
         });
-        self.relecture_demande = false;
     }
 
     /// Fenêtre « Relire le diaporama ».
@@ -6047,6 +6137,7 @@ impl SlidesApp {
         let mut aller: Option<(usize, Option<usize>)> = None;
         let mut corriger: Option<CorrectionRelecture> = None;
         let mut relancer = false;
+        let mut repeter: Option<varium_slides::Repetition> = None;
         crate::tactile::fenetre(egui::Window::new(tr("Relire le diaporama")), ctx)
             .id(egui::Id::unique("slides-relecture"))
             .open(&mut ouvert)
@@ -6135,10 +6226,38 @@ impl SlidesApp {
                     }
                 }
                 ui.add_space(4.0);
-                if ui.button(tr("Relire à nouveau")).clicked() {
-                    relancer = true;
-                }
+                ui.horizontal_wrapped(|ui| {
+                    if ui.button(tr("Relire à nouveau")).clicked() {
+                        relancer = true;
+                    }
+                    let essai =
+                        varium_slides::Repetition::new(rel.remarques.clone(), self.repetition_graves);
+                    let n = essai.arrets().len();
+                    let bouton = ui
+                        .add_enabled(n > 0, egui::Button::new(tr("🎭 Répétition générale")))
+                        .on_hover_text(trf!(
+                            "Lance le diaporama en plein écran, arrêté sur chacune des {n} diapositives signalées, avec la remarque en surimpression.",
+                            n
+                        ))
+                        .on_disabled_hover_text(tr("Aucune diapositive à revoir."));
+                    if bouton.clicked() {
+                        repeter = Some(essai);
+                    }
+                    ui.checkbox(
+                        &mut self.repetition_graves,
+                        tr("Seulement ce qui est à corriger"),
+                    )
+                    .on_hover_text(tr(
+                        "Ne pas s'arrêter sur les simples conseils (titre absent, notes oubliées…).",
+                    ));
+                });
             });
+        if let Some(r) = repeter
+            && let Some(d) = r.premier_depuis(0)
+        {
+            self.repetition = Some(RepetitionEnCours::new(r));
+            self.repetition_depart = Some(d);
+        }
         if let Some((d, objet)) = aller
             && d < self.deck.slides.len()
         {
@@ -6182,6 +6301,274 @@ impl SlidesApp {
             }
         } else {
             self.relecture_demande = false;
+        }
+    }
+}
+
+// ---------------------------------------------------------------- Répétition générale
+
+/// Une « Répétition générale » : diaporama d'essai arrêté sur chaque remarque.
+struct RepetitionEnCours {
+    r: varium_slides::Repetition,
+    /// En pause pour corriger : la diapositive d'où reprendre.
+    pause: Option<usize>,
+    /// Une nouvelle relecture est attendue avant de (re)partir.
+    relance: bool,
+    /// Bandeau affiché pendant la projection (ses clics n'avancent pas).
+    bandeau: Option<Rect>,
+}
+
+impl RepetitionEnCours {
+    fn new(r: varium_slides::Repetition) -> Self {
+        RepetitionEnCours {
+            r,
+            pause: None,
+            relance: false,
+            bandeau: None,
+        }
+    }
+
+    /// En pause (correction, ou relecture attendue) plutôt qu'en projection.
+    fn en_pause(&self) -> bool {
+        self.pause.is_some() || self.relance
+    }
+}
+
+/// Ce que demande le bandeau de la répétition générale.
+#[derive(Clone, Copy)]
+enum CommandeRepetition {
+    Aller(usize),
+    Corriger,
+    Terminer,
+}
+
+/// Texte d'une remarque sans le « Diapositive n : » du début (le bandeau le dit déjà).
+fn remarque_sans_lieu(r: &varium_slides::Remarque) -> String {
+    let t = remarque_diapo_texte(r);
+    let lieu = match r.diapo() {
+        Some(i) => trf!("Diapositive {n}", n = i + 1),
+        None => return t,
+    };
+    let reste = t.strip_prefix(lieu.as_str()).unwrap_or(&t);
+    let reste = reste.trim_start_matches([' ', '\u{a0}', '\u{202f}', ':']);
+    let mut c = reste.chars();
+    match c.next() {
+        Some(p) => p.to_uppercase().chain(c).collect(),
+        None => t,
+    }
+}
+
+impl SlidesApp {
+    /// « Répétition générale » depuis le menu : relit d'abord le diaporama (avec
+    /// l'orthographe), puis part de la première diapositive signalée.
+    fn lancer_repetition(&mut self) {
+        let mut rep = RepetitionEnCours::new(varium_slides::Repetition::new(
+            Vec::new(),
+            self.repetition_graves,
+        ));
+        rep.pause = Some(0);
+        rep.relance = true;
+        self.repetition = Some(rep);
+        self.relecture_demande = true;
+    }
+
+    /// Le bandeau en haut de la projection : remarques de la diapositive et commandes.
+    fn repetition_bandeau(
+        &mut self,
+        ctx: &egui::Context,
+        screen: Rect,
+        i: usize,
+    ) -> Option<CommandeRepetition> {
+        let rep = self.repetition.as_mut().filter(|r| !r.en_pause())?;
+        let arrets = rep.r.arrets().len();
+        let remarques = rep.r.remarques(i);
+        let precedent = rep.r.precedent(i);
+        let suivant = rep.r.suivant(i);
+        let titre = match rep.r.rang(i) {
+            Some(k) => trf!(
+                "🎭 Répétition générale — arrêt {k} sur {n}",
+                k = k + 1,
+                n = arrets
+            ),
+            None => trf!(
+                "🎭 Répétition générale — diapositive {n} : rien à signaler",
+                n = i + 1
+            ),
+        };
+        let mut commande = None;
+        let largeur = (screen.width() * 0.7).clamp(240.0, 760.0);
+        let reponse = egui::Area::new(egui::Id::unique("slides-repetition-bandeau"))
+            .order(egui::Order::Foreground)
+            .anchor(Align2::CENTER_TOP, Vec2::new(0.0, 12.0))
+            .show(ctx, |ui| {
+                egui::Frame::new()
+                    .fill(Color32::from_black_alpha(215))
+                    .corner_radius(10.0)
+                    .inner_margin(egui::Margin::symmetric(14, 10))
+                    .show(ui, |ui| {
+                        ui.set_max_width(largeur);
+                        ui.label(RichText::new(titre).size(17.0).strong().color(Color32::WHITE));
+                        for r in &remarques {
+                            let (icone, couleur) = if r.grave() {
+                                ("⚠", Color32::from_rgb(255, 180, 70))
+                            } else {
+                                ("ℹ", Color32::from_gray(200))
+                            };
+                            ui.horizontal_wrapped(|ui| {
+                                ui.label(RichText::new(icone).size(16.0).color(couleur));
+                                ui.label(
+                                    RichText::new(remarque_sans_lieu(r))
+                                        .size(16.0)
+                                        .color(Color32::WHITE),
+                                );
+                            });
+                        }
+                        ui.add_space(4.0);
+                        ui.horizontal_wrapped(|ui| {
+                            if let Some(d) = precedent
+                                && ui
+                                    .button(tr("◀ Arrêt précédent"))
+                                    .on_hover_text(trf!("Diapositive {n}", n = d + 1))
+                                    .clicked()
+                            {
+                                commande = Some(CommandeRepetition::Aller(d));
+                            }
+                            match suivant {
+                                Some(d) => {
+                                    if ui
+                                        .button(tr("Arrêt suivant ▶"))
+                                        .on_hover_text(trf!("Diapositive {n}", n = d + 1))
+                                        .clicked()
+                                    {
+                                        commande = Some(CommandeRepetition::Aller(d));
+                                    }
+                                }
+                                None => {
+                                    if ui.button(tr("Terminer la répétition ✔")).clicked() {
+                                        commande = Some(CommandeRepetition::Terminer);
+                                    }
+                                }
+                            }
+                            if !remarques.is_empty()
+                                && ui
+                                    .button(tr("✏ Corriger"))
+                                    .on_hover_text(tr(
+                                        "Quitte la projection sur cette diapositive ; « Reprendre » relit le diaporama et repart d'ici.",
+                                    ))
+                                    .clicked()
+                            {
+                                commande = Some(CommandeRepetition::Corriger);
+                            }
+                            ui.label(
+                                RichText::new(tr("Échap pour quitter"))
+                                    .small()
+                                    .color(Color32::from_gray(170)),
+                            );
+                        });
+                    });
+            });
+        rep.bandeau = Some(reponse.response.rect);
+        commande
+    }
+
+    /// Applique une commande du bandeau.
+    fn repetition_commande(&mut self, ctx: &egui::Context, i: usize, c: CommandeRepetition) {
+        match c {
+            CommandeRepetition::Aller(d) => {
+                self.apply_nav(ctx, Nav::Goto(d), true);
+            }
+            CommandeRepetition::Terminer => {
+                let n = self.repetition.as_ref().map_or(0, |r| r.r.arrets().len());
+                self.stop(ctx);
+                self.notify(
+                    ctx,
+                    trf!(
+                        "Répétition générale terminée : {n} diapositive(s) revue(s).",
+                        n
+                    ),
+                    false,
+                );
+            }
+            CommandeRepetition::Corriger => {
+                let objet = self.repetition.as_mut().and_then(|r| {
+                    r.pause = Some(i);
+                    r.bandeau = None;
+                    r.r.objet_a_corriger(i)
+                });
+                self.stop(ctx);
+                self.outline_view = false;
+                self.selected = objet
+                    .filter(|&k| self.deck.slides.get(i).is_some_and(|s| k < s.objects.len()))
+                    .map(|k| (i, k));
+            }
+        }
+    }
+
+    /// Petite fenêtre de la répétition en pause : reprendre ou terminer.
+    fn repetition_window(&mut self, ctx: &egui::Context) {
+        let Some(rep) = self.repetition.as_ref().filter(|r| r.en_pause()) else {
+            return;
+        };
+        let relance = rep.relance;
+        let pause = rep.pause.unwrap_or(0);
+        let textes: Vec<(bool, String)> = rep
+            .r
+            .remarques(pause)
+            .into_iter()
+            .map(|r| (r.grave(), remarque_sans_lieu(r)))
+            .collect();
+        let mut reprendre = false;
+        let mut terminer = false;
+        let mut ouvert = true;
+        crate::tactile::fenetre(egui::Window::new(tr("🎭 Répétition générale")), ctx)
+            .id(egui::Id::unique("slides-repetition-pause"))
+            .open(&mut ouvert)
+            .collapsible(false)
+            .resizable(false)
+            .anchor(Align2::RIGHT_BOTTOM, Vec2::new(-16.0, -40.0))
+            .show(ctx, |ui| {
+                ui.set_max_width(360.0);
+                if relance {
+                    ui.horizontal(|ui| {
+                        ui.spinner();
+                        ui.label(tr("Relecture du diaporama…"));
+                    });
+                    return;
+                }
+                ui.label(trf!(
+                    "Corrigez la diapositive {n}, puis reprenez : Varium relit le diaporama et repart de là.",
+                    n = pause + 1
+                ));
+                for (grave, t) in &textes {
+                    let (icone, couleur) = if *grave {
+                        ("⚠", Color32::from_rgb(200, 120, 20))
+                    } else {
+                        ("ℹ", Color32::GRAY)
+                    };
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(RichText::new(icone).color(couleur));
+                        ui.label(t);
+                    });
+                }
+                ui.add_space(4.0);
+                ui.horizontal(|ui| {
+                    if ui.button(tr("▶ Reprendre la répétition")).clicked() {
+                        reprendre = true;
+                    }
+                    if ui.button(tr("Terminer")).clicked() {
+                        terminer = true;
+                    }
+                });
+            });
+        if !ouvert || terminer {
+            self.repetition = None;
+            return;
+        }
+        if reprendre && let Some(rep) = self.repetition.as_mut() {
+            // Repartir de la diapositive corrigée (ou d'avant, si on en a supprimé).
+            rep.pause = Some(self.current.min(pause));
+            rep.relance = true;
+            self.relecture_demande = true;
         }
     }
 }
