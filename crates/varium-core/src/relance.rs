@@ -195,6 +195,16 @@ impl Envoi {
         self.regle_le = aujourdhui.iso();
     }
 
+    /// La facture a été réglée le `jour` (« Réglée quand ? » : hier, la semaine
+    /// dernière…) ; la date est ramenée entre l'envoi et aujourd'hui.
+    pub fn regler_le(&mut self, jour: Jour, aujourdhui: Jour) {
+        let mut j = jour.min(aujourdhui);
+        if let Some(envoi) = Jour::depuis_iso(&self.envoye_le) {
+            j = j.max(envoi.min(aujourdhui));
+        }
+        self.regler(j);
+    }
+
     /// Suivre à nouveau une affaire close : prochain rappel dans `DELAI` jours.
     pub fn rouvrir(&mut self, aujourdhui: Jour) {
         self.clos = false;
@@ -316,18 +326,12 @@ impl Habitude {
 /// derniers règlements datés ; `None` sans assez d'historique. L'envoi `e` lui-même
 /// (ou un renvoi du même document) n'entre pas dans le calcul.
 pub fn habitude(envois: &[Envoi], e: &Envoi) -> Option<Habitude> {
-    let mut passes: Vec<(Jour, i64)> = envois
-        .iter()
-        .filter(|x| x.genre == e.genre && x.meme_client(e) && !x.meme_affaire(e))
-        .filter_map(|x| Some((Jour::depuis_iso(&x.regle_le)?, x.delai_de_reglement()?)))
-        .collect();
+    let passes = delais_passes(envois, e);
     if passes.len() < REGLEMENTS_MIN {
         return None;
     }
-    // Les plus récents d'abord : un client peut changer ses habitudes.
-    passes.sort_by_key(|p| std::cmp::Reverse(p.0));
-    passes.truncate(REGLEMENTS_RETENUS);
-    let mut d: Vec<i64> = passes.iter().map(|p| p.1).collect();
+    // Les plus récents seulement : un client peut changer ses habitudes.
+    let mut d = passes[passes.len().saturating_sub(REGLEMENTS_RETENUS)..].to_vec();
     d.sort_unstable();
     let n = d.len();
     let jours = if n % 2 == 1 {
@@ -339,6 +343,42 @@ pub fn habitude(envois: &[Envoi], e: &Envoi) -> Option<Habitude> {
         jours,
         reglements: n,
     })
+}
+
+/// Les délais de règlement passés du client de `e` (même genre), du plus ancien au
+/// plus récent règlement.
+fn delais_passes(envois: &[Envoi], e: &Envoi) -> Vec<i64> {
+    let mut passes: Vec<(Jour, i64)> = envois
+        .iter()
+        .filter(|x| x.genre == e.genre && x.meme_client(e) && !x.meme_affaire(e))
+        .filter_map(|x| Some((Jour::depuis_iso(&x.regle_le)?, x.delai_de_reglement()?)))
+        .collect();
+    passes.sort_by_key(|p| p.0);
+    passes.into_iter().map(|p| p.1).collect()
+}
+
+/// « Le client qui ralentit » : un envoi en attente depuis nettement plus longtemps
+/// que le délai habituel de son client (au moins le double, et une semaine de plus).
+/// Un client d'habitude ponctuel qui tarde annonce souvent une difficulté : mieux vaut
+/// le savoir tôt.
+pub fn retard_inhabituel(envois: &[Envoi], e: &Envoi, aujourdhui: Jour) -> Option<Habitude> {
+    if e.clos {
+        return None;
+    }
+    let h = habitude(envois, e)?;
+    let attente = e.jours_depuis_envoi(aujourdhui);
+    (attente >= (2 * h.jours).max(h.jours + 7)).then_some(h)
+}
+
+/// Les trois derniers délais de règlement du client s'ils s'allongent nettement
+/// (chacun plus long que le précédent, le dernier au moins une fois et demie le
+/// premier et une semaine de plus) : « 10 → 18 → 27 jours ».
+pub fn ralentit(envois: &[Envoi], e: &Envoi) -> Option<[i64; 3]> {
+    let d = delais_passes(envois, e);
+    let [a, b, c] = *d.get(d.len().checked_sub(3)?..)? else {
+        return None;
+    };
+    (a < b && b < c && 2 * c >= 3 * a && c - a >= 7).then_some([a, b, c])
 }
 
 /// Un envoi resté sans règlement au-delà des quinze jours ordinaires, mais dont le
@@ -2040,5 +2080,71 @@ mod tests {
             serde_json::from_str(r#"{"numero":"3","clos":true,"envoye_le":"2026-11-01"}"#).unwrap();
         assert!(ancien.regle_le.is_empty());
         assert_eq!(ancien.delai_de_reglement(), None);
+    }
+
+    #[test]
+    fn reglee_quand() {
+        let mut e = reglee("1", "marc@x.fr", "2026-12-01", "");
+        // Hier, la semaine dernière : la date choisie est retenue.
+        e.regler_le(jour("2026-12-10"), jour("2026-12-14"));
+        assert_eq!(e.regle_le, "2026-12-10");
+        assert_eq!(e.delai_de_reglement(), Some(9));
+        // Jamais avant l'envoi ni dans le futur.
+        e.regler_le(jour("2026-11-01"), jour("2026-12-14"));
+        assert_eq!(e.regle_le, "2026-12-01");
+        e.regler_le(jour("2027-01-01"), jour("2026-12-14"));
+        assert_eq!(e.regle_le, "2026-12-14");
+        // Envoi sans date, ou daté du futur : aujourd'hui au plus tard.
+        let mut sans = Envoi::default();
+        sans.regler_le(jour("2026-12-12"), jour("2026-12-14"));
+        assert_eq!(sans.regle_le, "2026-12-12");
+        let mut futur = reglee("2", "", "2027-03-01", "");
+        futur.regler_le(jour("2026-12-12"), jour("2026-12-14"));
+        assert_eq!(futur.regle_le, "2026-12-14");
+        assert!(futur.clos);
+    }
+
+    #[test]
+    fn le_client_qui_ralentit() {
+        let a = "marc@x.fr";
+        // Marc paie en 5 jours d'habitude.
+        let mut l = vec![
+            reglee("1", a, "2026-09-01", "2026-09-06"),
+            reglee("2", a, "2026-10-01", "2026-10-06"),
+        ];
+        let e = reglee("3", a, "2026-12-01", "");
+        assert_eq!(retard_inhabituel(&l, &e, jour("2026-12-08")), None);
+        // Douze jours sans nouvelles : retard inhabituel, avant les quinze jours.
+        let h = retard_inhabituel(&l, &e, jour("2026-12-13")).unwrap();
+        assert_eq!(h.jours, 5);
+        // Un client lent (31 jours) n'est « inhabituel » qu'au double : 62 jours.
+        let lents = vec![
+            reglee("1", a, "2026-06-01", "2026-07-02"),
+            reglee("2", a, "2026-08-01", "2026-09-01"),
+        ];
+        assert_eq!(retard_inhabituel(&lents, &e, jour("2027-01-31")), None);
+        assert!(retard_inhabituel(&lents, &e, jour("2027-02-01")).is_some());
+        // Affaire close, ou client inconnu : rien.
+        let mut close = e.clone();
+        close.regler(jour("2026-12-20"));
+        assert_eq!(retard_inhabituel(&l, &close, jour("2027-01-15")), None);
+        assert_eq!(retard_inhabituel(&[], &e, jour("2027-01-15")), None);
+        // Des délais qui s'allongent : 5 → 10 → 18, puis 10 → 18 → 27 jours.
+        assert_eq!(ralentit(&l, &e), None);
+        l.push(reglee("4", a, "2026-10-10", "2026-10-20"));
+        l.push(reglee("5", a, "2026-10-20", "2026-11-07"));
+        assert_eq!(ralentit(&l, &e), Some([5, 10, 18]));
+        l.push(reglee("6", a, "2026-11-01", "2026-11-28"));
+        assert_eq!(ralentit(&l, &e), Some([10, 18, 27]));
+        // Ordre des règlements, pas des envois ; un retour à la normale efface tout.
+        l.push(reglee("7", a, "2026-11-20", "2026-11-29"));
+        assert_eq!(ralentit(&l, &e), None);
+        // Légère hausse (10 → 11 → 12) : pas d'alerte.
+        let stable = vec![
+            reglee("1", a, "2026-09-01", "2026-09-11"),
+            reglee("2", a, "2026-10-01", "2026-10-12"),
+            reglee("3", a, "2026-11-01", "2026-11-13"),
+        ];
+        assert_eq!(ralentit(&stable, &e), None);
     }
 }
