@@ -74,6 +74,7 @@ mod flash;
 mod format;
 mod functions;
 mod gantt;
+mod garde;
 mod i18n;
 mod impact;
 mod import;
@@ -120,6 +121,7 @@ pub use format::{
 };
 pub use functions::{FunctionCategory, FunctionInfo, function_info, functions};
 pub use gantt::{GanttColumns, GanttError, GanttTask};
+pub use garde::{AlerteGarde, GardeFou, MAX_GARDES, RegleGarde};
 pub use i18n::{loc, message_in, month_name};
 pub use impact::{Dependant, Impact, MAX_DEPENDANTS};
 pub use parser::check_formula;

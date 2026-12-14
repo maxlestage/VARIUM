@@ -161,6 +161,10 @@ pub const TEXTES: Textes = Textes {
             texte: "Before touching a number, Data → Who depends on me: Varium shows every formula that uses it, all the way to the totals. Try another value and see the effect without changing anything: “this change would affect 3 cells, including Balance · December: €1,480 → €1,250”. While you type, the preview already appears in the status bar.",
         },
         Item {
+            titre: "Guard rails for totals",
+            texte: "Pin a rule on a cell — “this balance must never be negative”, “this total must stay at 100%”. Then, while you type anywhere in the workbook, Varium warns you before you even confirm: “Balance would become −200 €”. Guarded cells get a small blue corner, red when the limit is crossed.",
+        },
+        Item {
             titre: "Totals follow the list",
             texte: "Type a new expense just below the list, or in a row inserted above the total: the total counts it on its own, =SUM(B2:B40) becomes =SUM(B2:B41). Varium tells you in a short message, and Ctrl+Z takes it back.",
         },

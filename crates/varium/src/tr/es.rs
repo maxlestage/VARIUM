@@ -89,6 +89,7 @@ pub static T: &[(&str, &str)] = &[
     ("- élément   1. élément", "- elemento   1. elemento"),
     ("-> centré <-", "-> centrado <-"),
     ("-> à droite ->", "-> a la derecha ->"),
+    ("1 garde-fou franchi", "1 salvaguarda superada"),
     ("1 mot inconnu", "1 palabra desconocida"),
     ("1 point à vérifier", "1 punto que revisar"),
     ("1 remarque", "1 observación"),
@@ -257,6 +258,8 @@ pub static T: &[(&str, &str)] = &[
         "Attestation de formation datée du jour",
         "Certificado de formación con la fecha de hoy",
     ),
+    ("Au moins…", "Al menos…"),
+    ("Au plus…", "Como máximo…"),
     (
         "Au survol d'une formule, son explication en mots simples",
         "Al pasar sobre una fórmula, su explicación en palabras sencillas",
@@ -457,6 +460,7 @@ pub static T: &[(&str, &str)] = &[
         "Cellule de destination invalide (ex. : H1).",
         "Celda de destino no válida (p. ej.: H1).",
     ),
+    ("Cellule gardée : {nom}", "Celda protegida: {nom}"),
     ("Cellule à définir", "Definir la celda"),
     ("Cellule à modifier", "Cambiando la celda"),
     (
@@ -471,6 +475,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Cette extension ne contient aucun dictionnaire Hunspell (.aff + .dic) pour le français, l'anglais, l'espagnol, l'allemand, l'italien ou le portugais.",
         "Esta extensión no contiene ningún diccionario Hunspell (.aff + .dic) para francés, inglés, español, alemán, italiano o portugués.",
+    ),
+    (
+        "Cette saisie n'est pas encore validée. Échap pour l'abandonner, Entrée pour la valider quand même.",
+        "Esta entrada aún no está validada. Esc para descartarla, Intro para validarla de todos modos.",
     ),
     (
         "Cette valeur n'a pas changé depuis l'ouverture du classeur.",
@@ -532,6 +540,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Classeur → nouveau document",
         "Hoja de cálculo → nuevo documento",
+    ),
+    (
+        "Cliquez pour aller à la cellule.",
+        "Haga clic para ir a la celda.",
     ),
     (
         "Cliquez pour insérer dans la cellule active. Les arguments se séparent par « ; ».",
@@ -941,6 +953,8 @@ pub static T: &[(&str, &str)] = &[
     ("Enregistrer sous", "Guardar como"),
     ("Enregistrer sous…", "Guardar como…"),
     ("Enregistré : {path}", "Guardado: {path}"),
+    ("Entre", "Entre"),
+    ("Entre… et…", "Entre… y…"),
     ("Entrée", "Intro"),
     ("Espace", "Espacios"),
     ("Espace après", "Espacio después"),
@@ -1094,6 +1108,16 @@ pub static T: &[(&str, &str)] = &[
         "Garde la première ligne de chaque groupe ; Annuler pour revenir en arrière",
         "Conserva la primera fila de cada grupo; Deshacer para volver atrás",
     ),
+    ("Garde-fou", "Salvaguarda"),
+    (
+        "Garde-fou franchi : {texte} (Ctrl+Z pour annuler)",
+        "Salvaguarda superada: {texte} (Ctrl+Z para deshacer)",
+    ),
+    ("Garde-fou sur la cellule…", "Salvaguarda en la celda…"),
+    (
+        "Garde-fou épinglé sur {lieu} : {regle_txt}",
+        "Salvaguarda fijada en {lieu}: {regle_txt}",
+    ),
     ("Garder avec la feuille", "Guardar con la hoja"),
     (
         "Garder l'état actuel sous un nom (jamais effacé)",
@@ -1244,6 +1268,7 @@ pub static T: &[(&str, &str)] = &[
     ("Italien (Italie)", "Italiano (Italia)"),
     ("Italique", "Cursiva"),
     ("Italique (Ctrl+I)", "Cursiva (Ctrl+I)"),
+    ("Jamais négatif", "Nunca negativo"),
     ("Jaune", "Amarillo"),
     (
         "Je n'ai pas compris ce qu'il faut calculer. Essayez « total », « moyenne », « maximum », « minimum », « médiane » ou « combien ».",
@@ -1918,6 +1943,7 @@ pub static T: &[(&str, &str)] = &[
         "Para un total por mes, trimestre, semana o año hace falta una columna de fechas.",
     ),
     ("Pourcentage", "Porcentaje"),
+    ("Pourquoi (facultatif) :", "Por qué (opcional):"),
     (
         "Pourquoi cette valeur a changé ?",
         "¿Por qué cambió este valor?",
@@ -2073,6 +2099,7 @@ pub static T: &[(&str, &str)] = &[
     ("Retirer la contrainte", "Quitar la restricción"),
     ("Retirer la réponse", "Quitar la respuesta"),
     ("Retirer le filtre automatique", "Quitar el autofiltro"),
+    ("Retirer le garde-fou", "Quitar la salvaguarda"),
     ("Retrait à droite", "Sangría derecha"),
     ("Retrait à gauche", "Sangría izquierda"),
     (
@@ -2298,6 +2325,10 @@ pub static T: &[(&str, &str)] = &[
     ("Taille", "Tamaño"),
     ("Taille de l'interface", "Tamaño de la interfaz"),
     ("Taille normale", "Tamaño normal"),
+    (
+        "Tapez un nombre, par exemple 1 500, 12,5 ou 100 %.",
+        "Escriba un número, por ejemplo 1.500, 12,5 o 100 %.",
+    ),
     ("Taux de change", "Tipos de cambio"),
     ("Taux de change…", "Tipos de cambio…"),
     (
@@ -2377,6 +2408,11 @@ pub static T: &[(&str, &str)] = &[
         "Touchez une remarque pour aller à la cellule.",
         "Toque una observación para ir a la celda.",
     ),
+    ("Toujours égal à…", "Siempre igual a…"),
+    (
+        "Tous les garde-fous du classeur ({n})",
+        "Todas las salvaguardas del libro ({n})",
+    ),
     ("Tout", "Todo"),
     (
         "Tout (contenu et mise en forme)",
@@ -2423,6 +2459,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Trier par ordre croissant", "Orden ascendente"),
     ("Trier par ordre décroissant", "Orden descendente"),
+    (
+        "Trop de garde-fous sur cette feuille : retirez-en d'abord.",
+        "Demasiadas salvaguardas en esta hoja: quite algunas primero.",
+    ),
     (
         "Trop de valeurs différentes pour un regroupement lisible.",
         "Demasiados valores distintos para una agrupación legible.",
@@ -2474,6 +2514,10 @@ pub static T: &[(&str, &str)] = &[
         "Un número escrito al final de una columna se suma al total de debajo (=SUMA(B2:B40) pasa a =SUMA(B2:B41))",
     ),
     (
+        "Un nombre, par exemple 1 500, 12,5 ou 100 %.",
+        "Un número, por ejemplo 1.500, 12,5 o 100 %.",
+    ),
+    (
         "Un thème différent pour chaque module",
         "Un tema distinto para cada módulo",
     ),
@@ -2516,6 +2560,10 @@ pub static T: &[(&str, &str)] = &[
     ("Valeur", "Valor"),
     ("Valeur :", "Valor:"),
     ("Valeur actuelle", "Valor actual"),
+    (
+        "Valeur actuelle : {valeur_txt}",
+        "Valor actual: {valeur_txt}",
+    ),
     (
         "Valeur appliquée. Ctrl+Z pour revenir en arrière.",
         "Valor aplicado. Ctrl+Z para deshacer.",
@@ -2563,6 +2611,10 @@ pub static T: &[(&str, &str)] = &[
         "Varium se cerró sin que «{title}» se guardara. Existe una copia de seguridad automática más reciente.",
     ),
     (
+        "Varium vous prévient pendant la saisie, avant même de valider, si une modification ailleurs dans le classeur ferait franchir cette limite.",
+        "Varium le avisa mientras escribe, antes incluso de validar, si un cambio en otra parte del libro superaría este límite.",
+    ),
+    (
         "Varium — Diaporama (public)",
         "Varium — Presentación (público)",
     ),
@@ -2608,6 +2660,8 @@ pub static T: &[(&str, &str)] = &[
     ("aligné à droite (Ctrl+R)", "alineado a la derecha (Ctrl+R)"),
     ("allemand", "alemán"),
     ("anglais", "inglés"),
+    ("au moins {v}", "al menos {v}"),
+    ("au plus {v}", "como máximo {v}"),
     ("au-dessous de la moyenne", "por debajo de la media"),
     ("au-dessus de la moyenne", "por encima de la media"),
     ("aucun", "ninguno"),
@@ -2658,6 +2712,7 @@ pub static T: &[(&str, &str)] = &[
     ("en pourcentage", "en porcentaje"),
     ("entier", "entero"),
     ("entre", "entre"),
+    ("entre {min} et {max}", "entre {min} y {max}"),
     ("espace insécable", "espacio de no separación"),
     ("espagnol", "español"),
     ("et", "y"),
@@ -2669,6 +2724,10 @@ pub static T: &[(&str, &str)] = &[
     ("ex. 1234,5", "p. ej. 1234,5"),
     ("ex. 12500", "p. ej. 12500"),
     ("ex. 1500", "p. ej. 1500"),
+    (
+        "ex. : le compte ne doit pas être à découvert",
+        "p. ej.: la cuenta no debe quedar en descubierto",
+    ),
     ("ex. Envoyée au client", "p. ej. Enviada al cliente"),
     (
         "ex. {{entreprise}} — Confidentiel",
@@ -2705,6 +2764,7 @@ pub static T: &[(&str, &str)] = &[
     ("inférieure à (<)", "menor que (<)"),
     ("installé sur l'ordinateur", "instalado en el equipo"),
     ("italien", "italiano"),
+    ("jamais négatif", "nunca negativo"),
     ("l'année de {a}", "el año de {a}"),
     (
         "l'image n° {n} est introuvable, elle ne s'affichera pas.",
@@ -2924,6 +2984,7 @@ pub static T: &[(&str, &str)] = &[
         "titres (Ctrl+1, Ctrl+2, Ctrl+3)",
         "títulos (Ctrl+1, Ctrl+2, Ctrl+3)",
     ),
+    ("toujours égal à {v}", "siempre igual a {v}"),
     ("téléchargement interrompu", "descarga interrumpida"),
     (
         "un champ : la même valeur partout",
@@ -3103,6 +3164,18 @@ pub static T: &[(&str, &str)] = &[
         "{nom} : la ligne {ligne} est identique à la ligne {premiere}.",
         "{nom}: la fila {ligne} es idéntica a la fila {premiere}.",
     ),
+    (
+        "{nom} passerait à {valeur} (garde-fou : {regle})",
+        "{nom} pasaría a {valeur} (salvaguarda: {regle})",
+    ),
+    (
+        "{nom} resterait hors limites : {valeur} (garde-fou : {regle})",
+        "{nom} seguiría fuera de límites: {valeur} (salvaguarda: {regle})",
+    ),
+    (
+        "{nom} vaut {valeur} (garde-fou : {regle})",
+        "{nom} vale {valeur} (salvaguarda: {regle})",
+    ),
     ("{n} / {total} renseignés", "{n} / {total} rellenados"),
     (
         "{n} champ(s) créé(s) · Ctrl+Z pour annuler",
@@ -3135,6 +3208,11 @@ pub static T: &[(&str, &str)] = &[
     (
         "{n} fichier(s) dans l'archive",
         "{n} archivo(s) en el archivo comprimido",
+    ),
+    ("{n} garde-fous franchis", "{n} salvaguardas superadas"),
+    (
+        "{n} garde-fous franchis, dont {texte} (Ctrl+Z pour annuler)",
+        "{n} salvaguardas superadas, entre ellas {texte} (Ctrl+Z para deshacer)",
     ),
     (
         "{n} image(s) dans « {dossier} »",
@@ -3203,6 +3281,7 @@ pub static T: &[(&str, &str)] = &[
         "{rows} lignes × {cols} colonnes, collées à partir de {cell}",
         "{rows} filas × {cols} columnas, pegadas desde {cell}",
     ),
+    ("{texte} (+{n} autres)", "{texte} (+{n} más)"),
     ("{v} Mo", "{v} MB"),
     (
         "{v} page(s) · {plan} titre(s)",
@@ -3395,6 +3474,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Édition", "Editar"),
     ("Élégant", "Elegante"),
+    ("Épingler le garde-fou", "Fijar la salvaguarda"),
     ("Équation", "Ecuación"),
     (
         "Étapes du calcul qui ont suivi ({n})",
@@ -3452,6 +3532,10 @@ pub static T: &[(&str, &str)] = &[
     ("◀ Précédente", "◀ Anterior"),
     ("☰ Plan", "☰ Esquema"),
     (
+        "⚠ Déjà franchi en ce moment : {regle_txt}",
+        "⚠ Ya superado ahora mismo: {regle_txt}",
+    ),
+    (
         "⚡ Remplissage instantané : {n} cellules proposées — Entrée pour accepter, Échap pour annuler",
         "⚡ Relleno rápido: {n} celdas sugeridas — Intro para aceptar, Esc para cancelar",
     ),
@@ -3472,6 +3556,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("✔ Aucune ligne en double.", "✔ No hay filas duplicadas."),
     ("✔ Dictionnaire {locale}", "✔ Diccionario {locale}"),
+    (
+        "✔ Respecté en ce moment : {regle_txt}",
+        "✔ Respetado ahora mismo: {regle_txt}",
+    ),
     (
         "✔ Rien à signaler : le classeur est prêt.",
         "✔ Nada que señalar: el libro está listo.",
@@ -3529,4 +3617,9 @@ pub static T: &[(&str, &str)] = &[
     ("🖼 Image", "🖼 Imagen"),
     ("🖼 Image…", "🖼 Imagen…"),
     ("🗑 Supprimer", "🗑 Eliminar"),
+    ("🛡 Garde-fou : {regle}", "🛡 Salvaguarda: {regle}"),
+    (
+        "🛡 Garde-fou franchi : {regle}",
+        "🛡 Salvaguarda superada: {regle}",
+    ),
 ];

@@ -161,6 +161,10 @@ pub const TEXTES: Textes = Textes {
             texte: "Bevor Sie eine Zahl ändern, Daten → Wer hängt von mir ab: Varium zeigt alle Formeln, die sie verwenden, bis hin zu den Summen. Probieren Sie einen anderen Wert aus und sehen Sie die Wirkung, ohne etwas zu ändern: „diese Änderung würde 3 Zellen verändern, darunter Saldo · Dezember: 1.480 € → 1.250 €“. Schon beim Tippen erscheint die Vorschau in der Statusleiste.",
         },
         Item {
+            titre: "Schutzregeln für Summen",
+            texte: "Legen Sie eine Regel für eine Zelle fest – „dieser Saldo darf nie negativ sein“, „diese Summe muss 100\u{a0}% bleiben“. Während Sie dann irgendwo in der Arbeitsmappe tippen, warnt Varium noch vor dem Bestätigen: „Saldo würde −200\u{a0}€“. Überwachte Zellen tragen eine kleine blaue Ecke, rot, wenn die Grenze überschritten ist.",
+        },
+        Item {
             titre: "Die Summe folgt der Liste",
             texte: "Geben Sie eine neue Ausgabe direkt unter der Liste ein, oder in einer über der Summe eingefügten Zeile: Die Summe zählt sie von selbst mit, aus =SUMME(B2:B40) wird =SUMME(B2:B41). Varium sagt es in einer kurzen Meldung, und Strg+Z macht es rückgängig.",
         },

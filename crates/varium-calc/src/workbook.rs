@@ -66,6 +66,9 @@ pub struct Sheet {
     /// Graphiques enregistrés avec la feuille.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub charts: Vec<SheetChart>,
+    /// Garde-fous épinglés sur des cellules (voir [`crate::GardeFou`]).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub gardes: Vec<crate::GardeFou>,
 }
 
 /// Un graphique enregistré avec une feuille : type (`barres`, `barres-h`,
@@ -740,6 +743,17 @@ impl Workbook {
                 Range::new(CellRef::new(r.start.row, lo), CellRef::new(r.end.row, hi))
             };
             true
+        });
+        // Les garde-fous suivent leur cellule (et disparaissent avec elle).
+        sh.gardes.retain_mut(|g| {
+            let moved = if edit.rows {
+                edit.map(g.cellule.row)
+                    .map(|r| CellRef::new(r, g.cellule.col))
+            } else {
+                edit.map(g.cellule.col)
+                    .map(|c| CellRef::new(g.cellule.row, c))
+            };
+            moved.map(|m| g.cellule = m).is_some()
         });
         // Le filtre automatique aussi (il disparaît avec sa ligne d'en-tête).
         if let Some(af) = &mut sh.auto_filter {

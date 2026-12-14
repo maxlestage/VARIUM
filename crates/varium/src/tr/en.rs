@@ -86,6 +86,7 @@ pub static T: &[(&str, &str)] = &[
     ("- élément   1. élément", "- item   1. item"),
     ("-> centré <-", "-> centred <-"),
     ("-> à droite ->", "-> right ->"),
+    ("1 garde-fou franchi", "1 guard rail crossed"),
     ("1 mot inconnu", "1 unknown word"),
     ("1 point à vérifier", "1 thing to check"),
     ("1 remarque", "1 issue"),
@@ -242,6 +243,8 @@ pub static T: &[(&str, &str)] = &[
         "Attestation de formation datée du jour",
         "Training certificate dated today",
     ),
+    ("Au moins…", "At least…"),
+    ("Au plus…", "At most…"),
     (
         "Au survol d'une formule, son explication en mots simples",
         "When hovering a formula, its explanation in plain words",
@@ -430,6 +433,7 @@ pub static T: &[(&str, &str)] = &[
         "Cellule de destination invalide (ex. : H1).",
         "Invalid destination cell (e.g. H1).",
     ),
+    ("Cellule gardée : {nom}", "Guarded cell: {nom}"),
     ("Cellule à définir", "Set cell"),
     ("Cellule à modifier", "By changing cell"),
     (
@@ -444,6 +448,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Cette extension ne contient aucun dictionnaire Hunspell (.aff + .dic) pour le français, l'anglais, l'espagnol, l'allemand, l'italien ou le portugais.",
         "This extension contains no Hunspell dictionary (.aff + .dic) for French, English, Spanish, German, Italian or Portuguese.",
+    ),
+    (
+        "Cette saisie n'est pas encore validée. Échap pour l'abandonner, Entrée pour la valider quand même.",
+        "This entry is not confirmed yet. Esc to discard it, Enter to confirm it anyway.",
     ),
     (
         "Cette valeur n'a pas changé depuis l'ouverture du classeur.",
@@ -500,6 +508,10 @@ pub static T: &[(&str, &str)] = &[
         "Spreadsheet → Document (table at cursor)",
     ),
     ("Classeur → nouveau document", "Spreadsheet → New Document"),
+    (
+        "Cliquez pour aller à la cellule.",
+        "Click to go to the cell.",
+    ),
     (
         "Cliquez pour insérer dans la cellule active. Les arguments se séparent par « ; ».",
         "Click to insert into the active cell. Arguments are separated by “;”.",
@@ -881,6 +893,8 @@ pub static T: &[(&str, &str)] = &[
     ("Enregistrer sous", "Save As"),
     ("Enregistrer sous…", "Save As…"),
     ("Enregistré : {path}", "Saved: {path}"),
+    ("Entre", "Between"),
+    ("Entre… et…", "Between… and…"),
     ("Entrée", "Enter"),
     ("Espace", "Spacing"),
     ("Espace après", "Space after"),
@@ -1031,6 +1045,16 @@ pub static T: &[(&str, &str)] = &[
         "Garde la première ligne de chaque groupe ; Annuler pour revenir en arrière",
         "Keeps the first row of each group; Undo to go back",
     ),
+    ("Garde-fou", "Guard rail"),
+    (
+        "Garde-fou franchi : {texte} (Ctrl+Z pour annuler)",
+        "Guard rail crossed: {texte} (Ctrl+Z to undo)",
+    ),
+    ("Garde-fou sur la cellule…", "Guard rail on cell…"),
+    (
+        "Garde-fou épinglé sur {lieu} : {regle_txt}",
+        "Guard rail pinned on {lieu}: {regle_txt}",
+    ),
     ("Garder avec la feuille", "Keep with the sheet"),
     (
         "Garder l'état actuel sous un nom (jamais effacé)",
@@ -1169,6 +1193,7 @@ pub static T: &[(&str, &str)] = &[
     ("Italien (Italie)", "Italian (Italy)"),
     ("Italique", "Italic"),
     ("Italique (Ctrl+I)", "Italic (Ctrl+I)"),
+    ("Jamais négatif", "Never negative"),
     ("Jaune", "Yellow"),
     (
         "Je n'ai pas compris ce qu'il faut calculer. Essayez « total », « moyenne », « maximum », « minimum », « médiane » ou « combien ».",
@@ -1819,6 +1844,7 @@ pub static T: &[(&str, &str)] = &[
         "A total by month, quarter, week or year needs a date column.",
     ),
     ("Pourcentage", "Percentage"),
+    ("Pourquoi (facultatif) :", "Why (optional):"),
     (
         "Pourquoi cette valeur a changé ?",
         "Why did this value change?",
@@ -1974,6 +2000,7 @@ pub static T: &[(&str, &str)] = &[
     ("Retirer la contrainte", "Remove the constraint"),
     ("Retirer la réponse", "Remove the answer"),
     ("Retirer le filtre automatique", "Remove AutoFilter"),
+    ("Retirer le garde-fou", "Remove the guard rail"),
     ("Retrait à droite", "Right indent"),
     ("Retrait à gauche", "Left indent"),
     ("Retrouvez cette présentation", "Find this presentation"),
@@ -2190,6 +2217,10 @@ pub static T: &[(&str, &str)] = &[
     ("Taille", "Size"),
     ("Taille de l'interface", "Interface size"),
     ("Taille normale", "Normal size"),
+    (
+        "Tapez un nombre, par exemple 1 500, 12,5 ou 100 %.",
+        "Type a number, for example 1,500, 12.5 or 100%.",
+    ),
     ("Taux de change", "Exchange rates"),
     ("Taux de change…", "Exchange rates…"),
     (
@@ -2263,6 +2294,11 @@ pub static T: &[(&str, &str)] = &[
         "Touchez une remarque pour aller à la cellule.",
         "Tap a remark to go to the cell.",
     ),
+    ("Toujours égal à…", "Always equal to…"),
+    (
+        "Tous les garde-fous du classeur ({n})",
+        "All guard rails in the workbook ({n})",
+    ),
     ("Tout", "All"),
     (
         "Tout (contenu et mise en forme)",
@@ -2306,6 +2342,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Trier par ordre croissant", "Sort Ascending"),
     ("Trier par ordre décroissant", "Sort Descending"),
+    (
+        "Trop de garde-fous sur cette feuille : retirez-en d'abord.",
+        "Too many guard rails on this sheet: remove some first.",
+    ),
     (
         "Trop de valeurs différentes pour un regroupement lisible.",
         "Too many different values for a readable grouping.",
@@ -2354,6 +2394,10 @@ pub static T: &[(&str, &str)] = &[
         "A number typed at the end of a column joins the total below it (=SUM(B2:B40) becomes =SUM(B2:B41))",
     ),
     (
+        "Un nombre, par exemple 1 500, 12,5 ou 100 %.",
+        "A number, for example 1,500, 12.5 or 100%.",
+    ),
+    (
         "Un thème différent pour chaque module",
         "A different theme for each module",
     ),
@@ -2393,6 +2437,10 @@ pub static T: &[(&str, &str)] = &[
     ("Valeur", "Value"),
     ("Valeur :", "Value:"),
     ("Valeur actuelle", "Current value"),
+    (
+        "Valeur actuelle : {valeur_txt}",
+        "Current value: {valeur_txt}",
+    ),
     (
         "Valeur appliquée. Ctrl+Z pour revenir en arrière.",
         "Value applied. Ctrl+Z to undo.",
@@ -2435,6 +2483,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Varium s'est arrêté sans que « {title} » soit enregistré. Une sauvegarde automatique plus récente existe.",
         "Varium stopped before “{title}” was saved. A more recent automatic backup exists.",
+    ),
+    (
+        "Varium vous prévient pendant la saisie, avant même de valider, si une modification ailleurs dans le classeur ferait franchir cette limite.",
+        "Varium warns you while you type, before you even confirm, if a change elsewhere in the workbook would cross this limit.",
     ),
     (
         "Varium — Diaporama (public)",
@@ -2485,6 +2537,8 @@ pub static T: &[(&str, &str)] = &[
     ("aligné à droite (Ctrl+R)", "right aligned (Ctrl+R)"),
     ("allemand", "German"),
     ("anglais", "English"),
+    ("au moins {v}", "at least {v}"),
+    ("au plus {v}", "at most {v}"),
     ("au-dessous de la moyenne", "below average"),
     ("au-dessus de la moyenne", "above average"),
     ("aucun", "none"),
@@ -2535,6 +2589,7 @@ pub static T: &[(&str, &str)] = &[
     ("en pourcentage", "as a percentage"),
     ("entier", "integer"),
     ("entre", "between"),
+    ("entre {min} et {max}", "between {min} and {max}"),
     ("espace insécable", "non-breaking space"),
     ("espagnol", "Spanish"),
     ("et", "and"),
@@ -2546,6 +2601,10 @@ pub static T: &[(&str, &str)] = &[
     ("ex. 1234,5", "e.g. 1234.5"),
     ("ex. 12500", "e.g. 12500"),
     ("ex. 1500", "e.g. 1500"),
+    (
+        "ex. : le compte ne doit pas être à découvert",
+        "e.g. the account must not be overdrawn",
+    ),
     ("ex. Envoyée au client", "e.g. Sent to the client"),
     (
         "ex. {{entreprise}} — Confidentiel",
@@ -2582,6 +2641,7 @@ pub static T: &[(&str, &str)] = &[
     ("inférieure à (<)", "less than (<)"),
     ("installé sur l'ordinateur", "installed on the computer"),
     ("italien", "Italian"),
+    ("jamais négatif", "never negative"),
     ("l'année de {a}", "the year of {a}"),
     (
         "l'image n° {n} est introuvable, elle ne s'affichera pas.",
@@ -2801,6 +2861,7 @@ pub static T: &[(&str, &str)] = &[
         "titres (Ctrl+1, Ctrl+2, Ctrl+3)",
         "headings (Ctrl+1, Ctrl+2, Ctrl+3)",
     ),
+    ("toujours égal à {v}", "always equal to {v}"),
     ("téléchargement interrompu", "download interrupted"),
     (
         "un champ : la même valeur partout",
@@ -2971,6 +3032,18 @@ pub static T: &[(&str, &str)] = &[
         "{nom} : la ligne {ligne} est identique à la ligne {premiere}.",
         "{nom}: row {ligne} is identical to row {premiere}.",
     ),
+    (
+        "{nom} passerait à {valeur} (garde-fou : {regle})",
+        "{nom} would become {valeur} (guard rail: {regle})",
+    ),
+    (
+        "{nom} resterait hors limites : {valeur} (garde-fou : {regle})",
+        "{nom} would stay out of bounds: {valeur} (guard rail: {regle})",
+    ),
+    (
+        "{nom} vaut {valeur} (garde-fou : {regle})",
+        "{nom} is {valeur} (guard rail: {regle})",
+    ),
     ("{n} / {total} renseignés", "{n} / {total} filled in"),
     (
         "{n} champ(s) créé(s) · Ctrl+Z pour annuler",
@@ -3003,6 +3076,11 @@ pub static T: &[(&str, &str)] = &[
     (
         "{n} fichier(s) dans l'archive",
         "{n} file(s) in the archive",
+    ),
+    ("{n} garde-fous franchis", "{n} guard rails crossed"),
+    (
+        "{n} garde-fous franchis, dont {texte} (Ctrl+Z pour annuler)",
+        "{n} guard rails crossed, including {texte} (Ctrl+Z to undo)",
     ),
     (
         "{n} image(s) dans « {dossier} »",
@@ -3071,6 +3149,7 @@ pub static T: &[(&str, &str)] = &[
         "{rows} lignes × {cols} colonnes, collées à partir de {cell}",
         "{rows} rows × {cols} columns, pasted from {cell}",
     ),
+    ("{texte} (+{n} autres)", "{texte} (+{n} more)"),
     ("{v} Mo", "{v} MB"),
     (
         "{v} page(s) · {plan} titre(s)",
@@ -3263,6 +3342,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Édition", "Edit"),
     ("Élégant", "Elegant"),
+    ("Épingler le garde-fou", "Pin the guard rail"),
     ("Équation", "Equation"),
     (
         "Étapes du calcul qui ont suivi ({n})",
@@ -3314,6 +3394,10 @@ pub static T: &[(&str, &str)] = &[
     ("◀ Précédente", "◀ Previous"),
     ("☰ Plan", "☰ Outline"),
     (
+        "⚠ Déjà franchi en ce moment : {regle_txt}",
+        "⚠ Already crossed right now: {regle_txt}",
+    ),
+    (
         "⚡ Remplissage instantané : {n} cellules proposées — Entrée pour accepter, Échap pour annuler",
         "⚡ Flash Fill: {n} cells suggested — Enter to accept, Esc to cancel",
     ),
@@ -3331,6 +3415,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("✔ Aucune ligne en double.", "✔ No duplicate rows."),
     ("✔ Dictionnaire {locale}", "✔ Dictionary {locale}"),
+    (
+        "✔ Respecté en ce moment : {regle_txt}",
+        "✔ Currently respected: {regle_txt}",
+    ),
     (
         "✔ Rien à signaler : le classeur est prêt.",
         "✔ Nothing to report: the workbook is ready.",
@@ -3388,4 +3476,9 @@ pub static T: &[(&str, &str)] = &[
     ("🖼 Image", "🖼 Image"),
     ("🖼 Image…", "🖼 Image…"),
     ("🗑 Supprimer", "🗑 Delete"),
+    ("🛡 Garde-fou : {regle}", "🛡 Guard rail: {regle}"),
+    (
+        "🛡 Garde-fou franchi : {regle}",
+        "🛡 Guard rail crossed: {regle}",
+    ),
 ];
