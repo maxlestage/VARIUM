@@ -94,7 +94,9 @@ impl VariumApp {
         relance::courriel(&self.prefs.relances[i], &self.auteur())
     }
 
-    /// L'envoi à suivre si le courriel préparé accompagne une facture ou un devis.
+    /// L'envoi à suivre si le courriel préparé accompagne une facture ou un devis
+    /// (iPadOS : la feuille de partage remplace le courriel préparé).
+    #[cfg(not(target_os = "ios"))]
     pub(super) fn envoi_a_suivre(&self, a: &str) -> Option<Envoi> {
         let docs = self.rendered();
         let texte = varium_core::export::text(&docs);
