@@ -2660,8 +2660,8 @@ pub static T: &[(&str, &str)] = &[
         "Eine Datei pro Empfänger (ZIP)",
     ),
     (
-        "Un nombre tapé au bout d'une colonne rejoint le total placé dessous (=SOMME(B2:B40) devient =SOMME(B2:B41))",
-        "Eine am Ende einer Spalte eingegebene Zahl wird in die Summe darunter aufgenommen (=SUMME(B2:B40) wird zu =SUMME(B2:B41))",
+        "Un nombre tapé au bout d'une colonne, ou juste sous son intitulé, rejoint le total placé dessous (=SOMME(B2:B40) devient =SOMME(B2:B41))",
+        "Eine am Ende einer Spalte oder direkt unter ihrer Überschrift eingegebene Zahl wird in die Summe darunter aufgenommen (=SUMME(B2:B40) wird zu =SUMME(B2:B41))",
     ),
     (
         "Un nombre, par exemple 1 500, 12,5 ou 100 %.",

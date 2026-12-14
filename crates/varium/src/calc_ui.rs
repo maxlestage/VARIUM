@@ -1122,7 +1122,7 @@ impl CalcApp {
             }
             if ui
                 .checkbox(&mut self.total_suit, tr("Le total suit la liste"))
-                .on_hover_text(tr("Un nombre tapé au bout d'une colonne rejoint le total placé dessous (=SOMME(B2:B40) devient =SOMME(B2:B41))"))
+                .on_hover_text(tr("Un nombre tapé au bout d'une colonne, ou juste sous son intitulé, rejoint le total placé dessous (=SOMME(B2:B40) devient =SOMME(B2:B41))"))
                 .clicked()
             {
                 ui.close();
