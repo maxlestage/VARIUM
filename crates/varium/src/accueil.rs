@@ -105,6 +105,7 @@ impl Accueil {
         slides: &mut SlidesApp,
         recents: &[(Module, String)],
         relances: &[(usize, String, String)],
+        sereines: &[(usize, String)],
     ) -> Option<Choix> {
         let mut choix = None;
         egui::CentralPanel::default().show(ui, |ui| {
@@ -117,7 +118,7 @@ impl Accueil {
                         ui.add_space(marge);
                         ui.vertical(|ui| {
                             ui.set_width(w);
-                            self.contenu(ui, slides, recents, relances, &mut choix);
+                            self.contenu(ui, slides, recents, relances, sereines, &mut choix);
                         });
                     });
                 });
@@ -134,6 +135,7 @@ impl Accueil {
         slides: &mut SlidesApp,
         recents: &[(Module, String)],
         relances: &[(usize, String, String)],
+        sereines: &[(usize, String)],
         choix: &mut Option<Choix>,
     ) {
         ui.add_space(18.0);
@@ -220,6 +222,22 @@ impl Accueil {
                 if ui.link(trf!("… et {n} autre(s)", n)).clicked() {
                     *choix = Some(Choix::Relancer(relances[5].0));
                 }
+            }
+        }
+        // Le bon moment pour relancer : les clients qui règlent d'habitude plus tard.
+        if !sereines.is_empty() {
+            ui.add_space(if relances.is_empty() { 22.0 } else { 6.0 });
+            for (i, message) in sereines.iter().take(3) {
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(RichText::new(format!("⏳ {message}")).weak());
+                    if ui
+                        .small_button(tr("Voir"))
+                        .on_hover_text(tr("Ouvrir le suivi des relances sur cet envoi"))
+                        .clicked()
+                    {
+                        *choix = Some(Choix::Relancer(*i));
+                    }
+                });
             }
         }
 

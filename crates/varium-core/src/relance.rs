@@ -162,6 +162,9 @@ pub struct Envoi {
     pub relances_le: Vec<String>,
     /// Réglée, acceptée ou abandonnée : plus de rappel.
     pub clos: bool,
+    /// Date du règlement (ou de la réponse au devis), ISO ; vide si l'affaire n'est
+    /// pas close ou l'a été avant « Le bon moment pour relancer ».
+    pub regle_le: String,
 }
 
 impl Envoi {
@@ -185,6 +188,41 @@ impl Envoi {
         self.rappel_le = aujourdhui.plus(DELAI).iso();
     }
 
+    /// La facture est réglée (le devis a reçu sa réponse) aujourd'hui : plus de rappel,
+    /// et la date sert à apprendre les habitudes du client.
+    pub fn regler(&mut self, aujourdhui: Jour) {
+        self.clos = true;
+        self.regle_le = aujourdhui.iso();
+    }
+
+    /// Suivre à nouveau une affaire close : prochain rappel dans `DELAI` jours.
+    pub fn rouvrir(&mut self, aujourdhui: Jour) {
+        self.clos = false;
+        self.regle_le.clear();
+        self.reporter(aujourdhui, DELAI);
+    }
+
+    /// Jours entre l'envoi et le règlement, si l'affaire est close avec une date
+    /// plausible (pas avant l'envoi, moins d'un an après).
+    pub fn delai_de_reglement(&self) -> Option<i64> {
+        if !self.clos {
+            return None;
+        }
+        let d = Jour::depuis_iso(&self.regle_le)?.0 - Jour::depuis_iso(&self.envoye_le)?.0;
+        (0..=MAX_DELAI_APPRIS).contains(&d).then_some(d)
+    }
+
+    /// Même client (même adresse, sinon même nom) ?
+    fn meme_client(&self, autre: &Envoi) -> bool {
+        let a = self.a.trim();
+        let b = autre.a.trim();
+        if !a.is_empty() && !b.is_empty() {
+            return a.eq_ignore_ascii_case(b);
+        }
+        let n = self.client.trim();
+        !n.is_empty() && n.to_lowercase() == autre.client.trim().to_lowercase()
+    }
+
     /// « Me le rappeler dans `jours` jours ».
     pub fn reporter(&mut self, aujourdhui: Jour, jours: i64) {
         self.rappel_le = aujourdhui.plus(jours.max(1)).iso();
@@ -203,9 +241,17 @@ impl Envoi {
 }
 
 /// Ajoute un envoi au suivi : un renvoi de la même facture (même destinataire, même
-/// numéro) remplace l'ancien et repart pour quinze jours ; la liste reste bornée.
-pub fn ajouter(envois: &mut Vec<Envoi>, e: Envoi) {
+/// numéro) remplace l'ancien et repart pour quinze jours — ou pour le délai habituel
+/// du client, s'il est connu (« Le bon moment pour relancer ») ; la liste reste bornée.
+pub fn ajouter(envois: &mut Vec<Envoi>, mut e: Envoi) {
     envois.retain(|x| !x.meme_affaire(&e));
+    if !e.clos
+        && e.relances == 0
+        && let Some(h) = habitude(envois, &e)
+        && let Some(envoi) = Jour::depuis_iso(&e.envoye_le)
+    {
+        e.rappel_le = envoi.plus(h.premier_rappel()).iso();
+    }
     envois.push(e);
     while envois.len() > MAX_ENVOIS {
         let i = envois.iter().position(|x| x.clos).unwrap_or(0);
@@ -219,6 +265,100 @@ pub fn a_relancer(envois: &[Envoi], aujourdhui: Jour) -> Vec<usize> {
         .filter(|&i| envois[i].a_relancer(aujourdhui))
         .collect();
     v.sort_by_key(|&i| Jour::depuis_iso(&envois[i].rappel_le));
+    v
+}
+
+// ---------------------------------------------------------------------------------
+// Le bon moment pour relancer : les habitudes de chaque client
+// ---------------------------------------------------------------------------------
+
+/// Délai de règlement le plus long retenu pour apprendre (au-delà : erreur de saisie
+/// ou affaire exceptionnelle).
+const MAX_DELAI_APPRIS: i64 = 365;
+
+/// Nombre de règlements passés nécessaires pour parler d'habitude.
+pub const REGLEMENTS_MIN: usize = 2;
+
+/// Nombre de règlements récents pris en compte.
+const REGLEMENTS_RETENUS: usize = 6;
+
+/// Marge laissée après le délai habituel avant de proposer la relance.
+pub const MARGE_HABITUDE: i64 = 3;
+
+/// Premier rappel au plus tôt et au plus tard, quel que soit le client.
+const PREMIER_RAPPEL_MIN: i64 = 7;
+const PREMIER_RAPPEL_MAX: i64 = 75;
+
+/// Comment un client règle d'habitude ses factures (ou répond à ses devis).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Habitude {
+    /// Délai habituel (médiane), en jours depuis l'envoi.
+    pub jours: i64,
+    /// Nombre de règlements passés sur lesquels il repose.
+    pub reglements: usize,
+}
+
+impl Habitude {
+    /// Jours entre l'envoi et le premier rappel : le délai habituel plus une petite
+    /// marge, borné entre une semaine et deux mois et demi.
+    pub fn premier_rappel(self) -> i64 {
+        (self.jours + MARGE_HABITUDE).clamp(PREMIER_RAPPEL_MIN, PREMIER_RAPPEL_MAX)
+    }
+
+    /// Jours de retard habituels par rapport aux quinze jours ordinaires (négatif : le
+    /// client règle en avance).
+    pub fn retard(self) -> i64 {
+        self.jours - DELAI
+    }
+}
+
+/// L'habitude du client de `e` pour ce genre d'envoi (factures ou devis), d'après ses
+/// derniers règlements datés ; `None` sans assez d'historique. L'envoi `e` lui-même
+/// (ou un renvoi du même document) n'entre pas dans le calcul.
+pub fn habitude(envois: &[Envoi], e: &Envoi) -> Option<Habitude> {
+    let mut passes: Vec<(Jour, i64)> = envois
+        .iter()
+        .filter(|x| x.genre == e.genre && x.meme_client(e) && !x.meme_affaire(e))
+        .filter_map(|x| Some((Jour::depuis_iso(&x.regle_le)?, x.delai_de_reglement()?)))
+        .collect();
+    if passes.len() < REGLEMENTS_MIN {
+        return None;
+    }
+    // Les plus récents d'abord : un client peut changer ses habitudes.
+    passes.sort_by_key(|p| std::cmp::Reverse(p.0));
+    passes.truncate(REGLEMENTS_RETENUS);
+    let mut d: Vec<i64> = passes.iter().map(|p| p.1).collect();
+    d.sort_unstable();
+    let n = d.len();
+    let jours = if n % 2 == 1 {
+        d[n / 2]
+    } else {
+        (d[n / 2 - 1] + d[n / 2] + 1) / 2
+    };
+    Some(Habitude {
+        jours,
+        reglements: n,
+    })
+}
+
+/// Un envoi resté sans règlement au-delà des quinze jours ordinaires, mais dont le
+/// client règle d'habitude plus tard : « pas d'inquiétude avant le … ». Rend les
+/// indices, l'habitude et le jour du rappel, du plus proche au plus lointain.
+pub fn sans_inquietude(envois: &[Envoi], aujourdhui: Jour) -> Vec<(usize, Habitude, Jour)> {
+    let mut v: Vec<(usize, Habitude, Jour)> = envois
+        .iter()
+        .enumerate()
+        .filter(|(_, e)| !e.clos && e.relances == 0 && e.jours_depuis_envoi(aujourdhui) >= DELAI)
+        .filter_map(|(i, e)| {
+            let rappel = Jour::depuis_iso(&e.rappel_le)?;
+            if rappel <= aujourdhui {
+                return None;
+            }
+            let h = habitude(envois, e)?;
+            (h.retard() > 0).then_some((i, h, rappel))
+        })
+        .collect();
+    v.sort_by_key(|x| x.2);
     v
 }
 
@@ -746,6 +886,7 @@ pub fn suivre(
         relances: 0,
         relances_le: Vec::new(),
         clos: false,
+        regle_le: String::new(),
         a,
     })
 }
@@ -1761,5 +1902,143 @@ mod tests {
         assert!(l.is_empty());
         let rond: Envoi = serde_json::from_str(&serde_json::to_string(&e).unwrap()).unwrap();
         assert_eq!(rond, e);
+    }
+
+    /// Une facture envoyée à `a` le `envoye`, réglée le `regle` (vide : en attente).
+    fn reglee(n: &str, a: &str, envoye: &str, regle: &str) -> Envoi {
+        let mut e = Envoi {
+            numero: n.into(),
+            client: "Marc".into(),
+            a: a.into(),
+            envoye_le: envoye.into(),
+            rappel_le: jour(envoye).plus(DELAI).iso(),
+            ..Envoi::default()
+        };
+        if !regle.is_empty() {
+            e.regler(jour(regle));
+        }
+        e
+    }
+
+    #[test]
+    fn le_bon_moment_pour_relancer() {
+        let mut l = Vec::new();
+        // Un seul règlement : pas encore une habitude, rappel à quinze jours.
+        ajouter(&mut l, reglee("1", "marc@x.fr", "2026-09-01", "2026-10-03"));
+        assert_eq!(l[0].delai_de_reglement(), Some(32));
+        assert_eq!(l[0].regle_le, "2026-10-03");
+        let nouvelle = reglee("3", "MARC@x.fr", "2026-12-01", "");
+        assert!(habitude(&l, &nouvelle).is_none());
+        // Deux règlements (32 et 30 jours) : Marc paie en 31 jours d'habitude.
+        ajouter(&mut l, reglee("2", "marc@x.fr", "2026-10-10", "2026-11-09"));
+        let h = habitude(&l, &nouvelle).unwrap();
+        assert_eq!(
+            h,
+            Habitude {
+                jours: 31,
+                reglements: 2
+            }
+        );
+        assert_eq!(h.retard(), 16);
+        assert_eq!(h.premier_rappel(), 34);
+        // La nouvelle facture n'est pas relancée au quinzième jour, mais au 34e.
+        ajouter(&mut l, nouvelle);
+        assert_eq!(l[2].rappel_le, "2027-01-04");
+        assert!(a_relancer(&l, jour("2026-12-20")).is_empty());
+        // « Pas d'inquiétude » seulement passé les quinze jours ordinaires.
+        assert!(sans_inquietude(&l, jour("2026-12-10")).is_empty());
+        assert_eq!(
+            sans_inquietude(&l, jour("2026-12-20")),
+            vec![(2, h, jour("2027-01-04"))]
+        );
+        assert_eq!(a_relancer(&l, jour("2027-01-04")), vec![2]);
+        assert!(sans_inquietude(&l, jour("2027-01-04")).is_empty());
+        // Un autre client, ou un devis du même client, n'en profite pas.
+        let autre = reglee("9", "lea@y.fr", "2026-12-01", "");
+        assert!(habitude(&l, &autre).is_none());
+        let devis = Envoi {
+            genre: Genre::Devis,
+            ..reglee("4", "marc@x.fr", "2026-12-01", "")
+        };
+        assert!(habitude(&l, &devis).is_none());
+        // Sans adresse, le nom du client suffit.
+        let sans_adresse = reglee("5", "", "2026-12-01", "");
+        assert_eq!(habitude(&l, &sans_adresse).map(|h| h.jours), Some(31));
+        let mut l2 = vec![
+            reglee("1", "", "2026-09-01", "2026-09-06"),
+            reglee("2", "", "2026-10-01", "2026-10-05"),
+        ];
+        let rapide = habitude(&l2, &sans_adresse).unwrap();
+        assert_eq!(rapide.jours, 5);
+        // Un client qui paie vite est rappelé plus tôt, mais jamais avant une semaine.
+        assert_eq!(rapide.premier_rappel(), 8);
+        ajouter(&mut l2, sans_adresse);
+        assert_eq!(l2[2].rappel_le, "2026-12-09");
+        // Un renvoi de la même facture ne compte pas dans son propre historique, et
+        // une affaire relancée garde son rythme.
+        let mut relancee = reglee("6", "", "2026-12-01", "");
+        relancee.relances = 1;
+        relancee.rappel_le = "2026-12-03".into();
+        ajouter(&mut l2, relancee);
+        assert_eq!(l2[3].rappel_le, "2026-12-03");
+        // Un très mauvais payeur : premier rappel plafonné.
+        let lents = vec![
+            reglee("1", "z@z.fr", "2026-01-01", "2026-06-01"),
+            reglee("2", "z@z.fr", "2026-02-01", "2026-07-01"),
+        ];
+        let h = habitude(&lents, &reglee("3", "z@z.fr", "2026-12-01", "")).unwrap();
+        assert_eq!(h.premier_rappel(), PREMIER_RAPPEL_MAX);
+    }
+
+    #[test]
+    fn habitude_robuste() {
+        let a = "marc@x.fr";
+        let nouvelle = reglee("99", a, "2026-12-01", "");
+        // Dates impossibles ou absentes : ignorées sans paniquer.
+        let mut l = vec![
+            reglee("1", a, "2026-09-01", "2026-08-01"),
+            reglee("2", a, "2026-09-01", "2028-01-01"),
+            Envoi {
+                envoye_le: String::new(),
+                ..reglee("3", a, "2026-09-01", "2026-09-01")
+            },
+            reglee("4", a, "2026-09-01", ""),
+        ];
+        l[3].clos = true;
+        l.push(Envoi {
+            regle_le: "pas une date".into(),
+            clos: true,
+            ..reglee("5", a, "2026-09-01", "")
+        });
+        assert!(habitude(&l, &nouvelle).is_none());
+        // Médiane des six règlements les plus récents : un retard exceptionnel ancien
+        // ne fausse rien, et le client qui change d'habitude est suivi.
+        let mut l = vec![reglee("0", a, "2025-01-01", "2025-06-01")];
+        for (i, d) in [10, 12, 11, 40, 13, 9].iter().enumerate() {
+            let envoi = jour("2026-01-01").plus(30 * i as i64);
+            l.push(reglee(
+                &format!("{}", i + 1),
+                a,
+                &envoi.iso(),
+                &envoi.plus(*d).iso(),
+            ));
+        }
+        assert_eq!(
+            habitude(&l, &nouvelle),
+            Some(Habitude {
+                jours: 12,
+                reglements: 6
+            })
+        );
+        // Rouvrir une affaire efface sa date de règlement.
+        l[1].rouvrir(jour("2026-12-01"));
+        assert!(!l[1].clos && l[1].regle_le.is_empty());
+        assert_eq!(l[1].rappel_le, "2026-12-16");
+        assert_eq!(habitude(&l, &nouvelle).unwrap().reglements, 6);
+        // Un ancien suivi (sans date de règlement) se relit.
+        let ancien: Envoi =
+            serde_json::from_str(r#"{"numero":"3","clos":true,"envoye_le":"2026-11-01"}"#).unwrap();
+        assert!(ancien.regle_le.is_empty());
+        assert_eq!(ancien.delai_de_reglement(), None);
     }
 }

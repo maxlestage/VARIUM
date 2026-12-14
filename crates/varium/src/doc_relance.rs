@@ -5,6 +5,9 @@
 //! remplie), permet de marquer l'affaire comme réglée ou de reporter le rappel.
 //! La relance est graduée : courtoise, puis ferme (date limite, pénalités de retard),
 //! puis dernier avis avant la « Mise en demeure de payer » ; le ton reste modifiable.
+//! « Le bon moment pour relancer » : la date de chaque règlement est retenue, et le
+//! premier rappel d'une nouvelle facture se cale sur le délai habituel du client
+//! (« Marc règle d'habitude en 31 jours : pas d'inquiétude avant le 4 janvier »).
 //!
 //! Sous-module de `app` : il prolonge `VariumApp`.
 
@@ -92,7 +95,45 @@ pub(crate) fn details(e: &Envoi, aujourdhui: Jour) -> String {
     s
 }
 
+/// « Marc règle d'habitude en 31 jours (2 factures) » ; « Léa répond d'habitude en
+/// 5 jours (3 devis) ».
+pub(crate) fn habitude_texte(e: &Envoi, h: relance::Habitude) -> String {
+    match e.genre {
+        Genre::Facture => trf!(
+            "{client} règle d'habitude en {n} jours ({m} factures)",
+            client = e.client,
+            n = h.jours,
+            m = h.reglements
+        ),
+        Genre::Devis => trf!(
+            "{client} répond d'habitude en {n} jours ({m} devis)",
+            client = e.client,
+            n = h.jours,
+            m = h.reglements
+        ),
+    }
+}
+
 impl VariumApp {
+    /// Les envois en attente au-delà des quinze jours ordinaires mais dont le client
+    /// règle d'habitude plus tard, pour l'accueil : (indice, « Marc règle d'habitude
+    /// en 31 jours : pas d'inquiétude avant le 4 janvier 2027 »).
+    pub fn relances_sereines(&self) -> Vec<(usize, String)> {
+        relance::sans_inquietude(&self.prefs.relances, Jour::aujourdhui())
+            .into_iter()
+            .map(|(i, h, rappel)| {
+                let e = &self.prefs.relances[i];
+                let message = trf!(
+                    "{habitude} : pas d'inquiétude pour {doc} avant le {date}",
+                    habitude = habitude_texte(e, h),
+                    doc = designation(e),
+                    date = rappel.en_lettres(crate::tr::lang())
+                );
+                (i, message)
+            })
+            .collect()
+    }
+
     /// Les relances à faire aujourd'hui, pour l'accueil : (indice, question, détails).
     pub fn relances_dues(&self) -> Vec<(usize, String, String)> {
         let j = Jour::aujourdhui();
@@ -157,15 +198,23 @@ impl VariumApp {
 
     /// Le courriel est parti : la facture ou le devis entre dans le suivi.
     pub(super) fn suivre_envoi(&mut self, e: Envoi) {
+        // Le rappel se cale, s'il est connu, sur le délai habituel du client.
+        let h = relance::habitude(&self.prefs.relances, &e);
+        relance::ajouter(&mut self.prefs.relances, e);
+        let Some(e) = self.prefs.relances.last() else {
+            return;
+        };
         let date = Jour::depuis_iso(&e.rappel_le)
             .map(|j| j.en_lettres(crate::tr::lang()))
             .unwrap_or_default();
-        let message = trf!(
+        let mut message = trf!(
             "Varium vous proposera de relancer {client} le {date}",
             client = e.client,
             date
         );
-        relance::ajouter(&mut self.prefs.relances, e);
+        if let Some(h) = h {
+            message = format!("{} — {message}", habitude_texte(e, h));
+        }
         if let Some(t) = &mut self.toast {
             t.0 = format!("{} — {message}", t.0);
         }
@@ -177,7 +226,7 @@ impl VariumApp {
         ui.heading(tr("Relances"));
         ui.label(
             RichText::new(trf!(
-                "Les factures et devis envoyés avec « Prêt à envoyer » sont suivis : Varium propose de relancer {n} jours plus tard.",
+                "Les factures et devis envoyés avec « Prêt à envoyer » sont suivis : Varium propose de relancer {n} jours plus tard, ou au délai habituel du client quand il le connaît.",
                 n = relance::DELAI
             ))
             .weak(),
@@ -226,7 +275,14 @@ impl VariumApp {
                             choix = Some(i);
                         }
                         let etat = if e.clos {
-                            tr("réglé").to_string()
+                            match (e.delai_de_reglement(), Jour::depuis_iso(&e.regle_le)) {
+                                (Some(n), Some(j)) => trf!(
+                                    "réglé le {date}, en {n} jours",
+                                    date = j.en_lettres(crate::tr::lang()),
+                                    n
+                                ),
+                                _ => tr("réglé").to_string(),
+                            }
                         } else if e.a_relancer(aujourdhui) {
                             details(e, aujourdhui)
                         } else {
@@ -260,6 +316,18 @@ impl VariumApp {
         let e = self.prefs.relances[i].clone();
         ui.label(RichText::new(question(&e)).size(17.0).strong());
         ui.label(RichText::new(details(&e, aujourdhui)).weak());
+        // Le bon moment pour relancer : ce que l'on sait des habitudes du client.
+        if let Some(h) = relance::habitude(&self.prefs.relances, &e) {
+            let mut texte = format!("💡 {}", habitude_texte(&e, h));
+            if !e.clos && e.relances == 0 {
+                texte.push_str(" — ");
+                texte.push_str(tr("le premier rappel est calé sur ce délai"));
+            }
+            ui.label(RichText::new(texte).color(Color32::from_rgb(40, 120, 170)))
+                .on_hover_text(tr(
+                    "Varium retient la date de chaque règlement marqué « Facture réglée » : le premier rappel des factures suivantes tombe quelques jours après le délai habituel du client, plutôt qu'au bout de quinze jours.",
+                ));
+        }
         // La relance graduée : le ton proposé, modifiable.
         let propose = relance::ton(&e);
         if !e.clos && propose != Ton::Courtois {
@@ -375,10 +443,12 @@ impl VariumApp {
                         Genre::Facture => tr("✔ Facture réglée"),
                         Genre::Devis => tr("✔ Devis accepté ou refusé"),
                     })
-                    .on_hover_text(tr("Ne plus proposer de relance pour cet envoi"))
+                    .on_hover_text(tr(
+                        "Ne plus proposer de relance pour cet envoi ; la date est retenue pour connaître les habitudes du client",
+                    ))
                     .clicked()
             {
-                self.prefs.relances[i].clos = true;
+                self.prefs.relances[i].regler(aujourdhui);
                 s.choisi = None;
                 s.courriel = None;
             }
@@ -388,8 +458,7 @@ impl VariumApp {
                 s.courriel = None;
             }
             if e.clos && ui.button(tr("Suivre à nouveau")).clicked() {
-                self.prefs.relances[i].clos = false;
-                self.prefs.relances[i].reporter(aujourdhui, relance::DELAI);
+                self.prefs.relances[i].rouvrir(aujourdhui);
             }
             let fichier = std::path::PathBuf::from(&e.fichier);
             if !e.fichier.is_empty()

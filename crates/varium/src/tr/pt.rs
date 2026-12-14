@@ -1535,8 +1535,8 @@ pub static T: &[(&str, &str)] = &[
         "Os dedos deslocam e navegam; só o Apple Pencil desenha (assinatura, tinta da apresentação)",
     ),
     (
-        "Les factures et devis envoyés avec « Prêt à envoyer » sont suivis : Varium propose de relancer {n} jours plus tard.",
-        "As faturas e orçamentos enviados com «Pronto para enviar» são acompanhados: o Varium propõe um lembrete {n} dias depois.",
+        "Les factures et devis envoyés avec « Prêt à envoyer » sont suivis : Varium propose de relancer {n} jours plus tard, ou au délai habituel du client quand il le connaît.",
+        "As faturas e orçamentos enviados com «Pronto para enviar» são acompanhados: o Varium propõe um lembrete {n} dias depois, ou após o prazo habitual do cliente quando o conhece.",
     ),
     (
         "Les lignes au-dessus et les colonnes à gauche de la cellule active restent visibles",
@@ -1777,8 +1777,8 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Ne plus proposer", "Não voltar a propor"),
     (
-        "Ne plus proposer de relance pour cet envoi",
-        "Deixar de propor lembretes para este envio",
+        "Ne plus proposer de relance pour cet envoi ; la date est retenue pour connaître les habitudes du client",
+        "Deixar de propor lembretes para este envio; a data é guardada para conhecer os hábitos do cliente",
     ),
     (
         "Ne plus signaler ce mot dans ce document",
@@ -1917,6 +1917,10 @@ pub static T: &[(&str, &str)] = &[
         "Não é possível abrir «{name}»: {e}",
     ),
     ("Ouvrir", "Abrir"),
+    (
+        "Ouvrir le suivi des relances sur cet envoi",
+        "Abrir o acompanhamento de lembretes deste envio",
+    ),
     ("Ouvrir un classeur", "Abrir uma folha de cálculo"),
     ("Ouvrir un document", "Abrir um documento"),
     (
@@ -2762,6 +2766,10 @@ pub static T: &[(&str, &str)] = &[
         "O Varium faz as perguntas e depois escreve o documento. Os seus modelos criam-se com Ficheiro → Criar um modelo a partir deste documento.",
     ),
     (
+        "Varium retient la date de chaque règlement marqué « Facture réglée » : le premier rappel des factures suivantes tombe quelques jours après le délai habituel du client, plutôt qu'au bout de quinze jours.",
+        "O Varium guarda a data de cada pagamento marcado como «Fatura paga»: o primeiro lembrete das faturas seguintes chega alguns dias depois do prazo habitual do cliente, em vez de ao fim de quinze dias.",
+    ),
+    (
         "Varium s'est arrêté sans que « {title} » soit enregistré. Une sauvegarde automatique plus récente existe.",
         "O Varium terminou sem que «{title}» fosse guardado. Existe uma cópia de segurança automática mais recente.",
     ),
@@ -2791,6 +2799,7 @@ pub static T: &[(&str, &str)] = &[
     ("Vert", "Verde"),
     ("Vide", "Vazio"),
     ("Vignettes des pages", "Miniaturas das páginas"),
+    ("Voir", "Ver"),
     (
         "Voir ce que deviendraient les totaux si la cellule était vidée.",
         "Ver como ficariam os totais se a célula fosse esvaziada.",
@@ -2978,6 +2987,10 @@ pub static T: &[(&str, &str)] = &[
     ("le paragraphe", "o parágrafo"),
     ("le premier caractère de {a}", "o primeiro caractere de {a}"),
     (
+        "le premier rappel est calé sur ce délai",
+        "o primeiro lembrete é ajustado a esse prazo",
+    ),
+    (
         "le serveur a répondu {statut}",
         "o servidor respondeu {statut}",
     ),
@@ -3114,6 +3127,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("retouches", "retoques"),
     ("réglé", "resolvido"),
+    (
+        "réglé le {date}, en {n} jours",
+        "liquidado em {date}, em {n} dias",
+    ),
     ("saison de {m} pas", "estação de {m} passos"),
     ("sans saison", "sem sazonalidade"),
     (
@@ -3281,6 +3298,14 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("{cell} (feuille {sheet})", "{cell} (folha {sheet})"),
     (
+        "{client} règle d'habitude en {n} jours ({m} factures)",
+        "{client} costuma pagar em {n} dias ({m} faturas)",
+    ),
+    (
+        "{client} répond d'habitude en {n} jours ({m} devis)",
+        "{client} costuma responder em {n} dias ({m} orçamentos)",
+    ),
+    (
         "{code} : l'erreur vient de la cellule {cell}",
         "{code}: o erro vem da célula {cell}",
     ),
@@ -3306,6 +3331,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "{graves} à corriger, {conseils} conseil(s).",
         "{graves} a corrigir, {conseils} conselho(s).",
+    ),
+    (
+        "{habitude} : pas d'inquiétude pour {doc} avant le {date}",
+        "{habitude}: não há motivo para se preocupar com {doc} antes de {date}",
     ),
     ("{h} h {m}", "{h} h {m}"),
     ("{i} sur {n}", "{i} de {n}"),
