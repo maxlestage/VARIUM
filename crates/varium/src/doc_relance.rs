@@ -10,6 +10,9 @@
 //! (« Marc règle d'habitude en 31 jours : pas d'inquiétude avant le 4 janvier »).
 //! « Relevé de compte » : toutes les factures du client sur une page, ouvertes comme
 //! un nouveau document (`varium_core::releve`).
+//! « Relevé qui part tout seul » : quand le client a au moins deux factures en
+//! attente, la relance ferme propose de joindre ce relevé en PDF au courriel, pour
+//! qu'il voie d'un coup tout ce qu'il doit et règle en une seule fois.
 //!
 //! Sous-module de `app` : il prolonge `VariumApp`.
 
@@ -30,6 +33,35 @@ pub(super) struct Suivi {
     pub ton: Ton,
     /// « Réglée quand ? » : la date de règlement en cours de choix (ISO).
     pub reglement: Option<String>,
+    /// « Relevé qui part tout seul » : joindre le relevé de compte en PDF au
+    /// courriel (proposé d'office à partir de la relance ferme).
+    pub joindre: bool,
+}
+
+/// Joindre d'office le relevé ? Oui à partir de la relance ferme, quand le client a
+/// plusieurs factures en attente (jamais sur iPadOS, où la feuille de partage ne
+/// reçoit qu'un fichier à la fois depuis l'export).
+fn joindre_d_office(envois: &[Envoi], i: usize, ton: Ton) -> bool {
+    cfg!(not(target_os = "ios"))
+        && ton != Ton::Courtois
+        && varium_core::releve::a_joindre(envois, &envois[i], Jour::aujourdhui()).is_some()
+}
+
+/// Le dossier où enregistrer le relevé joint : celui de la facture s'il existe
+/// encore, sinon le dossier personnel, sinon le dossier temporaire.
+#[cfg(not(target_os = "ios"))]
+fn dossier_du_releve(e: &Envoi) -> std::path::PathBuf {
+    std::path::Path::new(&e.fichier)
+        .parent()
+        .filter(|d| !d.as_os_str().is_empty() && d.is_dir())
+        .map(std::path::Path::to_path_buf)
+        .or_else(|| {
+            std::env::var_os("HOME")
+                .or_else(|| std::env::var_os("USERPROFILE"))
+                .map(std::path::PathBuf::from)
+                .filter(|d| d.is_dir())
+        })
+        .unwrap_or_else(std::env::temp_dir)
 }
 
 /// Le nom d'un ton de relance.
@@ -189,13 +221,15 @@ impl VariumApp {
                     .copied()
             });
         let ton = choisi.map_or(Ton::Courtois, |i| relance::ton(&self.prefs.relances[i]));
-        let courriel = choisi.map(|i| self.courriel_de_relance(i, ton));
+        let joindre = choisi.is_some_and(|i| joindre_d_office(&self.prefs.relances, i, ton));
+        let courriel = choisi.map(|i| self.courriel_de_relance(i, ton, joindre));
         self.dialog = Some(Dialog::Relances(Box::new(Suivi {
             choisi,
             courriel,
             montrer_clos: false,
             ton,
             reglement: None,
+            joindre,
         })));
     }
 
@@ -225,13 +259,95 @@ impl VariumApp {
         self.notify(ctx, message, false);
     }
 
-    fn courriel_de_relance(&self, i: usize, ton: Ton) -> Courriel {
-        relance::courriel(
-            &self.prefs.relances[i],
-            ton,
-            &self.auteur(),
-            Jour::aujourdhui(),
+    /// Le courriel de relance de l'envoi `i` sur le ton `ton` ; avec `joindre`, il
+    /// annonce le relevé de compte joint.
+    fn courriel_de_relance(&self, i: usize, ton: Ton, joindre: bool) -> Courriel {
+        let aujourdhui = Jour::aujourdhui();
+        let e = &self.prefs.relances[i];
+        let mut c = relance::courriel(e, ton, &self.auteur(), aujourdhui);
+        if joindre
+            && let Some(r) = varium_core::releve::a_joindre(&self.prefs.relances, e, aujourdhui)
+        {
+            r.annoncer(&mut c, e.langue);
+        }
+        c
+    }
+
+    /// Le relevé de compte en PDF, dans la langue de ses factures et avec la mise en
+    /// page du document ouvert (comme « Relevé de compte » dans l'éditeur).
+    #[cfg(not(target_os = "ios"))]
+    fn pdf_du_releve(&self, r: &Releve, aujourdhui: Jour) -> Vec<u8> {
+        let mut page = self.page.clone();
+        page.langue = r.langue;
+        let source = r.source(&self.auteur(), aujourdhui);
+        let doc =
+            varium_core::export::prepare(&source, &varium_core::render::Values::default(), &page);
+        varium_core::pdf::pdf(
+            &r.titre(),
+            &[doc],
+            &page,
+            &crate::fonts::pdf_fonts(page.font),
         )
+    }
+
+    /// Enregistre le relevé de compte du client de l'envoi `i` en PDF, à côté de la
+    /// facture : le chemin du fichier, ou le message d'erreur à montrer.
+    #[cfg(not(target_os = "ios"))]
+    fn enregistrer_releve(&self, i: usize) -> Result<std::path::PathBuf, String> {
+        let aujourdhui = Jour::aujourdhui();
+        let e = &self.prefs.relances[i];
+        let r = varium_core::releve::a_joindre(&self.prefs.relances, e, aujourdhui)
+            .ok_or_else(|| tr("Ce client n'a plus plusieurs factures en attente.").to_string())?;
+        let chemin = dossier_du_releve(e).join(r.nom_de_fichier(aujourdhui));
+        std::fs::write(&chemin, self.pdf_du_releve(&r, aujourdhui)).map_err(|err| {
+            trf!(
+                "Impossible d'enregistrer le relevé de compte {f} : {e}",
+                f = chemin.display(),
+                e = err
+            )
+        })?;
+        Ok(chemin)
+    }
+
+    /// « ✉ Ouvrir la messagerie » avec le relevé joint : le PDF est enregistré puis
+    /// la messagerie s'ouvre avec la pièce jointe quand le système le permet (sinon
+    /// le dossier du PDF s'ouvre à côté). `false` si rien n'a pu partir.
+    #[cfg(not(target_os = "ios"))]
+    fn envoyer_avec_releve(&mut self, ctx: &egui::Context, i: usize, c: &Courriel) -> bool {
+        let chemin = match self.enregistrer_releve(i) {
+            Ok(p) => p,
+            Err(m) => {
+                self.notify(ctx, m, true);
+                return false;
+            }
+        };
+        match super::envoi::ouvrir_messagerie(c, &chemin) {
+            Ok(true) => self.notify(
+                ctx,
+                tr("Courriel de relance prêt, avec le relevé de compte en pièce jointe")
+                    .to_string(),
+                false,
+            ),
+            Ok(false) => self.notify(
+                ctx,
+                tr("Courriel de relance prêt : glissez le relevé de compte du dossier ouvert dans le message")
+                    .to_string(),
+                false,
+            ),
+            Err(err) => {
+                ctx.copy_text(format!("{}\n\n{}", c.objet, c.corps));
+                self.notify(
+                    ctx,
+                    trf!(
+                        "Impossible d'ouvrir la messagerie ({e}) : le message est copié et le relevé enregistré dans {f}",
+                        e = err,
+                        f = chemin.display()
+                    ),
+                    true,
+                );
+            }
+        }
+        true
     }
 
     /// L'envoi à suivre si le courriel préparé accompagne une facture ou un devis
@@ -359,7 +475,8 @@ impl VariumApp {
             s.choisi = Some(i);
             s.reglement = None;
             s.ton = relance::ton(&self.prefs.relances[i]);
-            s.courriel = Some(self.courriel_de_relance(i, s.ton));
+            s.joindre = joindre_d_office(&self.prefs.relances, i, s.ton);
+            s.courriel = Some(self.courriel_de_relance(i, s.ton, s.joindre));
         }
         if self.prefs.relances.iter().any(|e| e.clos) {
             ui.checkbox(&mut s.montrer_clos, tr("Montrer les affaires réglées"));
@@ -428,7 +545,8 @@ impl VariumApp {
                     && s.ton != t
                 {
                     s.ton = t;
-                    s.courriel = Some(self.courriel_de_relance(i, t));
+                    s.joindre = joindre_d_office(&self.prefs.relances, i, t);
+                    s.courriel = Some(self.courriel_de_relance(i, t, s.joindre));
                 }
             }
         });
@@ -441,10 +559,42 @@ impl VariumApp {
                 .weak(),
             );
         }
+        // « Relevé qui part tout seul » : plusieurs factures en attente chez ce client.
+        #[cfg(not(target_os = "ios"))]
+        if let Some(r) = varium_core::releve::a_joindre(&self.prefs.relances, &e, aujourdhui) {
+            let mut libelle = trf!(
+                "📎 Joindre le relevé de compte ({n} factures en attente",
+                n = r.en_attente()
+            );
+            if r.du() > 0.0 {
+                let du = varium_core::lang::with_lang(r.langue, || {
+                    varium_core::filters::format_money(r.du(), "EUR")
+                });
+                libelle.push_str(&format!(", {du}"));
+            }
+            libelle.push(')');
+            if ui
+                .checkbox(&mut s.joindre, libelle)
+                .on_hover_text(trf!(
+                    "{client} voit d'un coup tout ce qu'il doit et peut tout régler en une seule fois : le relevé est enregistré en PDF à côté de la facture et joint au courriel",
+                    client = e.client
+                ))
+                .changed()
+                && let Some(c) = &mut s.courriel
+            {
+                if s.joindre {
+                    r.annoncer(c, e.langue);
+                } else {
+                    let phrase = format!("\n\n{}", r.phrase_jointe(e.langue));
+                    c.corps = c.corps.replace(&phrase, "");
+                }
+            }
+        }
         let ton = s.ton;
+        let joindre = s.joindre;
         let c = s
             .courriel
-            .get_or_insert_with(|| self.courriel_de_relance(i, ton));
+            .get_or_insert_with(|| self.courriel_de_relance(i, ton, joindre));
         ui.add_space(4.0);
         egui::Grid::new("relance_courriel")
             .num_columns(2)
@@ -475,16 +625,50 @@ impl VariumApp {
                 ))
                 .clicked()
             {
-                ui.ctx()
-                    .open_url(egui::OpenUrl::same_tab(varium_core::envoi::mailto(&c)));
-                self.prefs.relances[i].relancee(aujourdhui);
-                self.notify(ui.ctx(), tr("Courriel de relance prêt").to_string(), false);
-                garder = false;
+                #[cfg(not(target_os = "ios"))]
+                let parti = if joindre {
+                    self.envoyer_avec_releve(ui.ctx(), i, &c)
+                } else {
+                    ui.ctx()
+                        .open_url(egui::OpenUrl::same_tab(varium_core::envoi::mailto(&c)));
+                    self.notify(ui.ctx(), tr("Courriel de relance prêt").to_string(), false);
+                    true
+                };
+                #[cfg(target_os = "ios")]
+                let parti = {
+                    ui.ctx()
+                        .open_url(egui::OpenUrl::same_tab(varium_core::envoi::mailto(&c)));
+                    self.notify(ui.ctx(), tr("Courriel de relance prêt").to_string(), false);
+                    true
+                };
+                if parti {
+                    self.prefs.relances[i].relancee(aujourdhui);
+                    garder = false;
+                }
             }
             if ui.button(tr("Copier le message")).clicked() {
                 ui.ctx().copy_text(format!("{}\n\n{}", c.objet, c.corps));
+                // Le relevé d'abord : il montre les relances faites avant celle-ci,
+                // comme avec « Ouvrir la messagerie ».
+                #[cfg(not(target_os = "ios"))]
+                let (message, erreur) = if joindre {
+                    match self.enregistrer_releve(i) {
+                        Ok(p) => (
+                            trf!(
+                                "Message copié ; relevé de compte enregistré dans {f}, à joindre au courriel",
+                                f = p.display()
+                            ),
+                            false,
+                        ),
+                        Err(m) => (m, true),
+                    }
+                } else {
+                    (tr("Message copié").to_string(), false)
+                };
+                #[cfg(target_os = "ios")]
+                let (message, erreur) = (tr("Message copié").to_string(), false);
                 self.prefs.relances[i].relancee(aujourdhui);
-                self.notify(ui.ctx(), tr("Message copié").to_string(), false);
+                self.notify(ui.ctx(), message, erreur);
             }
             let (bouton, aide) = if ton == Ton::DernierAvis {
                 (

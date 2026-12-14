@@ -461,6 +461,10 @@ pub static T: &[(&str, &str)] = &[
         "Esta alteração não modificaria nenhum resultado.",
     ),
     (
+        "Ce client n'a plus plusieurs factures en attente.",
+        "Este cliente já não tem várias faturas pendentes.",
+    ),
+    (
         "Ce document n'a pas de champ à remplir. Écrivez {{nom}} dans le texte pour créer une question.",
         "Este documento não tem campos para preencher. Escreva {{nome}} no texto para criar uma pergunta.",
     ),
@@ -734,6 +738,14 @@ pub static T: &[(&str, &str)] = &[
     ("Courbes", "Linhas"),
     ("Courriel", "E-mail"),
     ("Courriel de relance prêt", "E-mail de lembrete pronto"),
+    (
+        "Courriel de relance prêt : glissez le relevé de compte du dossier ouvert dans le message",
+        "E-mail de lembrete pronto: arraste o extrato de conta da pasta aberta para a mensagem",
+    ),
+    (
+        "Courriel de relance prêt, avec le relevé de compte en pièce jointe",
+        "E-mail de lembrete pronto, com o extrato de conta em anexo",
+    ),
     (
         "Courriel prêt : glissez le PDF du dossier ouvert dans le message",
         "E-mail pronto: arraste o PDF da pasta aberta para a mensagem",
@@ -1283,6 +1295,14 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Importer…", "Importar…"),
     (
+        "Impossible d'enregistrer le relevé de compte {f} : {e}",
+        "Não foi possível guardar o extrato de conta {f}: {e}",
+    ),
+    (
+        "Impossible d'ouvrir la messagerie ({e}) : le message est copié et le relevé enregistré dans {f}",
+        "Não foi possível abrir o e-mail ({e}): a mensagem foi copiada e o extrato guardado em {f}",
+    ),
+    (
         "Impossible d'ouvrir la messagerie ({e}) : le message est copié, collez-le dans votre courriel",
         "Não foi possível abrir o e-mail ({e}): a mensagem foi copiada, cole-a no seu e-mail",
     ),
@@ -1733,6 +1753,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Message copié : collez-le dans votre courriel.",
         "Mensagem copiada: cole-a no seu e-mail.",
+    ),
+    (
+        "Message copié ; relevé de compte enregistré dans {f}, à joindre au courriel",
+        "Mensagem copiada; extrato de conta guardado em {f}, para anexar ao e-mail",
     ),
     ("Mesurer à nouveau", "Medir novamente"),
     ("Mettre sous forme de tableau", "Formatar como tabela"),
@@ -3475,6 +3499,10 @@ pub static T: &[(&str, &str)] = &[
         "{client} costuma responder em {n} dias ({m} orçamentos)",
     ),
     (
+        "{client} voit d'un coup tout ce qu'il doit et peut tout régler en une seule fois : le relevé est enregistré en PDF à côté de la facture et joint au courriel",
+        "{client} vê de uma vez tudo o que deve e pode pagar tudo de uma só vez: o extrato é guardado em PDF junto à fatura e anexado ao e-mail",
+    ),
+    (
         "{code} : l'erreur vient de la cellule {cell}",
         "{code}: o erro vem da célula {cell}",
     ),
@@ -4096,6 +4124,10 @@ pub static T: &[(&str, &str)] = &[
     ("📊 Graphique", "📊 Gráfico"),
     ("📊 Insérer avec un graphique", "📊 Inserir com um gráfico"),
     ("📋 Copier le message", "📋 Copiar a mensagem"),
+    (
+        "📎 Joindre le relevé de compte ({n} factures en attente",
+        "📎 Anexar o extrato de conta ({n} faturas pendentes",
+    ),
     ("📝 Lettre de relance…", "📝 Carta de lembrete…"),
     ("📝 Remplir le formulaire", "📝 Preencher o formulário"),
     ("📮 Mise en demeure…", "📮 Interpelação para pagamento…"),

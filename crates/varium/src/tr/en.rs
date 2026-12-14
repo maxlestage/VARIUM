@@ -434,6 +434,10 @@ pub static T: &[(&str, &str)] = &[
         "This change would not affect any result.",
     ),
     (
+        "Ce client n'a plus plusieurs factures en attente.",
+        "This customer no longer has several outstanding invoices.",
+    ),
+    (
         "Ce document n'a pas de champ à remplir. Écrivez {{nom}} dans le texte pour créer une question.",
         "This document has no field to fill in. Write {{name}} in the text to create a question.",
     ),
@@ -695,6 +699,14 @@ pub static T: &[(&str, &str)] = &[
     ("Courbes", "Lines"),
     ("Courriel", "Email"),
     ("Courriel de relance prêt", "Follow-up email ready"),
+    (
+        "Courriel de relance prêt : glissez le relevé de compte du dossier ouvert dans le message",
+        "Reminder email ready: drag the statement of account from the open folder into the message",
+    ),
+    (
+        "Courriel de relance prêt, avec le relevé de compte en pièce jointe",
+        "Reminder email ready, with the statement of account attached",
+    ),
     (
         "Courriel prêt : glissez le PDF du dossier ouvert dans le message",
         "Email ready: drag the PDF from the opened folder into the message",
@@ -1226,6 +1238,14 @@ pub static T: &[(&str, &str)] = &[
     ("Importer un relevé bancaire…", "Import a bank statement…"),
     ("Importer…", "Import…"),
     (
+        "Impossible d'enregistrer le relevé de compte {f} : {e}",
+        "Could not save the statement of account {f}: {e}",
+    ),
+    (
+        "Impossible d'ouvrir la messagerie ({e}) : le message est copié et le relevé enregistré dans {f}",
+        "Could not open the email app ({e}): the message is copied and the statement saved in {f}",
+    ),
+    (
         "Impossible d'ouvrir la messagerie ({e}) : le message est copié, collez-le dans votre courriel",
         "Could not open the mail app ({e}): the message has been copied, paste it into your email",
     ),
@@ -1682,6 +1702,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Message copié : collez-le dans votre courriel.",
         "Message copied: paste it into your email.",
+    ),
+    (
+        "Message copié ; relevé de compte enregistré dans {f}, à joindre au courriel",
+        "Message copied; statement of account saved in {f}, to attach to the email",
     ),
     ("Mesurer à nouveau", "Measure again"),
     ("Mettre sous forme de tableau", "Format as table"),
@@ -3370,6 +3394,10 @@ pub static T: &[(&str, &str)] = &[
         "{client} usually replies within {n} days ({m} quotes)",
     ),
     (
+        "{client} voit d'un coup tout ce qu'il doit et peut tout régler en une seule fois : le relevé est enregistré en PDF à côté de la facture et joint au courriel",
+        "{client} sees at a glance everything owed and can settle it all in one payment: the statement is saved as a PDF next to the invoice and attached to the email",
+    ),
+    (
         "{code} : l'erreur vient de la cellule {cell}",
         "{code}: the error comes from cell {cell}",
     ),
@@ -3979,6 +4007,10 @@ pub static T: &[(&str, &str)] = &[
     ("📊 Graphique", "📊 Chart"),
     ("📊 Insérer avec un graphique", "📊 Insert with a chart"),
     ("📋 Copier le message", "📋 Copy the message"),
+    (
+        "📎 Joindre le relevé de compte ({n} factures en attente",
+        "📎 Attach the statement of account ({n} outstanding invoices",
+    ),
     ("📝 Lettre de relance…", "📝 Reminder letter…"),
     ("📝 Remplir le formulaire", "📝 Fill In the Form"),
     ("📮 Mise en demeure…", "📮 Formal notice…"),
