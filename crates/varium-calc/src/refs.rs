@@ -81,12 +81,18 @@ pub fn col_index(letters: &str) -> Option<u32> {
 }
 
 /// Adresse lue dans une formule : position et marqueurs `$`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+///
+/// Une borne de colonne entière (`A` dans `A:C`) a `all_rows` : sa ligne (0 ou la
+/// dernière) n'est pas écrite et ne bouge jamais. De même `all_cols` pour une
+/// borne de ligne entière (`3` dans `3:5`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Addr {
     pub row: u32,
     pub col: u32,
     pub abs_row: bool,
     pub abs_col: bool,
+    pub all_rows: bool,
+    pub all_cols: bool,
 }
 
 impl Addr {
@@ -94,8 +100,28 @@ impl Addr {
         CellRef::new(self.row, self.col)
     }
 
-    /// Texte de l'adresse avec ses `$`.
+    /// Texte de l'adresse avec ses `$` (`$B`, `7` pour une colonne ou une
+    /// ligne entière).
     pub fn text(&self) -> String {
+        if self.all_rows {
+            return format!(
+                "{}{}",
+                if self.abs_col { "$" } else { "" },
+                col_name(self.col)
+            );
+        }
+        if self.all_cols {
+            return format!(
+                "{}{}",
+                if self.abs_row { "$" } else { "" },
+                u64::from(self.row) + 1
+            );
+        }
+        self.full_text()
+    }
+
+    /// Texte complet, même pour une colonne ou une ligne entière (`A$1048576`).
+    pub fn full_text(&self) -> String {
         format!(
             "{}{}{}{}",
             if self.abs_col { "$" } else { "" },
@@ -139,7 +165,64 @@ pub(crate) fn parse_addr(s: &str) -> Option<Addr> {
         col,
         abs_row,
         abs_col,
+        ..Addr::default()
     })
+}
+
+/// Lit une colonne seule (`B`, `$AA`) ou une ligne seule (`7`, `$12`) :
+/// `(colonne, absolue)` ou `(ligne, absolue)` selon le cas.
+enum Line {
+    Col(u32, bool),
+    Row(u32, bool),
+}
+
+fn parse_line(s: &str) -> Option<Line> {
+    let (abs, rest) = match s.strip_prefix('$') {
+        Some(r) => (true, r),
+        None => (false, s),
+    };
+    if rest.is_empty() {
+        return None;
+    }
+    if rest.bytes().all(|b| b.is_ascii_alphabetic()) {
+        return col_index(rest).map(|c| Line::Col(c, abs));
+    }
+    if rest.len() <= 7 && rest.bytes().all(|b| b.is_ascii_digit()) {
+        let row: u32 = rest.parse().ok()?;
+        return (1..=MAX_ROWS)
+            .contains(&row)
+            .then(|| Line::Row(row - 1, abs));
+    }
+    None
+}
+
+/// Lit une plage de colonnes entières (`A:C`, `$B:$B`) ou de lignes entières
+/// (`1:1`, `$3:$5`) : ses deux coins, comme une plage ordinaire qui couvre
+/// toute la hauteur (ou toute la largeur) de la feuille.
+pub(crate) fn parse_whole(a: &str, b: &str) -> Option<(Addr, Addr)> {
+    match (parse_line(a)?, parse_line(b)?) {
+        (Line::Col(c0, a0), Line::Col(c1, a1)) => {
+            let bound = |col, abs_col, row| Addr {
+                row,
+                col,
+                abs_col,
+                all_rows: true,
+                ..Addr::default()
+            };
+            Some((bound(c0, a0, 0), bound(c1, a1, MAX_ROWS - 1)))
+        }
+        (Line::Row(r0, a0), Line::Row(r1, a1)) => {
+            let bound = |row, abs_row, col| Addr {
+                row,
+                col,
+                abs_row,
+                all_cols: true,
+                ..Addr::default()
+            };
+            Some((bound(r0, a0, 0), bound(r1, a1, MAX_COLS - 1)))
+        }
+        _ => None,
+    }
 }
 
 /// Plage rectangulaire de cellules, bornes incluses, toujours normalisée
@@ -164,17 +247,45 @@ impl Range {
         Self { start: c, end: c }
     }
 
-    /// Lit `A1:B3` (ou `B3:A1`, ou une cellule seule `A1`).
+    /// Lit `A1:B3` (ou `B3:A1`, une cellule seule `A1`, des colonnes entières
+    /// `A:C` ou des lignes entières `2:4`).
     pub fn parse(s: &str) -> Option<Self> {
         let s = s.trim();
         match s.split_once(':') {
-            Some((a, b)) => Some(Self::new(CellRef::parse(a)?, CellRef::parse(b)?)),
+            Some((a, b)) => match (CellRef::parse(a), CellRef::parse(b)) {
+                (Some(a), Some(b)) => Some(Self::new(a, b)),
+                _ => {
+                    let (a, b) = parse_whole(a.trim(), b.trim())?;
+                    Some(Self::new(a.cell(), b.cell()))
+                }
+            },
             None => CellRef::parse(s).map(Self::cell),
         }
     }
 
-    /// Nom de la plage : `A1:B3`, ou `A1` pour une seule cellule.
+    /// La plage couvre-t-elle toutes les lignes de la feuille ?
+    pub fn is_whole_columns(&self) -> bool {
+        self.start.row == 0 && self.end.row == MAX_ROWS - 1
+    }
+
+    /// La plage couvre-t-elle toutes les colonnes de la feuille ?
+    pub fn is_whole_rows(&self) -> bool {
+        self.start.col == 0 && self.end.col == MAX_COLS - 1
+    }
+
+    /// Nom de la plage : `A1:B3`, `A1` pour une seule cellule, `B:C` pour des
+    /// colonnes entières et `2:4` pour des lignes entières.
     pub fn name(&self) -> String {
+        if self.is_whole_columns() && !self.is_whole_rows() {
+            return format!("{}:{}", col_name(self.start.col), col_name(self.end.col));
+        }
+        if self.is_whole_rows() && !self.is_whole_columns() {
+            return format!(
+                "{}:{}",
+                u64::from(self.start.row) + 1,
+                u64::from(self.end.row) + 1
+            );
+        }
         if self.start == self.end {
             self.start.name()
         } else {
@@ -295,6 +406,31 @@ mod tests {
         assert_eq!(Range::parse("B2").unwrap().name(), "B2");
         assert!(r.contains(CellRef::new(1, 1)));
         assert!(!r.contains(CellRef::new(3, 1)));
+    }
+
+    #[test]
+    fn colonnes_et_lignes_entieres() {
+        let r = Range::parse("C:A").unwrap();
+        assert_eq!(r.start, CellRef::new(0, 0));
+        assert_eq!(r.end, CellRef::new(MAX_ROWS - 1, 2));
+        assert!(r.is_whole_columns());
+        assert_eq!(r.name(), "A:C");
+        let r = Range::parse("$2:4").unwrap();
+        assert_eq!(r.start, CellRef::new(1, 0));
+        assert_eq!(r.end, CellRef::new(3, MAX_COLS - 1));
+        assert_eq!(r.name(), "2:4");
+        assert_eq!(Range::parse("b:b").unwrap().name(), "B:B");
+        assert_eq!(Range::parse("A:1"), None);
+        assert_eq!(Range::parse("A:XFE"), None);
+        assert_eq!(Range::parse("0:3"), None);
+        assert_eq!(Range::parse("1:1048577"), None);
+        assert_eq!(Range::parse(":"), None);
+        assert_eq!(Range::parse("$:$"), None);
+        let (a, b) = parse_whole("$B", "D").unwrap();
+        assert_eq!((a.text(), b.text()), ("$B".to_string(), "D".to_string()));
+        assert_eq!(b.full_text(), "D1048576");
+        let (a, b) = parse_whole("3", "$5").unwrap();
+        assert_eq!((a.text(), b.text()), ("3".to_string(), "$5".to_string()));
     }
 
     #[test]

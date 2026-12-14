@@ -60,12 +60,13 @@ pub(crate) fn ref_text(prefix: &str, start: Addr, end: Option<Addr>) -> String {
 }
 
 fn shift_addr(a: Addr, drow: i64, dcol: i64) -> Option<Addr> {
-    let row = if a.abs_row {
+    // Une colonne entière garde toutes ses lignes, une ligne entière toutes ses colonnes.
+    let row = if a.abs_row || a.all_rows {
         i64::from(a.row)
     } else {
         i64::from(a.row) + drow
     };
-    let col = if a.abs_col {
+    let col = if a.abs_col || a.all_cols {
         i64::from(a.col)
     } else {
         i64::from(a.col) + dcol
@@ -115,7 +116,7 @@ pub(crate) fn transpose_formula(
     let dr = i64::from(to.row) - i64::from(from.row);
     let dc = i64::from(to.col) - i64::from(from.col);
     let map = |a: Addr| -> Option<Addr> {
-        if a.abs_row || a.abs_col {
+        if a.abs_row || a.abs_col || a.all_rows || a.all_cols {
             return shift_addr(a, dr, dc);
         }
         let row = i64::from(to.row) + i64::from(a.col) - i64::from(from.col);
@@ -209,6 +210,11 @@ impl Structural {
             return Some((a, None));
         };
         let (mut s, mut e) = (r.start, end);
+        // Des colonnes entières ne changent pas quand on insère des lignes
+        // (et des lignes entières quand on insère des colonnes).
+        if (self.rows && s.all_rows) || (!self.rows && s.all_cols) {
+            return Some((s, Some(e)));
+        }
         if self.rows {
             if s.row > e.row {
                 std::mem::swap(&mut s.row, &mut e.row);
@@ -325,8 +331,12 @@ fn translate(formula: &str, dialect: Dialect) -> String {
                         Some(p) => format!("${}", always_quote_sheet_name(&p.name)),
                         None => String::new(),
                     };
+                    // Colonnes ou lignes entières écrites en toutes lettres
+                    // (`[.A1:.A1048576]`), que tous les tableurs savent lire.
                     match r.end {
-                        Some(e) => format!("[{sheet}.{}:.{}]", r.start.text(), e.text()),
+                        Some(e) => {
+                            format!("[{sheet}.{}:.{}]", r.start.full_text(), e.full_text())
+                        }
                         None => format!("[{sheet}.{}]", r.start.text()),
                     }
                 }
@@ -363,50 +373,6 @@ pub(crate) fn to_odf_formula(formula: &str) -> String {
 }
 
 // ---------------------------------------------------------------- Imports
-
-/// Remplace les colonnes entières (`A:B`, `$C:$C`) par des plages explicites
-/// (`A$1:B$1048576`), que le moteur sait lire. `text` ne contient pas de chaîne.
-fn expand_whole_columns(text: &str) -> String {
-    let chars: Vec<char> = text.chars().collect();
-    let mut out = String::with_capacity(text.len());
-    let is_ident = |c: char| c.is_alphanumeric() || matches!(c, '_' | '.' | '$' | '!' | '\'');
-    let col_word = |i: usize| -> Option<(usize, String)> {
-        // Lit `$?[A-Z]{1,3}` à partir de i ; renvoie la fin et les lettres.
-        let mut j = i;
-        if chars.get(j) == Some(&'$') {
-            j += 1;
-        }
-        let start = j;
-        while chars.get(j).is_some_and(|c| c.is_ascii_alphabetic()) {
-            j += 1;
-        }
-        let letters: String = chars[start..j].iter().collect();
-        (j > start && j - start <= 3 && crate::refs::col_index(&letters).is_some())
-            .then_some((j, letters))
-    };
-    let mut i = 0;
-    while i < chars.len() {
-        let prev_ok = i == 0 || !is_ident(chars[i - 1]);
-        if prev_ok
-            && let Some((j, a)) = col_word(i)
-            && chars.get(j) == Some(&':')
-            && let Some((k, b)) = col_word(j + 1)
-            && !chars
-                .get(k)
-                .is_some_and(|c| c.is_alphanumeric() || matches!(c, '_' | '(' | '.' | '!'))
-        {
-            let _ = std::fmt::Write::write_fmt(
-                &mut out,
-                format_args!("{}$1:{}${MAX_ROWS}", a.to_uppercase(), b.to_uppercase()),
-            );
-            i = k;
-            continue;
-        }
-        out.push(chars[i]);
-        i += 1;
-    }
-    out
-}
 
 /// Passe sur les morceaux hors chaînes (`"…"`) et hors noms de feuille entre
 /// apostrophes (`'…'`), qui sont recopiés tels quels.
@@ -503,7 +469,7 @@ fn strip_func_prefix(name: &str) -> &str {
 pub(crate) fn from_xlsx_formula(f: &str) -> String {
     let f = f.trim();
     let f = f.strip_prefix('=').unwrap_or(f);
-    let body = outside_strings(f, |chunk| expand_whole_columns(&chunk.replace(',', ";")));
+    let body = outside_strings(f, |chunk| chunk.replace(',', ";"));
     to_french_tokens(&format!("={body}"))
 }
 
@@ -559,18 +525,8 @@ fn odf_ref(inner: &str) -> String {
     let prefix = sheet
         .map(|s| format!("{}!", crate::refs::quote_sheet_name(&s)))
         .unwrap_or_default();
+    // Colonnes entières ([.A:.A]) : lues telles quelles par le moteur.
     let body = addrs.join(":");
-    // Colonnes entières : [.A:.A].
-    let body = if addrs.len() == 2
-        && addrs.iter().all(|a| {
-            a.trim_start_matches('$')
-                .chars()
-                .all(|c| c.is_ascii_alphabetic())
-        }) {
-        expand_whole_columns(&body)
-    } else {
-        body
-    };
     format!("{prefix}{body}")
 }
 
@@ -728,7 +684,11 @@ mod tests {
             from_xlsx_formula("'Feuille, 2'!A1+_xlfn.CONCAT(\"x\",B1)"),
             "='Feuille, 2'!A1+CONCAT(\"x\";B1)"
         );
-        assert_eq!(from_xlsx_formula("SUM(A:A)"), "=SOMME(A$1:A$1048576)");
+        assert_eq!(from_xlsx_formula("SUM(A:A)"), "=SOMME(A:A)");
+        assert_eq!(
+            from_xlsx_formula("SUM(Feuil1!$B:$C,2:2)"),
+            "=SOMME(Feuil1!$B:$C;2:2)"
+        );
         assert_eq!(from_xlsx_formula("#DIV/0!"), "=#DIV/0!");
         assert_eq!(
             from_xlsx_formula("VLOOKUP(1,A1:B3,2,0)"),

@@ -29,7 +29,7 @@ Comme LibreOffice, Varium réunit trois modules dans la même fenêtre (sélecte
 | Module | Pour | Points forts |
 |---|---|---|
 | 📝 **Documents** | courriers, factures, contrats | champs `{{…}}`, mise en page, publipostage (un fichier ou un ZIP), comparaison de versions, légendes et renvois, exports PDF/ODT/DOCX/RTF/EPUB |
-| 📊 **Classeur** | tableaux, budgets, calculs | formules en français et en anglais (`=SOMME(A1:A9)` / `=SUM(…)`), plusieurs feuilles, formats (€, %, dates), tri, recopie, mise en forme conditionnelle, volets figés, 8 graphiques, Valeur cible et Solveur, feuille de prévision, anomalies et doublons, ouvre et enregistre XLSX, ODS, CSV |
+| 📊 **Classeur** | tableaux, budgets, calculs | formules en français et en anglais (`=SOMME(A1:A9)` / `=SUM(…)`), colonnes et lignes entières (`=SOMME(B:B)`, `=SOMME(2:2)`, `'Feuille 2'!C:C`), plusieurs feuilles, formats (€, %, dates), tri, recopie, mise en forme conditionnelle, volets figés, 8 graphiques, Valeur cible et Solveur, feuille de prévision, anomalies et doublons, ouvre et enregistre XLSX, ODS, CSV |
 | 🎞 **Présentation** | diaporamas | dispositions, thèmes, transitions, notes de l'orateur, `{{champs}}` partagés, images et formes, diaporama plein écran (F5), mode présentateur sur deuxième écran, quiz et sondages, ouvre PPTX et ODP, exports PDF, ODP (Impress), HTML, GIF animé |
 
 L'interface est disponible en français, anglais, espagnol, allemand, italien et portugais (bouton 🌐 en haut à droite, ou automatique selon le système). Sur macOS, la barre de menus native suit le module actif.

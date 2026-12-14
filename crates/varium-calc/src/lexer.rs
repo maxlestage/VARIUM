@@ -4,7 +4,7 @@
 //! compris), ce qui permet de réécrire une formule (décalage des références,
 //! traduction) sans toucher à sa mise en page.
 
-use crate::refs::{Addr, parse_addr};
+use crate::refs::{Addr, parse_addr, parse_whole};
 use crate::value::CalcError;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -116,6 +116,9 @@ impl<'a> Lexer<'a> {
             let start = self.pos;
             if c.is_whitespace() {
                 self.pos += c.len_utf8();
+                continue;
+            }
+            if (c.is_ascii_alphanumeric() || c == '$') && self.whole_range(start, None) {
                 continue;
             }
             if c.is_ascii_digit()
@@ -266,6 +269,9 @@ impl<'a> Lexer<'a> {
     /// Lit une adresse ou une plage à la position courante. Faux si rien ne convient
     /// (la position est alors inchangée).
     fn cell_or_range(&mut self, start: usize, sheet: Option<SheetPart>) -> bool {
+        if self.whole_range(start, sheet.clone()) {
+            return true;
+        }
         let save = self.pos;
         let word = self.take_while(|c| c.is_ascii_alphanumeric() || c == '$');
         let Some(a) = parse_addr(word) else {
@@ -282,6 +288,35 @@ impl<'a> Lexer<'a> {
             start,
         );
         true
+    }
+
+    /// Lit des colonnes entières (`A:C`, `$B:$B`) ou des lignes entières
+    /// (`1:1`, `$3:$5`) à la position courante. Faux si rien ne convient (la
+    /// position est alors inchangée).
+    fn whole_range(&mut self, start: usize, sheet: Option<SheetPart>) -> bool {
+        let save = self.pos;
+        let word = |c: char| c.is_ascii_alphanumeric() || c == '$';
+        let a = self.take_while(word);
+        if self.peek() == Some(':') {
+            self.pos += 1;
+            let b = self.take_while(word);
+            let followed = self
+                .peek()
+                .is_some_and(|c| is_ident_char(c) || matches!(c, '(' | '!' | '\'' | ':'));
+            if !followed && let Some((s, e)) = parse_whole(a, b) {
+                self.push(
+                    Kind::Ref(RefTok {
+                        sheet,
+                        start: s,
+                        end: Some(e),
+                    }),
+                    start,
+                );
+                return true;
+            }
+        }
+        self.pos = save;
+        false
     }
 
     /// Lit `:B7` (ou `:Feuille.B7`) après une adresse, si présent.
