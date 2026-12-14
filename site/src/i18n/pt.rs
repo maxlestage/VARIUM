@@ -161,6 +161,10 @@ pub const TEXTES: Textes = Textes {
             texte: "Antes de mexer num número, Dados → Quem depende de mim: o Varium mostra todas as fórmulas que o usam, até aos totais. Experimente outro valor e veja o efeito sem alterar nada: «esta alteração modificaria 3 células, incluindo Saldo · Dezembro: 1480 € → 1250 €». Enquanto escreve, a pré-visualização já aparece na barra de estado.",
         },
         Item {
+            titre: "O total acompanha a lista",
+            texte: "Escreva uma nova despesa logo abaixo da lista, ou numa linha inserida acima do total: o total conta-a sozinho, =SOMA(B2:B40) passa a =SOMA(B2:B41). O Varium avisa numa breve mensagem, e Ctrl+Z desfaz.",
+        },
+        Item {
             titre: "A apresentação revê-se sozinha",
             texte: "Antes de apresentar, Diapositivo → Rever a apresentação: diapositivos vazios, texto que transborda, imagens em falta, campos sem valor, erros ortográficos e notas esquecidas. Um clique leva ao diapositivo.",
         },

@@ -161,6 +161,10 @@ pub const TEXTES: Textes = Textes {
             texte: "Avant de toucher à un chiffre, Données → Qui dépend de moi\u{a0}: Varium montre toutes les formules qui l'utilisent, jusqu'aux totaux. Essayez une autre valeur et voyez l'effet sans rien modifier\u{a0}: «\u{a0}ce changement modifierait 3 cellules, dont Solde · Décembre\u{a0}: 1\u{a0}480\u{a0}€ → 1\u{a0}250\u{a0}€\u{a0}». Pendant la saisie, l'aperçu s'affiche déjà dans la barre d'état.",
         },
         Item {
+            titre: "Le total suit la liste",
+            texte: "Tapez une nouvelle dépense juste sous la liste, ou dans une ligne insérée au-dessus du total\u{a0}: le total la compte tout seul, =SOMME(B2:B40) devient =SOMME(B2:B41). Varium le dit dans un petit message, et Ctrl+Z revient en arrière.",
+        },
+        Item {
             titre: "Le diaporama se relit",
             texte: "Avant de présenter, Diapositive → Relire le diaporama\u{a0}: diapositives vides, texte qui déborde, images introuvables, champs sans valeur, fautes d'orthographe et notes oubliées. Un clic mène à la diapositive.",
         },

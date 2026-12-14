@@ -18,7 +18,7 @@ use varium_calc::{
     CondRule, CondStyle, ErrorCause, FilterCondition, FormulaNode, FunctionCategory, FunctionInfo,
     HAlign, NumberFormat, Operation, PasteOptions, PasteWhat, PivotAgg, PivotCell, PivotError,
     PivotField, PivotFilter, PivotGroup, PivotTable, PivotValue, QuestionError, QuickFormat,
-    QuickTotal, Range, Remarque, Value, Workbook,
+    QuickTotal, Range, Remarque, TotalProlonge, Value, Workbook,
 };
 use varium_calc::{Dependant, Explication, Impact, NatureChangement, Repere, SourceChangee};
 
@@ -33,6 +33,8 @@ pub const STORAGE_KEY: &str = "varium.calc";
 pub const QUESTIONS_KEY: &str = "varium.calc.questions";
 /// Clé d'enregistrement du réglage « Le classeur se relit tout seul ».
 pub const RELECTURE_KEY: &str = "varium.calc.relecture_discrete";
+/// Clé d'enregistrement du réglage « Le total suit la liste ».
+pub const TOTAL_SUIT_KEY: &str = "varium.calc.total_suit";
 /// Délai de calme après une modification avant la relecture discrète (secondes) :
 /// on ne souligne pas une cellule pendant qu'on est encore en train de taper.
 const RELECTURE_DELAI: f64 = 0.8;
@@ -167,6 +169,8 @@ pub enum CalcAction {
     Relire,
     /// « Le classeur se relit tout seul » : relecture discrète (bascule).
     RelectureDiscrete,
+    /// « Le total suit la liste » : prolonger les totaux (bascule).
+    TotalSuitListe,
     /// Analyse rapide de la sélection (Ctrl+Q).
     QuickAnalysis,
     /// Mettre sous forme de tableau.
@@ -296,6 +300,9 @@ pub struct CalcApp {
     relecture: Option<Vec<Remarque>>,
     /// « Le classeur se relit tout seul » : pastille et soulignement ondulé.
     discrete: RelectureDiscrete,
+    /// « Le total suit la liste » : une valeur ajoutée au bout d'une colonne
+    /// rejoint le total placé dessous.
+    total_suit: bool,
     /// Info-bulle « formule en clair » au survol des cellules.
     explain_formulas: bool,
     /// Heure de l'image en cours (secondes).
@@ -397,6 +404,9 @@ impl CalcApp {
                     .unwrap_or(true),
                 ..RelectureDiscrete::default()
             },
+            total_suit: storage
+                .and_then(|s| eframe::get_value::<bool>(s, TOTAL_SUIT_KEY))
+                .unwrap_or(true),
             explain_formulas: true,
             now: 0.0,
             templates_open: false,
@@ -431,6 +441,7 @@ impl CalcApp {
         eframe::set_value(storage, STORAGE_KEY, &self.wb);
         eframe::set_value(storage, QUESTIONS_KEY, &self.questions);
         eframe::set_value(storage, RELECTURE_KEY, &self.discrete.active);
+        eframe::set_value(storage, TOTAL_SUIT_KEY, &self.total_suit);
     }
 
     pub fn title(&self) -> String {
@@ -484,7 +495,13 @@ impl CalcApp {
             && text != self.wb.input(self.sheet, self.cur)
         {
             self.snapshot();
-            self.wb.set_input(self.sheet, self.cur, &text);
+            if self.total_suit {
+                // « Le total suit la liste » : dans la même étape d'annulation.
+                let prolonges = self.wb.saisir_et_prolonger(self.sheet, self.cur, &text);
+                self.annoncer_totaux(&prolonges);
+            } else {
+                self.wb.set_input(self.sheet, self.cur, &text);
+            }
             // Deux exemples tapés à côté d'une colonne : le remplissage
             // instantané se propose de lui-même.
             self.flash = None;
@@ -492,6 +509,31 @@ impl CalcApp {
                 self.suggest_flash(true);
             }
         }
+    }
+
+    /// Annonce les totaux prolongés par « Le total suit la liste ».
+    fn annoncer_totaux(&mut self, prolonges: &[TotalProlonge]) {
+        let Some(premier) = prolonges.first() else {
+            return;
+        };
+        let cellule = premier.cellule.to_string();
+        let formule = premier.apres.clone();
+        let msg = if prolonges.len() == 1 {
+            trf!(
+                "Le total {cellule} suit la liste : {formule} (Ctrl+Z pour annuler)",
+                cellule,
+                formule
+            )
+        } else {
+            let n = prolonges.len();
+            trf!(
+                "{n} totaux suivent la liste, dont {cellule} : {formule} (Ctrl+Z pour annuler)",
+                n,
+                cellule,
+                formule
+            )
+        };
+        self.toast = Some((msg, self.now, false));
     }
 
     fn move_by(&mut self, dr: i64, dc: i64, extend: bool) {
@@ -1038,6 +1080,13 @@ impl CalcApp {
             {
                 ui.close();
             }
+            if ui
+                .checkbox(&mut self.total_suit, tr("Le total suit la liste"))
+                .on_hover_text(tr("Un nombre tapé au bout d'une colonne rejoint le total placé dessous (=SOMME(B2:B40) devient =SOMME(B2:B41))"))
+                .clicked()
+            {
+                ui.close();
+            }
             ui.separator();
             crate::tr::menu(ui);
         });
@@ -1254,6 +1303,7 @@ impl CalcApp {
             }
             A::ExplainFormulas => self.explain_formulas = !self.explain_formulas,
             A::RelectureDiscrete => self.discrete.active = !self.discrete.active,
+            A::TotalSuitListe => self.total_suit = !self.total_suit,
             A::NewFromTemplate => self.templates_open = true,
             A::Pivot => self.open_pivot(ctx),
             A::RefreshPivots => self.refresh_pivots(ctx),
@@ -8318,6 +8368,7 @@ pub fn native_menus(b: &mut crate::menubar::Builder) -> muda::Result<Vec<muda::S
                 A::RelectureDiscrete,
                 None,
             ),
+            &b.item(tr("Le total suit la liste"), A::TotalSuitListe, None),
         ],
     )?;
     let data = Submenu::with_items(
@@ -8635,6 +8686,13 @@ impl CalcApp {
             (
                 A::RelectureDiscrete,
                 n_("Le classeur se relit tout seul"),
+                affichage,
+                None,
+                false,
+            ),
+            (
+                A::TotalSuitListe,
+                n_("Le total suit la liste"),
                 affichage,
                 None,
                 false,

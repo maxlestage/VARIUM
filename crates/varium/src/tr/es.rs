@@ -1372,6 +1372,11 @@ pub static T: &[(&str, &str)] = &[
         "Le thème choisi ci-dessus ne vaut alors que pour le module affiché",
         "El tema elegido arriba solo se aplica entonces al módulo mostrado",
     ),
+    ("Le total suit la liste", "El total sigue a la lista"),
+    (
+        "Le total {cellule} suit la liste : {formule} (Ctrl+Z pour annuler)",
+        "El total {cellule} sigue a la lista: {formule} (Ctrl+Z para deshacer)",
+    ),
     ("Lecture", "Lectura"),
     ("Lecture impossible : {e}", "No se puede leer: {e}"),
     (
@@ -2423,6 +2428,10 @@ pub static T: &[(&str, &str)] = &[
         "Un archivo por destinatario (ZIP)",
     ),
     (
+        "Un nombre tapé au bout d'une colonne rejoint le total placé dessous (=SOMME(B2:B40) devient =SOMME(B2:B41))",
+        "Un número escrito al final de una columna se suma al total de debajo (=SUMA(B2:B40) pasa a =SUMA(B2:B41))",
+    ),
+    (
         "Un thème différent pour chaque module",
         "Un tema distinto para cada módulo",
     ),
@@ -3128,6 +3137,10 @@ pub static T: &[(&str, &str)] = &[
     ("{n} remarques", "{n} observaciones"),
     ("{n} réponse(s) à vérifier", "{n} respuesta(s) por revisar"),
     ("{n} s", "{n} s"),
+    (
+        "{n} totaux suivent la liste, dont {cellule} : {formule} (Ctrl+Z pour annuler)",
+        "{n} totales siguen a la lista, entre ellos {cellule}: {formule} (Ctrl+Z para deshacer)",
+    ),
     ("{n} versions", "{n} versiones"),
     ("{pages} page", "{pages} página"),
     ("{pages} pages", "{pages} páginas"),

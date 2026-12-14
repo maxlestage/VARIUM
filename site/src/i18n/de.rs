@@ -161,6 +161,10 @@ pub const TEXTES: Textes = Textes {
             texte: "Bevor Sie eine Zahl ändern, Daten → Wer hängt von mir ab: Varium zeigt alle Formeln, die sie verwenden, bis hin zu den Summen. Probieren Sie einen anderen Wert aus und sehen Sie die Wirkung, ohne etwas zu ändern: „diese Änderung würde 3 Zellen verändern, darunter Saldo · Dezember: 1.480 € → 1.250 €“. Schon beim Tippen erscheint die Vorschau in der Statusleiste.",
         },
         Item {
+            titre: "Die Summe folgt der Liste",
+            texte: "Geben Sie eine neue Ausgabe direkt unter der Liste ein, oder in einer über der Summe eingefügten Zeile: Die Summe zählt sie von selbst mit, aus =SUMME(B2:B40) wird =SUMME(B2:B41). Varium sagt es in einer kurzen Meldung, und Strg+Z macht es rückgängig.",
+        },
+        Item {
             titre: "Die Präsentation prüft sich selbst",
             texte: "Vor dem Vortrag: Folie → Präsentation prüfen: leere Folien, überlaufender Text, fehlende Bilder, Felder ohne Wert, Rechtschreibfehler und vergessene Notizen. Ein Klick springt zur Folie.",
         },
