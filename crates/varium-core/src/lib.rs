@@ -48,6 +48,8 @@ pub mod police;
 #[cfg(feature = "serde")]
 pub mod project;
 pub mod qr;
+#[cfg(feature = "serde")]
+pub mod relance;
 pub mod render;
 pub mod renvois;
 pub mod rtf;

@@ -1392,6 +1392,10 @@ impl Suite {
             }
             Choix::Ouvrir => depot::choisir(ctx, &self.picked),
             Choix::Recent(m, p) => self.open_in(ctx, m, Path::new(&p)),
+            Choix::Relancer(i) => {
+                self.switch(Module::Documents);
+                self.doc.ouvrir_relances(Some(i));
+            }
             Choix::Fermer => self.show_accueil = false,
         }
     }
@@ -1757,7 +1761,11 @@ impl eframe::App for Suite {
             }
         }
         if self.show_accueil && !presenting {
-            if let Some(c) = self.accueil.show(ui, &mut self.slides, &self.recents) {
+            let relances = self.doc.relances_dues();
+            if let Some(c) = self
+                .accueil
+                .show(ui, &mut self.slides, &self.recents, &relances)
+            {
                 self.accueil_choice(&ctx, c);
             }
             let t = "Varium".to_string();
