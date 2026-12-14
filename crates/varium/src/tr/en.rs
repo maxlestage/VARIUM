@@ -1475,8 +1475,8 @@ pub static T: &[(&str, &str)] = &[
         "Fingers scroll and navigate; only the Apple Pencil draws (signature, slideshow ink)",
     ),
     (
-        "Les factures et devis envoyés avec « Prêt à envoyer » sont suivis : Varium propose de relancer {n} jours plus tard.",
-        "Invoices and quotes sent with “Ready to send” are tracked: Varium offers to follow up {n} days later.",
+        "Les factures et devis envoyés avec « Prêt à envoyer » sont suivis : Varium propose de relancer {n} jours plus tard, ou au délai habituel du client quand il le connaît.",
+        "Invoices and quotes sent with “Ready to send” are tracked: Varium offers to follow up {n} days later, or after the client's usual delay when it knows it.",
     ),
     (
         "Les lignes au-dessus et les colonnes à gauche de la cellule active restent visibles",
@@ -1717,8 +1717,8 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Ne plus proposer", "Stop suggesting"),
     (
-        "Ne plus proposer de relance pour cet envoi",
-        "Stop offering follow-ups for this item",
+        "Ne plus proposer de relance pour cet envoi ; la date est retenue pour connaître les habitudes du client",
+        "Stop suggesting reminders for this item; the date is kept to learn the client's habits",
     ),
     (
         "Ne plus signaler ce mot dans ce document",
@@ -1851,6 +1851,10 @@ pub static T: &[(&str, &str)] = &[
         "Cannot open “{name}”: {e}",
     ),
     ("Ouvrir", "Open"),
+    (
+        "Ouvrir le suivi des relances sur cet envoi",
+        "Open reminder tracking for this item",
+    ),
     ("Ouvrir un classeur", "Open a Spreadsheet"),
     ("Ouvrir un document", "Open a document"),
     (
@@ -2669,6 +2673,10 @@ pub static T: &[(&str, &str)] = &[
         "Varium asks the questions, then writes the document. Create your own templates with File → Create a template from this document.",
     ),
     (
+        "Varium retient la date de chaque règlement marqué « Facture réglée » : le premier rappel des factures suivantes tombe quelques jours après le délai habituel du client, plutôt qu'au bout de quinze jours.",
+        "Varium remembers the date of each payment marked “Invoice paid”: the first reminder for later invoices comes a few days after the client's usual delay, rather than after fifteen days.",
+    ),
+    (
         "Varium s'est arrêté sans que « {title} » soit enregistré. Une sauvegarde automatique plus récente existe.",
         "Varium stopped before “{title}” was saved. A more recent automatic backup exists.",
     ),
@@ -2698,6 +2706,7 @@ pub static T: &[(&str, &str)] = &[
     ("Vert", "Green"),
     ("Vide", "Blank"),
     ("Vignettes des pages", "Page thumbnails"),
+    ("Voir", "View"),
     (
         "Voir ce que deviendraient les totaux si la cellule était vidée.",
         "See what the totals would become if the cell were cleared.",
@@ -2888,6 +2897,10 @@ pub static T: &[(&str, &str)] = &[
     ("le paragraphe", "paragraph"),
     ("le premier caractère de {a}", "the first character of {a}"),
     (
+        "le premier rappel est calé sur ce délai",
+        "the first reminder is timed to match",
+    ),
+    (
         "le serveur a répondu {statut}",
         "the server answered {statut}",
     ),
@@ -3021,6 +3034,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("retouches", "small edits"),
     ("réglé", "settled"),
+    (
+        "réglé le {date}, en {n} jours",
+        "settled on {date}, in {n} days",
+    ),
     ("saison de {m} pas", "season of {m} steps"),
     ("sans saison", "no season"),
     ("saut de page (Ctrl+Entrée)", "page break (Ctrl+Enter)"),
@@ -3179,6 +3196,14 @@ pub static T: &[(&str, &str)] = &[
     ("{base} (correspondance exacte)", "{base} (exact match)"),
     ("{cell} (feuille {sheet})", "{cell} (sheet {sheet})"),
     (
+        "{client} règle d'habitude en {n} jours ({m} factures)",
+        "{client} usually pays within {n} days ({m} invoices)",
+    ),
+    (
+        "{client} répond d'habitude en {n} jours ({m} devis)",
+        "{client} usually replies within {n} days ({m} quotes)",
+    ),
+    (
         "{code} : l'erreur vient de la cellule {cell}",
         "{code}: the error comes from cell {cell}",
     ),
@@ -3204,6 +3229,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "{graves} à corriger, {conseils} conseil(s).",
         "{graves} to fix, {conseils} tip(s).",
+    ),
+    (
+        "{habitude} : pas d'inquiétude pour {doc} avant le {date}",
+        "{habitude}: no need to worry about {doc} before {date}",
     ),
     ("{h} h {m}", "{h} h {m}"),
     ("{i} sur {n}", "{i} of {n}"),

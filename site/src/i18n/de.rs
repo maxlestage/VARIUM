@@ -33,7 +33,7 @@ pub const TEXTES: Textes = Textes {
                 "Überschriften, Listen, Tabellen und echte Seiten in A4, A5 oder Letter",
                 "Globale, berechnete und bedingte {{…}}-Felder, Serienbriefe, automatische Felderkennung",
                 "Symbolleiste wie in Writer, Seitenleiste wie in Pages",
-                "Export als PDF, DOCX, ODT, RTF, EPUB, HTML und LaTeX, Prüfung „Versandfertig“ vor dem PDF, dann die fertig formulierte E-Mail und das Nachfassen fünfzehn Tage später, jedes Mal bestimmter bis zur letzten Mahnung",
+                "Export als PDF, DOCX, ODT, RTF, EPUB, HTML und LaTeX, Prüfung „Versandfertig“ vor dem PDF, dann die fertig formulierte E-Mail und das Nachfassen zum richtigen Zeitpunkt (nach fünfzehn Tagen oder nach der aus früheren Zahlungen gelernten üblichen Frist des Kunden), jedes Mal bestimmter bis zur letzten Mahnung",
                 "Rechtschreibprüfung in sechs Sprachen, mit echten Hunspell-Wörterbüchern",
             ],
         },

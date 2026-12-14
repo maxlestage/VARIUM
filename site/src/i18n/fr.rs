@@ -33,7 +33,7 @@ pub const TEXTES: Textes = Textes {
                 "Titres, listes, tableaux et vraies pages A4, A5 ou Lettre",
                 "Champs {{…}} globaux, calculés et conditionnels, publipostage, détection automatique des champs",
                 "Barre d'outils façon Writer, inspecteur façon Pages",
-                "Exports PDF, DOCX, ODT, RTF, EPUB, HTML et LaTeX, un contrôle « Prêt à envoyer » avant le PDF, puis le courriel déjà rédigé et la relance proposée quinze jours plus tard, de plus en plus ferme jusqu'à la mise en demeure",
+                "Exports PDF, DOCX, ODT, RTF, EPUB, HTML et LaTeX, un contrôle « Prêt à envoyer » avant le PDF, puis le courriel déjà rédigé et la relance proposée au bon moment (quinze jours, ou le délai habituel du client appris de ses règlements), de plus en plus ferme jusqu'à la mise en demeure",
                 "Orthographe dans six langues, avec de vrais dictionnaires Hunspell",
             ],
         },

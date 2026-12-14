@@ -1762,9 +1762,10 @@ impl eframe::App for Suite {
         }
         if self.show_accueil && !presenting {
             let relances = self.doc.relances_dues();
-            if let Some(c) = self
-                .accueil
-                .show(ui, &mut self.slides, &self.recents, &relances)
+            let sereines = self.doc.relances_sereines();
+            if let Some(c) =
+                self.accueil
+                    .show(ui, &mut self.slides, &self.recents, &relances, &sereines)
             {
                 self.accueil_choice(&ctx, c);
             }
