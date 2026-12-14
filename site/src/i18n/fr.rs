@@ -194,7 +194,7 @@ pub const TEXTES: Textes = Textes {
         },
         Item {
             titre: "Mode présentateur",
-            texte: "Le public sur le projecteur, et pour vous les notes, la diapositive suivante, le chronomètre, le pointeur laser, le stylo et le zoom. Le fil rouge compare votre allure au minutage répété\u{a0}: «\u{a0}50\u{a0}s de retard\u{a0}: la diapositive\u{a0}5 peut être survolée\u{a0}», et l'heure de fin estimée.",
+            texte: "Le public sur le projecteur, et pour vous les notes, la diapositive suivante, le chronomètre, le pointeur laser, le stylo et le zoom. Le fil rouge compare votre allure au minutage répété\u{a0}: «\u{a0}50\u{a0}s de retard\u{a0}: la diapositive\u{a0}5 peut être survolée\u{a0}», et l'heure de fin estimée. Le temps file\u{a0}? «\u{a0}Conclure\u{a0}» saute à la conclusion et vous rend ensuite les diapositives sautées en PDF, avec un message prêt à envoyer.",
         },
         Item {
             titre: "Répétition générale",

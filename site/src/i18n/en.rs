@@ -194,7 +194,7 @@ pub const TEXTES: Textes = Textes {
         },
         Item {
             titre: "Presenter view",
-            texte: "The audience on the projector, and for you the notes, the next slide, the timer, the laser pointer, the pen and zoom. The common thread compares your pace with the rehearsed timings: “50 s behind: slide 5 can be covered quickly”, with the estimated end time.",
+            texte: "The audience on the projector, and for you the notes, the next slide, the timer, the laser pointer, the pen and zoom. The common thread compares your pace with the rehearsed timings: “50 s behind: slide 5 can be covered quickly”, with the estimated end time. Running out of time? “Conclude” jumps to the conclusion and then hands you the skipped slides as a PDF, with a message ready to send.",
         },
         Item {
             titre: "Dress rehearsal",

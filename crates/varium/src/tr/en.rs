@@ -181,6 +181,10 @@ pub static T: &[(&str, &str)] = &[
     ("Aller au module Présentation", "Go to Presentation"),
     ("Aller au mot", "Go to word"),
     ("Aller au texte", "Go to text"),
+    (
+        "Aller directement à la conclusion (diapositive {n}) en sautant {k} diapositive(s) : elles vous seront proposées en PDF à la fin, pour les envoyer au public.",
+        "Go straight to the conclusion (slide {n}), skipping {k} slide(s): they will be offered as a PDF at the end, to send to your audience.",
+    ),
     ("Aller à ce titre", "Go to this heading"),
     ("Aller à la cellule", "Go to the cell"),
     ("Aller à la diapositive n", "Go to slide n"),
@@ -395,6 +399,10 @@ pub static T: &[(&str, &str)] = &[
     ("Bienvenue dans Varium", "Welcome to Varium"),
     ("Blanc", "White"),
     ("Bleu", "Blue"),
+    (
+        "Bonjour,\n\nFaute de temps, je n'ai pas pu présenter toutes les diapositives de « {titre} ». Vous les trouverez dans le PDF joint :\n\n{liste}\n\nBonne lecture !",
+        "Hello,\n\nFor lack of time, I could not present all the slides of “{titre}”. You will find them in the attached PDF:\n\n{liste}\n\nHappy reading!",
+    ),
     ("Bonne réponse", "Correct answer"),
     (
         "Budget avec formules, formats et graphique",
@@ -1666,6 +1674,10 @@ pub static T: &[(&str, &str)] = &[
     ("Merci !", "Thank you!"),
     ("Message clé", "Key message"),
     ("Message copié", "Message copied"),
+    (
+        "Message copié : collez-le dans votre courriel.",
+        "Message copied: paste it into your email.",
+    ),
     ("Mesurer à nouveau", "Measure again"),
     ("Mettre sous forme de tableau", "Format as table"),
     ("Mettre à jour", "Update"),
@@ -2640,6 +2652,10 @@ pub static T: &[(&str, &str)] = &[
         "A QR code people read with a phone camera: website address, text, number… It is printed in every export (PDF, Word, LibreOffice, web page).",
     ),
     (
+        "Un court message à coller dans votre courriel, avec la liste des diapositives du PDF joint.",
+        "A short message to paste into your email, with the list of slides in the attached PDF.",
+    ),
+    (
         "Un dictionnaire Hunspell (.aff et .dic) ou une extension LibreOffice (.oxt), copié dans {own_dir}",
         "A Hunspell dictionary (.aff and .dic) or a LibreOffice extension (.oxt), copied to {own_dir}",
     ),
@@ -2813,6 +2829,10 @@ pub static T: &[(&str, &str)] = &[
     ("Votre question ?", "Your question?"),
     ("Votre remarque…", "Your remark…"),
     ("Votre réponse…", "Your answer…"),
+    (
+        "Vous avez conclu en sautant {n} diapositive(s). Envoyez-les à votre public pour qu'il ne manque rien :",
+        "You concluded by skipping {n} slide(s). Send them to your audience so they miss nothing:",
+    ),
     ("Vérifier pendant la frappe", "Check spelling while typing"),
     ("Word (.docx)", "Word (.docx)"),
     ("Word (.docx)…", "Word (.docx)…"),
@@ -3569,6 +3589,7 @@ pub static T: &[(&str, &str)] = &[
         "{rows} lignes × {cols} colonnes, collées à partir de {cell}",
         "{rows} rows × {cols} columns, pasted from {cell}",
     ),
+    ("{stem} - complément.pdf", "{stem} - supplement.pdf"),
     ("{texte} (+{n} autres)", "{texte} (+{n} more)"),
     ("{v} Mo", "{v} MB"),
     (
@@ -3807,6 +3828,12 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("→, Espace, Entrée", "→, Space, Enter"),
     ("↺ Remettre à zéro", "↺ Reset"),
+    ("⌚ Diapositives sautées", "⌚ Skipped slides"),
+    (
+        "⌚ Le temps prévu touche à sa fin : « Conclure » (C) passe à la diapositive {n} et garde les {k} diapositives sautées pour les envoyer en PDF.",
+        "⌚ The planned time is nearly up: “Conclude” (C) jumps to slide {n} and keeps the {k} skipped slides to send as a PDF.",
+    ),
+    ("⏭ Conclure (C)", "⏭ Conclude (C)"),
     ("⏰ Rappeler dans 7 jours", "⏰ Remind me in 7 days"),
     (
         "⏱ Diapositive : {diapo}   Total : {total}   (Échap pour terminer)",
@@ -3918,11 +3945,16 @@ pub static T: &[(&str, &str)] = &[
     ("💬 Commenter la sélection", "💬 Comment on selection"),
     ("📂 Choisir un fichier CSV…", "📂 Choose a CSV File…"),
     ("📂 Ouvrir le document", "📂 Open the document"),
+    (
+        "📄 Enregistrer le PDF des diapositives sautées…",
+        "📄 Save the skipped slides as PDF…",
+    ),
     ("📄 Relevé de compte", "📄 Statement of account"),
     ("📅 Aujourd'hui", "📅 Today"),
     ("📅 Date du jour", "📅 Today's Date"),
     ("📊 Graphique", "📊 Chart"),
     ("📊 Insérer avec un graphique", "📊 Insert with a chart"),
+    ("📋 Copier le message", "📋 Copy the message"),
     ("📝 Lettre de relance…", "📝 Reminder letter…"),
     ("📝 Remplir le formulaire", "📝 Fill In the Form"),
     ("📮 Mise en demeure…", "📮 Formal notice…"),
