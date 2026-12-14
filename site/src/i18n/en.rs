@@ -166,7 +166,7 @@ pub const TEXTES: Textes = Textes {
         },
         Item {
             titre: "Totals follow the list",
-            texte: "Type a new expense just below the list, or in a row inserted above the total: the total counts it on its own, =SUM(B2:B40) becomes =SUM(B2:B41). Varium tells you in a short message, and Ctrl+Z takes it back. The same when you paste several rows at the end of the list, and “Review the workbook” spots a total that leaves out the last values, the first row under the heading or a row skipped in =B2+B3+B5.",
+            texte: "Type a new expense just below the list, or in a row inserted above the total: the total counts it on its own, =SUM(B2:B40) becomes =SUM(B2:B41). Varium tells you in a short message, and Ctrl+Z takes it back. The same when you paste several rows at the end of the list, and “Review the workbook” spots a total that leaves out the last values, the first row under the heading or a row skipped in =B2+B3+B5. It also spots a row total that counts the row next to it, =SUM(B7:D7) in E8 among neighbours that each count their own: one click puts it back on its row.",
         },
         Item {
             titre: "The slideshow proofreads itself",

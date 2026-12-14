@@ -639,6 +639,14 @@ pub static T: &[(&str, &str)] = &[
         "Conta as palavras do texto (sem as palavras comuns)",
     ),
     ("Compter les lignes", "Contar as linhas"),
+    (
+        "Compter sa propre colonne : {formule}",
+        "Contar a própria coluna: {formule}",
+    ),
+    (
+        "Compter sa propre ligne : {formule}",
+        "Contar a própria linha: {formule}",
+    ),
     ("Condition", "Condição"),
     ("Confiance", "Confiança"),
     ("Contenu", "Conteúdo"),
@@ -3262,6 +3270,14 @@ pub static T: &[(&str, &str)] = &[
     (
         "{lieu} : ce nombre est écrit comme du texte, les totaux l'ignoreraient.",
         "{lieu}: este número está escrito como texto, os totais ignorá-lo-iam.",
+    ),
+    (
+        "{lieu} : ce total compte la colonne {visee} au lieu de la sienne (colonne {bonne}), contrairement à ses voisins.",
+        "{lieu}: este total conta a coluna {visee} em vez da sua (coluna {bonne}), ao contrário dos vizinhos.",
+    ),
+    (
+        "{lieu} : ce total compte la ligne {visee} au lieu de la sienne (ligne {bonne}), contrairement à ses voisins.",
+        "{lieu}: este total conta a linha {visee} em vez da sua (linha {bonne}), ao contrário dos vizinhos.",
     ),
     (
         "{lieu} : ce total ne compte pas les {n} dernières valeurs de sa liste ({cellules}).",

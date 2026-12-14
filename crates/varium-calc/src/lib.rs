@@ -66,6 +66,7 @@ mod bank;
 mod cond;
 mod convert;
 mod csv;
+mod decale;
 mod deviner;
 mod eval;
 mod explain;
@@ -110,6 +111,7 @@ pub use bank::{
 };
 pub use cond::{CompareOp, CondFormat, CondFormatter, CondPaint, CondRule, CondStyle};
 pub use convert::{ECB_DAILY_URL, Quantity, RatesTable, convert, parse_ecb_xml, unit_quantity};
+pub use decale::TotalDecale;
 pub use deviner::{GardeSuggere, MAX_DEVINES, RaisonGarde};
 pub use explain::{BinOp, ErrorCause, FormulaNode};
 pub use feuille_prevision::{

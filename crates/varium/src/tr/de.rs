@@ -627,6 +627,14 @@ pub static T: &[(&str, &str)] = &[
         "Zählt die Wörter des Textes (ohne häufige Wörter)",
     ),
     ("Compter les lignes", "Zeilen zählen"),
+    (
+        "Compter sa propre colonne : {formule}",
+        "Die eigene Spalte zählen: {formule}",
+    ),
+    (
+        "Compter sa propre ligne : {formule}",
+        "Die eigene Zeile zählen: {formule}",
+    ),
     ("Condition", "Bedingung"),
     ("Confiance", "Konfidenz"),
     ("Contenu", "Inhalt"),
@@ -3259,6 +3267,14 @@ pub static T: &[(&str, &str)] = &[
     (
         "{lieu} : ce nombre est écrit comme du texte, les totaux l'ignoreraient.",
         "{lieu}: Diese Zahl ist als Text geschrieben, Summen würden sie ignorieren.",
+    ),
+    (
+        "{lieu} : ce total compte la colonne {visee} au lieu de la sienne (colonne {bonne}), contrairement à ses voisins.",
+        "{lieu}: Diese Summe zählt Spalte {visee} statt ihrer eigenen (Spalte {bonne}), anders als ihre Nachbarn.",
+    ),
+    (
+        "{lieu} : ce total compte la ligne {visee} au lieu de la sienne (ligne {bonne}), contrairement à ses voisins.",
+        "{lieu}: Diese Summe zählt Zeile {visee} statt ihrer eigenen (Zeile {bonne}), anders als ihre Nachbarn.",
     ),
     (
         "{lieu} : ce total ne compte pas les {n} dernières valeurs de sa liste ({cellules}).",
