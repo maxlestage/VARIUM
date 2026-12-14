@@ -170,7 +170,7 @@ pub const TEXTES: Textes = Textes {
         },
         Item {
             titre: "La colonne se présente",
-            texte: "Tapez «\u{a0}Date\u{a0}», «\u{a0}Quantité\u{a0}» ou «\u{a0}Montant TTC\u{a0}» en tête d'une colonne\u{a0}: Varium propose d'un clic le format qui va avec (date, nombre entier, monétaire, pourcentage). À côté d'une quantité et d'un prix unitaire, il propose aussi le total de chaque ligne, =B2*C2\u{a0}; à côté d'un HT et d'une TVA, le TTC, =B2*(1+C2). Les intitulés sont reconnus dans les six langues. Au bout de la liste, il propose la ligne de total (sommes des montants et des quantités, moyenne des remises) et fige l'en-tête quand la liste dépasse l'écran.",
+            texte: "Tapez «\u{a0}Date\u{a0}», «\u{a0}Quantité\u{a0}» ou «\u{a0}Montant TTC\u{a0}» en tête d'une colonne\u{a0}: Varium propose d'un clic le format qui va avec (date, nombre entier, monétaire, pourcentage). À côté d'une quantité et d'un prix unitaire, il propose aussi le total de chaque ligne, =B2*C2\u{a0}; à côté d'un HT et d'une TVA, le TTC, =B2*(1+C2). Les intitulés sont reconnus dans les six langues. Au bout de la liste, il propose la ligne de total (sommes des montants et des quantités, moyenne des remises) et fige l'en-tête quand la liste dépasse l'écran. Sous un total hors taxe, il ajoute la TVA (le taux dans sa propre cellule) et le Total TTC\u{a0}; à côté d'un acompte, le reste à payer\u{a0}; entre un prévu et un réel, l'écart.",
         },
         Item {
             titre: "Le diaporama se relit",

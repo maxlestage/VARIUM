@@ -161,6 +161,7 @@ pub static T: &[(&str, &str)] = &[
         "Ajoute un commentaire sur le texte sélectionné",
         "Adiciona um comentário ao texto selecionado",
     ),
+    ("Ajouter", "Adicionar"),
     ("Ajouter au dictionnaire", "Adicionar ao dicionário"),
     ("Ajouter comme nouvelle règle", "Adicionar como nova regra"),
     ("Ajouter la diapositive", "Adicionar o diapositivo"),
@@ -275,8 +276,8 @@ pub static T: &[(&str, &str)] = &[
         "Certificado de formação com a data de hoje",
     ),
     (
-        "Au bout d'une liste à intitulés, propose la ligne de total (sommes des montants et des quantités, moyenne des pourcentages) et, si la liste dépasse l'écran, l'en-tête figé",
-        "No fim de uma lista com cabeçalhos, propõe a linha de total (somas dos valores e das quantidades, média das percentagens) e, se a lista ultrapassar o ecrã, o cabeçalho fixo",
+        "Au bout d'une liste à intitulés, propose la ligne de total (sommes des montants et des quantités, moyenne des pourcentages), l'en-tête figé si la liste dépasse l'écran, puis sous le total les lignes qui le suivent (TVA et Total TTC, reste à payer, écart au budget)",
+        "No fim de uma lista com cabeçalhos, propõe a linha de total (somas de valores e quantidades, média das percentagens), o cabeçalho fixo se a lista ultrapassar o ecrã e, sob o total, as linhas que costumam segui-lo (IVA e total com IVA, falta pagar, diferença face ao orçamento)",
     ),
     ("Au moins…", "Pelo menos…"),
     ("Au plus…", "No máximo…"),
@@ -1664,6 +1665,10 @@ pub static T: &[(&str, &str)] = &[
     ("Ligne", "Linha"),
     ("Ligne au-dessus", "Linha acima"),
     ("Ligne horizontale", "Linha horizontal"),
+    (
+        "Ligne « {intitule} » ajoutée sous le total (Ctrl+Z pour annuler)",
+        "Linha «{intitule}» adicionada sob o total (Ctrl+Z para anular)",
+    ),
     ("Lignes", "Linhas"),
     ("Lignes (avec l'en-tête)", "Linhas (com o cabeçalho)"),
     ("Lignes incomplètes : {n}", "Linhas incompletas: {n}"),
@@ -2957,6 +2962,10 @@ pub static T: &[(&str, &str)] = &[
     ("caractères (Ctrl+B, Ctrl+I)", "caracteres (Ctrl+B, Ctrl+I)"),
     ("caractères (Ctrl+U)", "caracteres (Ctrl+U)"),
     ("caractères littéraux", "caracteres literais"),
+    (
+        "ce qui reste dû une fois déduit ce qui est payé",
+        "o que ainda está em dívida depois de descontado o pago",
+    ),
     ("centré (Ctrl+E)", "centrado (Ctrl+E)"),
     ("citation", "citação"),
     ("coche", "visto"),
@@ -3123,6 +3132,10 @@ pub static T: &[(&str, &str)] = &[
         "o servidor respondeu {statut}",
     ),
     ("le sous-titre", "o subtítulo"),
+    (
+        "le taux se change dans sa propre cellule",
+        "a taxa muda-se na sua própria célula",
+    ),
     ("le texte de l'objet n° {n}", "o texto do objeto n.º {n}"),
     ("le titre", "o título"),
     ("lecture {t}", "leitura {t}"),
@@ -3273,6 +3286,7 @@ pub static T: &[(&str, &str)] = &[
         "atraso invulgar: {client} costuma pagar em {n} dias",
     ),
     ("retouches", "retoques"),
+    ("réel moins prévu", "real menos previsto"),
     ("réglé", "resolvido"),
     (
         "réglé le {date}, en {n} jours",
@@ -3326,6 +3340,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "titres (Ctrl+1, Ctrl+2, Ctrl+3)",
         "títulos (Ctrl+1, Ctrl+2, Ctrl+3)",
+    ),
+    (
+        "total toutes taxes comprises",
+        "total com impostos incluídos",
     ),
     ("toujours égal à {v}", "sempre igual a {v}"),
     ("téléchargement interrompu", "transferência interrompida"),
@@ -3501,6 +3519,7 @@ pub static T: &[(&str, &str)] = &[
         "{habitude}: não há motivo para se preocupar com {doc} antes de {date}",
     ),
     ("{h} h {m}", "{h} h {m}"),
+    ("{intitule} à {taux}", "{intitule} a {taux}"),
     ("{i} sur {n}", "{i} de {n}"),
     ("{k} ligne(s) ignorée(s)", "{k} linha(s) ignorada(s)"),
     ("{k} ligne(s) incomplète(s)", "{k} linha(s) incompleta(s)"),
@@ -3639,6 +3658,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "{n} ligne(s) en double supprimée(s)",
         "{n} linha(s) duplicada(s) removida(s)",
+    ),
+    (
+        "{n} lignes ajoutées sous le total (Ctrl+Z pour annuler)",
+        "{n} linhas adicionadas sob o total (Ctrl+Z para anular)",
     ),
     ("{n} marque(s)", "{n} marca(s)"),
     (
@@ -4055,6 +4078,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "💡 Le tableau se complète : {detail}",
         "💡 A tabela completa-se: {detail}",
+    ),
+    (
+        "💡 Sous le total, à partir de la ligne {ligne} : {lignes}",
+        "💡 Sob o total, a partir da linha {ligne}: {lignes}",
     ),
     ("💬 Commenter la sélection", "💬 Comentar a seleção"),
     ("📂 Choisir un fichier CSV…", "📂 Escolher um ficheiro CSV…"),

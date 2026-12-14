@@ -40,7 +40,7 @@ pub const LIGNES_MIN_TOTAL: u32 = 3;
 const ENTETE_MAX_FIGEE: u32 = 5;
 
 /// Mots d'une ligne de total déjà là (« Total », « Sous-total », « Somme »…).
-const MOTS_LIGNE_TOTAL: &[&str] = &[
+pub(crate) const MOTS_LIGNE_TOTAL: &[&str] = &[
     "total",
     "totaux",
     "subtotal",
@@ -230,7 +230,7 @@ impl Workbook {
     /// La ligne `r` est-elle déjà une ligne de total ? Un intitulé « Total »,
     /// ou une formule `SOMME(…)` sur une plage de plusieurs lignes de la liste
     /// (un total de ligne, `=SOMME(B5:D5)`, n'en est pas un).
-    fn est_ligne_de_total(
+    pub(crate) fn est_ligne_de_total(
         &self,
         sheet: usize,
         r: u32,
@@ -363,7 +363,7 @@ impl Workbook {
 
 /// La formule (en majuscules) compte-t-elle une plage de plusieurs lignes
 /// sous l'en-tête (`B2:B11`, `$B$2:$B$11`, `B:B`) ?
-fn plage_verticale(formule: &str, entete: u32) -> bool {
+pub(crate) fn plage_verticale(formule: &str, entete: u32) -> bool {
     formule
         .split(|ch: char| !(ch.is_ascii_alphanumeric() || ch == ':' || ch == '$' || ch == '!'))
         .filter(|t| t.contains(':'))

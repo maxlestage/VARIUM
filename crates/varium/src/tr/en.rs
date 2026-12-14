@@ -155,6 +155,7 @@ pub static T: &[(&str, &str)] = &[
         "Ajoute un commentaire sur le texte sélectionné",
         "Adds a comment on the selected text",
     ),
+    ("Ajouter", "Add"),
     ("Ajouter au dictionnaire", "Add to Dictionary"),
     ("Ajouter comme nouvelle règle", "Add as New Rule"),
     ("Ajouter la diapositive", "Add the slide"),
@@ -260,8 +261,8 @@ pub static T: &[(&str, &str)] = &[
         "Training certificate dated today",
     ),
     (
-        "Au bout d'une liste à intitulés, propose la ligne de total (sommes des montants et des quantités, moyenne des pourcentages) et, si la liste dépasse l'écran, l'en-tête figé",
-        "At the end of a list with headings, offers the total row (sums of amounts and quantities, average of percentages) and, if the list is taller than the screen, a frozen header",
+        "Au bout d'une liste à intitulés, propose la ligne de total (sommes des montants et des quantités, moyenne des pourcentages), l'en-tête figé si la liste dépasse l'écran, puis sous le total les lignes qui le suivent (TVA et Total TTC, reste à payer, écart au budget)",
+        "At the end of a list with headings, offers the total row (sums of amounts and quantities, average of percentages), a frozen header if the list is taller than the screen, then the rows that usually follow the total (VAT and total incl. VAT, balance due, variance from budget)",
     ),
     ("Au moins…", "At least…"),
     ("Au plus…", "At most…"),
@@ -1607,6 +1608,10 @@ pub static T: &[(&str, &str)] = &[
     ("Ligne", "Line"),
     ("Ligne au-dessus", "Row Above"),
     ("Ligne horizontale", "Horizontal Line"),
+    (
+        "Ligne « {intitule} » ajoutée sous le total (Ctrl+Z pour annuler)",
+        "“{intitule}” row added below the total (Ctrl+Z to undo)",
+    ),
     ("Lignes", "Rows"),
     ("Lignes (avec l'en-tête)", "Rows (including header)"),
     ("Lignes incomplètes : {n}", "Incomplete rows: {n}"),
@@ -2867,6 +2872,10 @@ pub static T: &[(&str, &str)] = &[
     ("caractères (Ctrl+B, Ctrl+I)", "characters (Ctrl+B, Ctrl+I)"),
     ("caractères (Ctrl+U)", "characters (Ctrl+U)"),
     ("caractères littéraux", "literal characters"),
+    (
+        "ce qui reste dû une fois déduit ce qui est payé",
+        "what is still owed once payments are deducted",
+    ),
     ("centré (Ctrl+E)", "centred (Ctrl+E)"),
     ("citation", "quote"),
     ("coche", "check mark"),
@@ -3033,6 +3042,10 @@ pub static T: &[(&str, &str)] = &[
         "the server answered {statut}",
     ),
     ("le sous-titre", "the subtitle"),
+    (
+        "le taux se change dans sa propre cellule",
+        "the rate can be changed in its own cell",
+    ),
     ("le texte de l'objet n° {n}", "the text of object #{n}"),
     ("le titre", "the title"),
     ("lecture {t}", "reading {t}"),
@@ -3180,6 +3193,7 @@ pub static T: &[(&str, &str)] = &[
         "unusual delay: {client} usually pays within {n} days",
     ),
     ("retouches", "small edits"),
+    ("réel moins prévu", "actual minus planned"),
     ("réglé", "settled"),
     (
         "réglé le {date}, en {n} jours",
@@ -3231,6 +3245,7 @@ pub static T: &[(&str, &str)] = &[
         "titres (Ctrl+1, Ctrl+2, Ctrl+3)",
         "headings (Ctrl+1, Ctrl+2, Ctrl+3)",
     ),
+    ("total toutes taxes comprises", "total including tax"),
     ("toujours égal à {v}", "always equal to {v}"),
     ("téléchargement interrompu", "download interrupted"),
     (
@@ -3399,6 +3414,7 @@ pub static T: &[(&str, &str)] = &[
         "{habitude}: no need to worry about {doc} before {date}",
     ),
     ("{h} h {m}", "{h} h {m}"),
+    ("{intitule} à {taux}", "{intitule} at {taux}"),
     ("{i} sur {n}", "{i} of {n}"),
     ("{k} ligne(s) ignorée(s)", "{k} row(s) skipped"),
     ("{k} ligne(s) incomplète(s)", "{k} incomplete row(s)"),
@@ -3534,6 +3550,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "{n} ligne(s) en double supprimée(s)",
         "{n} duplicate row(s) removed",
+    ),
+    (
+        "{n} lignes ajoutées sous le total (Ctrl+Z pour annuler)",
+        "{n} rows added below the total (Ctrl+Z to undo)",
     ),
     ("{n} marque(s)", "{n} mark(s)"),
     (
@@ -3941,6 +3961,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "💡 Le tableau se complète : {detail}",
         "💡 The table completes itself: {detail}",
+    ),
+    (
+        "💡 Sous le total, à partir de la ligne {ligne} : {lignes}",
+        "💡 Below the total, from row {ligne}: {lignes}",
     ),
     ("💬 Commenter la sélection", "💬 Comment on selection"),
     ("📂 Choisir un fichier CSV…", "📂 Choose a CSV File…"),

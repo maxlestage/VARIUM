@@ -170,7 +170,7 @@ pub const TEXTES: Textes = Textes {
         },
         Item {
             titre: "A coluna apresenta-se",
-            texte: "Escreva «\u{a0}Data\u{a0}», «\u{a0}Quantidade\u{a0}» ou «\u{a0}Valor com IVA\u{a0}» no topo de uma coluna: o Varium propõe com um clique o formato adequado (data, número inteiro, moeda, percentagem). Ao lado de uma quantidade e de um preço unitário, propõe também o total de cada linha, =B2*C2; ao lado de um valor sem IVA e do IVA, o valor com IVA, =B2*(1+C2). Os títulos são reconhecidos nas seis línguas. No fim da lista, propõe a linha de total (somas dos valores e das quantidades, desconto médio) e fixa o cabeçalho quando a lista ultrapassa o ecrã.",
+            texte: "Escreva «\u{a0}Data\u{a0}», «\u{a0}Quantidade\u{a0}» ou «\u{a0}Valor com IVA\u{a0}» no topo de uma coluna: o Varium propõe com um clique o formato adequado (data, número inteiro, moeda, percentagem). Ao lado de uma quantidade e de um preço unitário, propõe também o total de cada linha, =B2*C2; ao lado de um valor sem IVA e do IVA, o valor com IVA, =B2*(1+C2). Os títulos são reconhecidos nas seis línguas. No fim da lista, propõe a linha de total (somas dos valores e das quantidades, desconto médio) e fixa o cabeçalho quando a lista ultrapassa o ecrã. Sob um total sem IVA, acrescenta o IVA (com a taxa na sua própria célula) e o total com IVA; ao lado de um adiantamento, o que falta pagar; entre o previsto e o real, a diferença.",
         },
         Item {
             titre: "A apresentação revê-se sozinha",

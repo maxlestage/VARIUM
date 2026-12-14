@@ -161,6 +161,7 @@ pub static T: &[(&str, &str)] = &[
         "Ajoute un commentaire sur le texte sélectionné",
         "Fügt einen Kommentar zum markierten Text hinzu",
     ),
+    ("Ajouter", "Hinzufügen"),
     ("Ajouter au dictionnaire", "Zum Wörterbuch hinzufügen"),
     ("Ajouter comme nouvelle règle", "Als neue Regel hinzufügen"),
     ("Ajouter la diapositive", "Folie hinzufügen"),
@@ -272,8 +273,8 @@ pub static T: &[(&str, &str)] = &[
         "Schulungsbescheinigung mit heutigem Datum",
     ),
     (
-        "Au bout d'une liste à intitulés, propose la ligne de total (sommes des montants et des quantités, moyenne des pourcentages) et, si la liste dépasse l'écran, l'en-tête figé",
-        "Am Ende einer Liste mit Überschriften wird die Summenzeile vorgeschlagen (Summen der Beträge und Mengen, Durchschnitt der Prozentwerte) und, wenn die Liste über den Bildschirm hinausgeht, die fixierte Kopfzeile",
+        "Au bout d'une liste à intitulés, propose la ligne de total (sommes des montants et des quantités, moyenne des pourcentages), l'en-tête figé si la liste dépasse l'écran, puis sous le total les lignes qui le suivent (TVA et Total TTC, reste à payer, écart au budget)",
+        "Am Ende einer Liste mit Überschriften schlägt sie die Summenzeile vor (Summen der Beträge und Mengen, Durchschnitt der Prozentwerte), eine fixierte Kopfzeile, wenn die Liste länger als der Bildschirm ist, und unter der Summe die Zeilen, die ihr meist folgen (MwSt. und Bruttosumme, Restbetrag, Abweichung vom Budget)",
     ),
     ("Au moins…", "Mindestens…"),
     ("Au plus…", "Höchstens…"),
@@ -1646,6 +1647,10 @@ pub static T: &[(&str, &str)] = &[
     ("Ligne", "Linie"),
     ("Ligne au-dessus", "Zeile oberhalb"),
     ("Ligne horizontale", "Horizontale Linie"),
+    (
+        "Ligne « {intitule} » ajoutée sous le total (Ctrl+Z pour annuler)",
+        "Zeile „{intitule}“ unter der Summe hinzugefügt (Strg+Z zum Rückgängigmachen)",
+    ),
     ("Lignes", "Zeilen"),
     ("Lignes (avec l'en-tête)", "Zeilen (mit Kopfzeile)"),
     ("Lignes incomplètes : {n}", "Unvollständige Zeilen: {n}"),
@@ -2951,6 +2956,10 @@ pub static T: &[(&str, &str)] = &[
     ("caractères (Ctrl+B, Ctrl+I)", "Zeichen (Strg+B, Strg+I)"),
     ("caractères (Ctrl+U)", "Zeichen (Strg+U)"),
     ("caractères littéraux", "Zeichen ohne Formatierung"),
+    (
+        "ce qui reste dû une fois déduit ce qui est payé",
+        "was nach Abzug der Zahlungen noch offen ist",
+    ),
     ("centré (Ctrl+E)", "zentriert (Strg+E)"),
     ("citation", "Zitat"),
     ("coche", "Häkchen"),
@@ -3117,6 +3126,10 @@ pub static T: &[(&str, &str)] = &[
         "der Server antwortete {statut}",
     ),
     ("le sous-titre", "der Untertitel"),
+    (
+        "le taux se change dans sa propre cellule",
+        "der Satz lässt sich in seiner eigenen Zelle ändern",
+    ),
     ("le texte de l'objet n° {n}", "der Text von Objekt Nr. {n}"),
     ("le titre", "den Titel"),
     ("lecture {t}", "Lesezeit {t}"),
@@ -3270,6 +3283,7 @@ pub static T: &[(&str, &str)] = &[
         "ungewöhnliche Verspätung: {client} zahlt normalerweise innerhalb von {n} Tagen",
     ),
     ("retouches", "kleine Änderungen"),
+    ("réel moins prévu", "Ist minus Plan"),
     ("réglé", "erledigt"),
     (
         "réglé le {date}, en {n} jours",
@@ -3320,6 +3334,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "titres (Ctrl+1, Ctrl+2, Ctrl+3)",
         "Überschriften (Strg+1, Strg+2, Strg+3)",
+    ),
+    (
+        "total toutes taxes comprises",
+        "Gesamtbetrag inklusive Steuern",
     ),
     ("toujours égal à {v}", "immer gleich {v}"),
     ("téléchargement interrompu", "Download unterbrochen"),
@@ -3498,6 +3516,7 @@ pub static T: &[(&str, &str)] = &[
         "{habitude}: Wegen {doc} kein Grund zur Sorge vor dem {date}",
     ),
     ("{h} h {m}", "{h} h {m}"),
+    ("{intitule} à {taux}", "{intitule} zu {taux}"),
     ("{i} sur {n}", "{i} von {n}"),
     ("{k} ligne(s) ignorée(s)", "{k} Zeile(n) übersprungen"),
     ("{k} ligne(s) incomplète(s)", "{k} unvollständige Zeile(n)"),
@@ -3633,6 +3652,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "{n} ligne(s) en double supprimée(s)",
         "{n} doppelte Zeile(n) entfernt",
+    ),
+    (
+        "{n} lignes ajoutées sous le total (Ctrl+Z pour annuler)",
+        "{n} Zeilen unter der Summe hinzugefügt (Strg+Z zum Rückgängigmachen)",
     ),
     ("{n} marque(s)", "{n} Markierung(en)"),
     (
@@ -4049,6 +4072,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "💡 Le tableau se complète : {detail}",
         "💡 Die Tabelle vervollständigt sich: {detail}",
+    ),
+    (
+        "💡 Sous le total, à partir de la ligne {ligne} : {lignes}",
+        "💡 Unter der Summe, ab Zeile {ligne}: {lignes}",
     ),
     ("💬 Commenter la sélection", "💬 Auswahl kommentieren"),
     ("📂 Choisir un fichier CSV…", "📂 CSV-Datei wählen…"),
