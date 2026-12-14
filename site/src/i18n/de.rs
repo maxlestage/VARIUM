@@ -193,6 +193,10 @@ pub const TEXTES: Textes = Textes {
             texte: "Das Publikum auf dem Beamer, für Sie Notizen, nächste Folie, Stoppuhr, Laserpointer, Stift und Zoom.",
         },
         Item {
+            titre: "Generalprobe",
+            texte: "Eine Probevorführung, die nur bei den zu überprüfenden Folien anhält, mit eingeblendetem Hinweis. „Korrigieren“ führt zur Folie; „Fortsetzen“ prüft die Präsentation erneut und macht dort weiter.",
+        },
+        Item {
             titre: "Kioskmodus und Fotoalbum",
             texte: "Eine Endlos-Präsentation ohne Bedienelemente, die nach Inaktivität zum Anfang zurückkehrt; ein Album aus einem Bilderordner, nach Datum sortiert.",
         },

@@ -193,6 +193,10 @@ pub const TEXTES: Textes = Textes {
             texte: "Il pubblico sul proiettore e per voi le note, la diapositiva successiva, il cronometro, il puntatore laser, la penna e lo zoom.",
         },
         Item {
+            titre: "Prova generale",
+            texte: "Una presentazione di prova che si ferma solo sulle diapositive da rivedere, con l'osservazione in sovrimpressione. «Correggi» porta alla diapositiva; «Riprendi» ricontrolla la presentazione e riparte da lì.",
+        },
+        Item {
             titre: "Modalità chiosco e album fotografico",
             texte: "Una presentazione in loop, senza comandi, che torna all'inizio dopo un periodo di inattività; un album creato da una cartella di immagini, ordinato per data.",
         },

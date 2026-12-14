@@ -193,6 +193,10 @@ pub const TEXTES: Textes = Textes {
             texte: "Le public sur le projecteur, et pour vous les notes, la diapositive suivante, le chronomètre, le pointeur laser, le stylo et le zoom.",
         },
         Item {
+            titre: "Répétition générale",
+            texte: "Un diaporama d'essai qui ne s'arrête que sur les diapositives à revoir, la remarque en surimpression. «\u{a0}Corriger\u{a0}» vous ramène à la diapositive\u{a0}; «\u{a0}Reprendre\u{a0}» relit le diaporama et repart de là.",
+        },
+        Item {
             titre: "Mode kiosque et album photo",
             texte: "Un diaporama en boucle, sans commandes, qui revient au début après une inactivité\u{a0}; un album tiré d'un dossier d'images, classé par date.",
         },

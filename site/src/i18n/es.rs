@@ -193,6 +193,10 @@ pub const TEXTES: Textes = Textes {
             texte: "El público en el proyector y, para usted, las notas, la diapositiva siguiente, el cronómetro, el puntero láser, el lápiz y el zoom.",
         },
         Item {
+            titre: "Ensayo general",
+            texte: "Una presentación de prueba que solo se detiene en las diapositivas que hay que revisar, con la observación superpuesta. «Corregir» le lleva a la diapositiva; «Reanudar» revisa de nuevo la presentación y continúa desde ahí.",
+        },
+        Item {
             titre: "Modo quiosco y álbum de fotos",
             texte: "Una presentación en bucle, sin controles, que vuelve al principio tras un tiempo de inactividad; un álbum creado a partir de una carpeta de imágenes, ordenado por fecha.",
         },

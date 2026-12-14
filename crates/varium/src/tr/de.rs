@@ -241,6 +241,7 @@ pub static T: &[(&str, &str)] = &[
         "Nach einem Absturz wird Ihnen das unterbrochene Dokument beim nächsten Start angeboten.",
     ),
     ("Arrière-plan", "Ganz nach hinten"),
+    ("Arrêt suivant ▶", "Nächster Halt ▶"),
     ("Arrêter la lecture", "Vorlesen beenden"),
     ("Assistant de formule", "Funktions-Assistent"),
     (
@@ -315,6 +316,7 @@ pub static T: &[(&str, &str)] = &[
     ("Aucune", "Keine"),
     ("Aucune commande ne correspond", "Kein passender Befehl"),
     ("Aucune condition", "Keine Bedingung"),
+    ("Aucune diapositive à revoir.", "Keine Folie zu überprüfen."),
     (
         "Aucune différence dans le texte.",
         "Kein Unterschied im Text.",
@@ -676,6 +678,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Corriger", "Beheben"),
     ("Corriger : « {v} »", "Korrigieren: „{v}“"),
+    (
+        "Corrigez la diapositive {n}, puis reprenez : Varium relit le diaporama et repart de là.",
+        "Korrigieren Sie Folie {n} und setzen Sie dann fort: Varium prüft die Präsentation erneut und macht dort weiter.",
+    ),
     ("Couleur", "Farbe"),
     ("Couleur auto", "Automatische Farbe"),
     ("Couleur de fond", "Hintergrundfarbe"),
@@ -1353,6 +1359,10 @@ pub static T: &[(&str, &str)] = &[
         "Leer lassen, um es später auszufüllen.",
     ),
     (
+        "Lance le diaporama en plein écran, arrêté sur chacune des {n} diapositives signalées, avec la remarque en surimpression.",
+        "Startet die Bildschirmpräsentation im Vollbild und hält auf jeder der {n} markierten Folien an, mit dem Hinweis eingeblendet.",
+    ),
+    (
         "Lancer le diaporama (F5 ; Maj+F5 depuis la diapositive actuelle)",
         "Präsentation starten (F5; Umschalt+F5 ab der aktuellen Folie)",
     ),
@@ -1708,6 +1718,10 @@ pub static T: &[(&str, &str)] = &[
     ("Ne garder que les résultats", "Nur Treffer behalten"),
     ("Ne pas enregistrer", "Nicht speichern"),
     (
+        "Ne pas s'arrêter sur les simples conseils (titre absent, notes oubliées…).",
+        "Nicht bei bloßen Ratschlägen anhalten (fehlender Titel, vergessene Notizen …).",
+    ),
+    (
         "Ne plus afficher la suggestion dans la barre d'état pour ce classeur.",
         "Den Vorschlag für diese Arbeitsmappe nicht mehr in der Statusleiste anzeigen.",
     ),
@@ -1953,6 +1967,10 @@ pub static T: &[(&str, &str)] = &[
     ("Plus", "Mehr"),
     ("Plus de contraste", "Mehr Kontrast"),
     (
+        "Plus rien à signaler après la diapositive {n} : répétition générale terminée.",
+        "Nach Folie {n} gibt es nichts mehr zu melden: Generalprobe beendet.",
+    ),
+    (
         "Pointeur laser (maintenir)",
         "Laserpointer (gedrückt halten)",
     ),
@@ -2034,6 +2052,10 @@ pub static T: &[(&str, &str)] = &[
     ("Questions fréquentes…", "Häufige Fragen…"),
     ("Qui dépend de moi ?", "Wer hängt von mir ab?"),
     ("Qui dépend de moi ?…", "Wer hängt von mir ab?…"),
+    (
+        "Quitte la projection sur cette diapositive ; « Reprendre » relit le diaporama et repart d'ici.",
+        "Verlässt die Vorführung auf dieser Folie; „Fortsetzen“ prüft die Präsentation erneut und macht hier weiter.",
+    ),
     ("Quitter", "Beenden"),
     ("Quitter (Entrée)", "Beenden (Eingabe)"),
     ("Quitter (Échap)", "Beenden (Esc)"),
@@ -2081,6 +2103,7 @@ pub static T: &[(&str, &str)] = &[
         "Relecture automatique en pause (très grand classeur)",
         "Automatische Prüfung pausiert (sehr große Arbeitsmappe)",
     ),
+    ("Relecture du diaporama…", "Präsentation wird geprüft …"),
     (
         "Relevé bancaire (CSV, OFX, QIF)",
         "Kontoauszug (CSV, OFX, QIF)",
@@ -2202,6 +2225,15 @@ pub static T: &[(&str, &str)] = &[
     ("Réponse", "Antwort"),
     ("Répéter le minutage", "Anzeigedauer testen"),
     ("Répétition", "Wiederholung"),
+    ("Répétition générale", "Generalprobe"),
+    (
+        "Répétition générale terminée : il reste {n} diapositive(s) à revoir avant la diapositive {d}.",
+        "Generalprobe beendet: vor Folie {d} sind noch {n} Folie(n) zu überprüfen.",
+    ),
+    (
+        "Répétition générale terminée : {n} diapositive(s) revue(s).",
+        "Generalprobe beendet: {n} Folie(n) überprüft.",
+    ),
     ("Résoudre", "Erledigen"),
     ("Résultat : {v}", "Ergebnis: {v}"),
     (
@@ -2253,6 +2285,10 @@ pub static T: &[(&str, &str)] = &[
     ("Secteurs", "Kreis"),
     ("Section", "Abschnitt"),
     ("Services", "Dienste"),
+    (
+        "Seulement ce qui est à corriger",
+        "Nur, was zu korrigieren ist",
+    ),
     ("Signature", "Unterschrift"),
     ("Signatures enregistrées", "Gespeicherte Unterschriften"),
     ("Signature…", "Unterschrift…"),
@@ -2396,6 +2432,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Terminer", "Beenden"),
     ("Terminer (Échap)", "Beenden (Esc)"),
+    ("Terminer la répétition ✔", "Probe beenden ✔"),
     ("Terminer le publipostage", "Serienbrief beenden"),
     ("Texte", "Text"),
     ("Texte brut (.txt)", "Reiner Text (.txt)"),
@@ -3531,6 +3568,7 @@ pub static T: &[(&str, &str)] = &[
     ("À relancer", "Nachzufassen"),
     ("À voix haute", "Laut vorgelesen"),
     ("Échap", "Esc"),
+    ("Échap pour quitter", "Esc zum Beenden"),
     ("Échelle de couleurs", "Farbskala"),
     ("Échelle de deux couleurs", "2-Farben-Skala"),
     ("Échelle de trois couleurs", "3-Farben-Skala"),
@@ -3648,6 +3686,8 @@ pub static T: &[(&str, &str)] = &[
     ("▶ Lancer le kiosque", "▶ Kiosk starten"),
     ("▶ Présenter", "▶ Präsentieren"),
     ("▶ Reprendre", "▶ Fortsetzen"),
+    ("▶ Reprendre la répétition", "▶ Probe fortsetzen"),
+    ("◀ Arrêt précédent", "◀ Vorheriger Halt"),
     ("◀ Précédent", "◀ Zurück"),
     ("◀ Précédente", "◀ Zurück"),
     ("☰ Plan", "☰ Gliederung"),
@@ -3663,6 +3703,7 @@ pub static T: &[(&str, &str)] = &[
     ("✉ Préparer le courriel…", "✉ E-Mail vorbereiten…"),
     ("✉ Publipostage", "✉ Serienbrief"),
     ("✎ Suivi des modifications", "✎ Änderungen verfolgen"),
+    ("✏ Corriger", "✏ Korrigieren"),
     (
         "✏ Stylo — 1 à 4 : couleur, E : effacer, P : terminer",
         "✏ Stift — 1 bis 4: Farbe, E: löschen, P: beenden",
@@ -3724,6 +3765,15 @@ pub static T: &[(&str, &str)] = &[
     ("⤓ Saut de page", "⤓ Seitenumbruch"),
     ("⤓ Télécharger", "⤓ Herunterladen"),
     ("⬟ Forme", "⬟ Form"),
+    ("🎭 Répétition générale", "🎭 Generalprobe"),
+    (
+        "🎭 Répétition générale — arrêt {k} sur {n}",
+        "🎭 Generalprobe — Halt {k} von {n}",
+    ),
+    (
+        "🎭 Répétition générale — diapositive {n} : rien à signaler",
+        "🎭 Generalprobe — Folie {n}: nichts zu melden",
+    ),
     (
         "💡 Garde-fous suggérés ({n})",
         "💡 Vorgeschlagene Schutzregeln ({n})",
