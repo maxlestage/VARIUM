@@ -161,6 +161,10 @@ pub const TEXTES: Textes = Textes {
             texte: "Avant de toucher à un chiffre, Données → Qui dépend de moi\u{a0}: Varium montre toutes les formules qui l'utilisent, jusqu'aux totaux. Essayez une autre valeur et voyez l'effet sans rien modifier\u{a0}: «\u{a0}ce changement modifierait 3 cellules, dont Solde · Décembre\u{a0}: 1\u{a0}480\u{a0}€ → 1\u{a0}250\u{a0}€\u{a0}». Pendant la saisie, l'aperçu s'affiche déjà dans la barre d'état.",
         },
         Item {
+            titre: "Garde-fou des totaux",
+            texte: "Épinglez une règle sur une cellule — «\u{a0}ce solde ne doit jamais être négatif\u{a0}», «\u{a0}ce total doit rester 100\u{a0}%\u{a0}». Ensuite, pendant que vous tapez n'importe où dans le classeur, Varium prévient avant même de valider\u{a0}: «\u{a0}Solde passerait à −200\u{a0}€\u{a0}». Les cellules gardées portent un petit coin bleu, rouge quand la limite est franchie.",
+        },
+        Item {
             titre: "Le total suit la liste",
             texte: "Tapez une nouvelle dépense juste sous la liste, ou dans une ligne insérée au-dessus du total\u{a0}: le total la compte tout seul, =SOMME(B2:B40) devient =SOMME(B2:B41). Varium le dit dans un petit message, et Ctrl+Z revient en arrière.",
         },

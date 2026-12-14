@@ -27,6 +27,9 @@ use crate::io::{Event, Io, OpenKind};
 // Valeur cible, Solveur, prévision, anomalies (sous-module, fichier voisin).
 #[path = "calc_analyse.rs"]
 mod analyse;
+// « Garde-fou des totaux » (sous-module, fichier voisin).
+#[path = "calc_garde.rs"]
+mod garde;
 
 pub const STORAGE_KEY: &str = "varium.calc";
 /// Clé d'enregistrement des questions fréquentes (« Poser une question »).
@@ -211,6 +214,8 @@ pub enum CalcAction {
     NouveauRepere,
     /// « Qui dépend de moi ? » pour la cellule active.
     QuiDepend,
+    /// « Garde-fou sur la cellule… » pour la cellule active.
+    GardeFou,
 }
 
 impl CalcAction {
@@ -341,6 +346,12 @@ pub struct CalcApp {
     /// Aperçu de la saisie en cours dans la barre d'état : (feuille, cellule,
     /// saisie, génération) → impact simulé.
     apercu_impact: Option<(CleApercu, Option<Impact>)>,
+    /// Garde-fous que la saisie en cours franchirait (calculés avec l'aperçu).
+    apercu_gardes: Vec<varium_calc::AlerteGarde>,
+    /// Fenêtre « Garde-fou ».
+    garde_dlg: Option<garde::GardeDlg>,
+    /// Garde-fous franchis en ce moment (cache).
+    franchis: garde::GardesFranchis,
 }
 
 /// Ce pour quoi l'aperçu de saisie a été calculé : feuille, cellule, saisie, génération.
@@ -427,6 +438,9 @@ impl CalcApp {
             pourquoi: None,
             qui_depend: None,
             apercu_impact: None,
+            apercu_gardes: Vec::new(),
+            garde_dlg: None,
+            franchis: garde::GardesFranchis::default(),
         }
         .avec_repere()
     }
@@ -494,6 +508,7 @@ impl CalcApp {
         if let Some(text) = self.edit.take()
             && text != self.wb.input(self.sheet, self.cur)
         {
+            let gardes_avant = self.gardes_avant_saisie();
             self.snapshot();
             if self.total_suit {
                 // « Le total suit la liste » : dans la même étape d'annulation.
@@ -502,6 +517,7 @@ impl CalcApp {
             } else {
                 self.wb.set_input(self.sheet, self.cur, &text);
             }
+            self.annoncer_gardes(&gardes_avant);
             // Deux exemples tapés à côté d'une colonne : le remplissage
             // instantané se propose de lui-même.
             self.flash = None;
@@ -879,6 +895,7 @@ impl CalcApp {
         self.relecture_ui(&ctx);
         self.pourquoi_ui(&ctx);
         self.qui_depend_ui(&ctx);
+        self.garde_ui(&ctx);
         self.templates_ui(&ctx);
         self.pivot_ui(&ctx);
         self.rules_ui(&ctx);
@@ -949,6 +966,7 @@ impl CalcApp {
         item(ui, tr("Analyse rapide… (Ctrl+Q)"), A::QuickAnalysis);
         item(ui, tr("Pourquoi cette valeur a changé ?…"), A::Pourquoi);
         item(ui, tr("Qui dépend de moi ?…"), A::QuiDepend);
+        item(ui, tr("Garde-fou sur la cellule…"), A::GardeFou);
         choisie
     }
 
@@ -1144,6 +1162,7 @@ impl CalcApp {
             self.entry(ui, tr("Relire le classeur…"), A::Relire);
             self.entry(ui, tr("Pourquoi cette valeur a changé ?…"), A::Pourquoi);
             self.entry(ui, tr("Qui dépend de moi ?…"), A::QuiDepend);
+            self.entry(ui, tr("Garde-fou sur la cellule…"), A::GardeFou);
             self.entry_if(
                 ui,
                 !self.questions.is_empty(),
@@ -1293,6 +1312,7 @@ impl CalcApp {
             }
             A::Pourquoi => self.ouvrir_pourquoi(),
             A::QuiDepend => self.ouvrir_qui_depend(),
+            A::GardeFou => self.ouvrir_garde(),
             A::NouveauRepere => self.nouveau_repere(ctx),
             A::QuickAnalysis => self.open_quick_analysis(ctx, None),
             A::FormatAsTable => {
@@ -1683,6 +1703,7 @@ impl CalcApp {
             }
             ui.label(trf!("Nombre : {filled}", filled));
             self.pastille_relecture(ui);
+            self.pastille_gardes(ui);
             self.apercu_saisie(ui);
             // Cellule en erreur : l'explication en mots simples.
             if let Some(cause) = self.wb.error_cause(self.sheet, self.cur) {
@@ -2047,6 +2068,45 @@ impl CalcApp {
                         Color32::from_rgb(0x4A, 0x8A, 0xD8)
                     };
                     vague(&painter.with_clip_rect(zone), cr, couleur, gp.k);
+                }
+            }
+            // « Garde-fou des totaux » : un coin bleu sur les cellules gardées, rouge
+            // quand le garde-fou est franchi.
+            if self.qa_preview.is_none() && !self.wb.sheets[self.sheet].gardes.is_empty() {
+                let feuille = self.sheet;
+                let franchis: Vec<CellRef> = self
+                    .gardes_franchis()
+                    .iter()
+                    .filter(|a| a.feuille == feuille)
+                    .map(|a| a.garde.cellule)
+                    .collect();
+                for g in &self.wb.sheets[self.sheet].gardes {
+                    let at = g.cellule;
+                    if at.row >= rows || at.col >= cols || hidden.contains(&at.row) {
+                        continue;
+                    }
+                    let cr = cell_rect(at.row, at.col);
+                    let zone = area_of(at).intersect(clip);
+                    if !zone.intersects(cr) {
+                        continue;
+                    }
+                    let couleur = if franchis.contains(&at) {
+                        garde::ROUGE_GARDE
+                    } else {
+                        garde::BLEU_GARDE
+                    };
+                    let t = (7.0 * gp.k).clamp(4.0, 12.0);
+                    painter
+                        .with_clip_rect(zone)
+                        .add(egui::Shape::convex_polygon(
+                            vec![
+                                cr.left_top(),
+                                cr.left_top() + Vec2::new(t, 0.0),
+                                cr.left_top() + Vec2::new(0.0, t),
+                            ],
+                            couleur,
+                            Stroke::NONE,
+                        ));
                 }
             }
             // « Pourquoi cette valeur a changé ? » : les causes encadrées en orange,
@@ -2458,17 +2518,28 @@ impl CalcApp {
                 }
             };
             // « Le classeur se relit tout seul » : ce qui est signalé sous le pointeur.
-            let notes: Vec<(bool, String)> = if self.edit.is_none() && !resp.dragged() {
+            let survolee = if self.edit.is_none() && !resp.dragged() {
                 resp.hover_pos()
                     .filter(|hp| filter_buttons.iter().all(|(b, _)| !b.contains(*hp)))
                     .and_then(&to_cell)
-                    .map(|cell| self.notes_relecture(cell))
-                    .unwrap_or_default()
             } else {
-                Vec::new()
+                None
             };
+            let notes: Vec<(bool, String)> = survolee
+                .map(|cell| self.notes_relecture(cell))
+                .unwrap_or_default();
+            // « Garde-fou des totaux » : la règle de la cellule survolée.
+            let note_garde = survolee.and_then(|cell| self.note_garde(cell));
             // `sans_erreurs` : l'erreur de calcul est déjà expliquée au-dessus.
             let afficher_notes = |ui: &mut egui::Ui, sans_erreurs: bool| {
+                if let Some((franchi, n)) = &note_garde {
+                    let couleur = if *franchi {
+                        garde::ROUGE_GARDE
+                    } else {
+                        garde::BLEU_GARDE
+                    };
+                    ui.colored_label(couleur, n);
+                }
                 for (erreur, n) in &notes {
                     if !(sans_erreurs && *erreur) {
                         ui.colored_label(Color32::from_rgb(0xC0, 0x78, 0x10), n);
@@ -2506,7 +2577,7 @@ impl CalcApp {
                     }
                     afficher_notes(ui, err.is_some());
                 });
-            } else if !notes.is_empty() {
+            } else if !notes.is_empty() || note_garde.is_some() {
                 resp.clone().on_hover_ui_at_pointer(|ui| {
                     ui.set_max_width(380.0);
                     afficher_notes(ui, false);
@@ -5848,18 +5919,30 @@ impl CalcApp {
     fn apercu_saisie(&mut self, ui: &mut egui::Ui) {
         let Some(texte) = self.edit.clone() else {
             self.apercu_impact = None;
+            self.apercu_gardes.clear();
             return;
         };
         if texte == self.wb.input(self.sheet, self.cur) {
+            self.apercu_gardes.clear();
             return;
         }
         let cle = (self.sheet, self.cur, texte, self.wb.generation());
         if self.apercu_impact.as_ref().is_none_or(|(k, _)| *k != cle) {
             let remplies: usize = self.wb.sheets.iter().map(|f| f.cells().count()).sum();
-            let impact = (remplies <= APERCU_MAX_CELLULES)
-                .then(|| self.wb.impact(cle.0, cle.1, &cle.2))
-                .filter(|i| !i.dependants.is_empty());
+            let impact =
+                (remplies <= APERCU_MAX_CELLULES).then(|| self.wb.impact(cle.0, cle.1, &cle.2));
+            // « Garde-fou des totaux » : vérifié sur la même simulation.
+            self.apercu_gardes = impact
+                .as_ref()
+                .map(|i| self.gardes_de_l_apercu(i))
+                .unwrap_or_default();
+            let impact = impact.filter(|i| !i.dependants.is_empty());
             self.apercu_impact = Some((cle, impact));
+        }
+        // Un garde-fou menacé passe avant l'aperçu (la barre d'état est étroite).
+        if !self.apercu_gardes.is_empty() {
+            self.alerte_saisie(ui);
+            return;
         }
         let Some((_, Some(impact))) = &self.apercu_impact else {
             return;
@@ -7414,6 +7497,8 @@ impl CalcApp {
         self.pourquoi = None;
         self.qui_depend = None;
         self.apercu_impact = None;
+        self.apercu_gardes.clear();
+        self.garde_dlg = None;
     }
 
     // ---------------- Modèles ----------------
@@ -8389,6 +8474,7 @@ pub fn native_menus(b: &mut crate::menubar::Builder) -> muda::Result<Vec<muda::S
             &b.item(tr("Relire le classeur…"), A::Relire, None),
             &b.item(tr("Pourquoi cette valeur a changé ?…"), A::Pourquoi, None),
             &b.item(tr("Qui dépend de moi ?…"), A::QuiDepend, None),
+            &b.item(tr("Garde-fou sur la cellule…"), A::GardeFou, None),
             &sep(),
             &b.item(tr("Tableau croisé dynamique…"), A::Pivot, None),
             &b.item(
@@ -8736,6 +8822,13 @@ impl CalcApp {
             (
                 A::QuiDepend,
                 n_("Qui dépend de moi ?…"),
+                donnees,
+                None,
+                false,
+            ),
+            (
+                A::GardeFou,
+                n_("Garde-fou sur la cellule…"),
                 donnees,
                 None,
                 false,

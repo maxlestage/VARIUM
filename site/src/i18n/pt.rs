@@ -161,6 +161,10 @@ pub const TEXTES: Textes = Textes {
             texte: "Antes de mexer num número, Dados → Quem depende de mim: o Varium mostra todas as fórmulas que o usam, até aos totais. Experimente outro valor e veja o efeito sem alterar nada: «esta alteração modificaria 3 células, incluindo Saldo · Dezembro: 1480 € → 1250 €». Enquanto escreve, a pré-visualização já aparece na barra de estado.",
         },
         Item {
+            titre: "Salvaguardas para os totais",
+            texte: "Fixe uma regra numa célula — «este saldo nunca pode ser negativo», «este total tem de ficar em 100\u{a0}%». Depois, enquanto escreve em qualquer ponto da pasta, o Varium avisa antes mesmo de validar: «Saldo passaria a −200\u{a0}€». As células vigiadas têm um pequeno canto azul, vermelho quando o limite é ultrapassado.",
+        },
+        Item {
             titre: "O total acompanha a lista",
             texte: "Escreva uma nova despesa logo abaixo da lista, ou numa linha inserida acima do total: o total conta-a sozinho, =SOMA(B2:B40) passa a =SOMA(B2:B41). O Varium avisa numa breve mensagem, e Ctrl+Z desfaz.",
         },

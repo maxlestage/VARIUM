@@ -161,6 +161,10 @@ pub const TEXTES: Textes = Textes {
             texte: "Prima di toccare una cifra, Dati → Chi dipende da me: Varium mostra tutte le formule che la usano, fino ai totali. Provate un altro valore e vedete l'effetto senza modificare nulla: «questa modifica cambierebbe 3 celle, tra cui Saldo · Dicembre: 1.480 € → 1.250 €». Durante la digitazione l'anteprima compare già nella barra di stato.",
         },
         Item {
+            titre: "Salvaguardie per i totali",
+            texte: "Fissa una regola su una cella: «questo saldo non deve mai essere negativo», «questo totale deve restare al 100%». Poi, mentre digiti in qualsiasi punto della cartella, Varium ti avvisa prima ancora di confermare: «Saldo passerebbe a −200\u{a0}€». Le celle sorvegliate hanno un piccolo angolo blu, rosso quando il limite è superato.",
+        },
+        Item {
             titre: "Il totale segue l'elenco",
             texte: "Digitate una nuova spesa subito sotto l'elenco, o in una riga inserita sopra il totale: il totale la conta da solo, =SOMMA(B2:B40) diventa =SOMMA(B2:B41). Varium lo segnala con un breve messaggio, e Ctrl+Z torna indietro.",
         },
