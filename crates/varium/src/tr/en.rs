@@ -1155,6 +1155,7 @@ pub static T: &[(&str, &str)] = &[
     ("Hausse permise", "Allowable increase"),
     ("Hauteur", "Height"),
     ("Hauteur de ligne automatique", "Auto-fit row height"),
+    ("Hier", "Yesterday"),
     ("Histogramme", "Column chart"),
     ("Historique", "History"),
     ("Historique des versions", "Version History"),
@@ -1171,6 +1172,7 @@ pub static T: &[(&str, &str)] = &[
         "Il faut les deux fichiers « {stem}.aff » et « {stem}.dic » dans le même dossier.",
         "Both files “{stem}.aff” and “{stem}.dic” are needed in the same folder.",
     ),
+    ("Il y a une semaine", "A week ago"),
     ("Image", "Image"),
     ("Image PNG ou JPEG", "PNG or JPEG image"),
     ("Image absente", "Missing image"),
@@ -1282,6 +1284,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "La commande « curl » est introuvable sur cet ordinateur : téléchargez le dictionnaire avec un navigateur, puis utilisez « Importer… ».",
         "The “curl” command was not found on this computer: download the dictionary with a browser, then use “Import…”.",
+    ),
+    (
+        "La date sert à apprendre le délai habituel du client : le premier rappel de ses prochaines factures s'y cale.",
+        "The date is used to learn the client's usual delay: the first reminder for their next invoices is timed to match.",
     ),
     (
         "La diapositive courante, à la taille où le dernier rang la voit, si vous regardez votre écran à 60 cm.",
@@ -2194,6 +2200,7 @@ pub static T: &[(&str, &str)] = &[
         "Référence de cellule incorrecte : {r}",
         "Invalid cell reference: {r}",
     ),
+    ("Réglée le :", "Paid on:"),
     (
         "Répondez aux questions : la page se remplit à mesure. Tab passe à la question suivante.",
         "Answer the questions: the page fills in as you go. Tab moves to the next question.",
@@ -2203,6 +2210,7 @@ pub static T: &[(&str, &str)] = &[
         "Answer a few questions and Varium writes the document. Your own templates: File → Create a template from this document.",
     ),
     ("Réponse", "Answer"),
+    ("Réponse reçue le :", "Reply received on:"),
     ("Répéter le minutage", "Rehearse timings"),
     ("Répétition", "Repetition"),
     ("Répétition générale", "Dress rehearsal"),
@@ -2549,6 +2557,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Téléchargement…", "Downloading…"),
     ("Téléphone", "Phone"),
+    (
+        "Un client d'habitude ponctuel qui tarde, ou qui paie de plus en plus tard, traverse parfois une difficulté de trésorerie : un appel aimable vaut souvent mieux qu'un rappel écrit.",
+        "A usually punctual client who is late, or who pays later and later, is sometimes going through cash-flow trouble: a friendly call is often better than a written reminder.",
+    ),
     (
         "Un code QR qu'on lit avec l'appareil photo d'un téléphone : adresse d'un site, texte, numéro… Il s'imprime dans tous les exports (PDF, Word, LibreOffice, page web).",
         "A QR code people read with a phone camera: website address, text, number… It is printed in every export (PDF, Word, LibreOffice, web page).",
@@ -3032,6 +3044,10 @@ pub static T: &[(&str, &str)] = &[
         "reste de la division de {a} par {b}",
         "remainder of {a} divided by {b}",
     ),
+    (
+        "retard inhabituel : {client} règle d'habitude en {n} jours",
+        "unusual delay: {client} usually pays within {n} days",
+    ),
     ("retouches", "small edits"),
     ("réglé", "settled"),
     (
@@ -3195,6 +3211,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("{base} (correspondance exacte)", "{base} (exact match)"),
     ("{cell} (feuille {sheet})", "{cell} (sheet {sheet})"),
+    (
+        "{client} paie de plus en plus tard ({a} → {b} → {c} jours)",
+        "{client} is paying later and later ({a} → {b} → {c} days)",
+    ),
     (
         "{client} règle d'habitude en {n} jours ({m} factures)",
         "{client} usually pays within {n} days ({m} invoices)",
@@ -3734,6 +3754,7 @@ pub static T: &[(&str, &str)] = &[
         "✔ Toutes les lignes sont complètes.",
         "✔ All rows are complete.",
     ),
+    ("✔ Valider", "✔ Confirm"),
     ("✔ colonne « {v} »", "✔ column “{v}”"),
     ("✖ Refuser", "✖ Reject"),
     ("✖ Tout refuser", "✖ Reject all"),

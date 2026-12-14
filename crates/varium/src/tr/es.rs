@@ -1221,6 +1221,7 @@ pub static T: &[(&str, &str)] = &[
     ("Hausse permise", "Aumento permisible"),
     ("Hauteur", "Alto"),
     ("Hauteur de ligne automatique", "Alto de fila automático"),
+    ("Hier", "Ayer"),
     ("Histogramme", "Columnas"),
     ("Historique", "Histórico"),
     ("Historique des versions", "Historial de versiones"),
@@ -1240,6 +1241,7 @@ pub static T: &[(&str, &str)] = &[
         "Il faut les deux fichiers « {stem}.aff » et « {stem}.dic » dans le même dossier.",
         "Se necesitan los dos archivos «{stem}.aff» y «{stem}.dic» en la misma carpeta.",
     ),
+    ("Il y a une semaine", "Hace una semana"),
     ("Image", "Imagen"),
     ("Image PNG ou JPEG", "Imagen PNG o JPEG"),
     ("Image absente", "Imagen ausente"),
@@ -1363,6 +1365,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "La commande « curl » est introuvable sur cet ordinateur : téléchargez le dictionnaire avec un navigateur, puis utilisez « Importer… ».",
         "No se encuentra el comando «curl» en este equipo: descargue el diccionario con un navegador y luego use «Importar…».",
+    ),
+    (
+        "La date sert à apprendre le délai habituel du client : le premier rappel de ses prochaines factures s'y cale.",
+        "La fecha sirve para aprender el plazo habitual del cliente: el primer recordatorio de sus próximas facturas se ajusta a él.",
     ),
     (
         "La diapositive courante, à la taille où le dernier rang la voit, si vous regardez votre écran à 60 cm.",
@@ -2305,6 +2311,7 @@ pub static T: &[(&str, &str)] = &[
         "Référence de cellule incorrecte : {r}",
         "Referencia de celda incorrecta: {r}",
     ),
+    ("Réglée le :", "Pagada el:"),
     (
         "Répondez aux questions : la page se remplit à mesure. Tab passe à la question suivante.",
         "Responda a las preguntas: la página se rellena a medida. Tab pasa a la siguiente pregunta.",
@@ -2314,6 +2321,7 @@ pub static T: &[(&str, &str)] = &[
         "Responda a unas preguntas y Varium redacta el documento. Sus propias plantillas: Archivo → Crear una plantilla a partir de este documento.",
     ),
     ("Réponse", "Respuesta"),
+    ("Réponse reçue le :", "Respuesta recibida el:"),
     ("Répéter le minutage", "Ensayar intervalos"),
     ("Répétition", "Repetición"),
     ("Répétition générale", "Ensayo general"),
@@ -2678,6 +2686,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Téléchargement…", "Descargando…"),
     ("Téléphone", "Teléfono"),
+    (
+        "Un client d'habitude ponctuel qui tarde, ou qui paie de plus en plus tard, traverse parfois une difficulté de trésorerie : un appel aimable vaut souvent mieux qu'un rappel écrit.",
+        "Un cliente normalmente puntual que se retrasa, o que paga cada vez más tarde, a veces atraviesa dificultades de tesorería: una llamada amable suele valer más que un recordatorio escrito.",
+    ),
     (
         "Un code QR qu'on lit avec l'appareil photo d'un téléphone : adresse d'un site, texte, numéro… Il s'imprime dans tous les exports (PDF, Word, LibreOffice, page web).",
         "Un código QR que se lee con la cámara de un teléfono: dirección web, texto, número… Se imprime en todas las exportaciones (PDF, Word, LibreOffice, página web).",
@@ -3164,6 +3176,10 @@ pub static T: &[(&str, &str)] = &[
         "reste de la division de {a} par {b}",
         "resto de dividir {a} entre {b}",
     ),
+    (
+        "retard inhabituel : {client} règle d'habitude en {n} jours",
+        "retraso inusual: {client} suele pagar en {n} días",
+    ),
     ("retouches", "retoques"),
     ("réglé", "resuelto"),
     (
@@ -3333,6 +3349,10 @@ pub static T: &[(&str, &str)] = &[
         "{base} (coincidencia exacta)",
     ),
     ("{cell} (feuille {sheet})", "{cell} (hoja {sheet})"),
+    (
+        "{client} paie de plus en plus tard ({a} → {b} → {c} jours)",
+        "{client} paga cada vez más tarde ({a} → {b} → {c} días)",
+    ),
     (
         "{client} règle d'habitude en {n} jours ({m} factures)",
         "{client} suele pagar en {n} días ({m} facturas)",
@@ -3887,6 +3907,7 @@ pub static T: &[(&str, &str)] = &[
         "✔ Toutes les lignes sont complètes.",
         "✔ Todas las filas están completas.",
     ),
+    ("✔ Valider", "✔ Confirmar"),
     ("✔ colonne « {v} »", "✔ columna «{v}»"),
     ("✖ Refuser", "✖ Rechazar"),
     ("✖ Tout refuser", "✖ Rechazar todo"),
