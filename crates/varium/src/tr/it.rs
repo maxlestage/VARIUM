@@ -2227,6 +2227,10 @@ pub static T: &[(&str, &str)] = &[
         "Relevé bancaire (CSV, OFX, QIF)",
         "Estratto conto (CSV, OFX, QIF)",
     ),
+    (
+        "Relevé de compte de {client} : {n} factures · Ctrl+Z pour revenir",
+        "Estratto conto di {client}: {n} fatture · Ctrl+Z per tornare indietro",
+    ),
     ("Relire le classeur", "Rivedi la cartella"),
     ("Relire le classeur…", "Rivedi la cartella…"),
     ("Relire le diaporama", "Rivedi la presentazione"),
@@ -2658,6 +2662,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Toutes les dispositions, des champs et un tableau",
         "Tutti i layout, campi e una tabella",
+    ),
+    (
+        "Toutes les factures de {client} sur une page : réglées avec leur date, en attente avec leur ancienneté, et le reste à payer — à joindre à la relance ou à imprimer",
+        "Tutte le fatture di {client} in una pagina: pagate con la data, in sospeso con la loro anzianità e il saldo da pagare — da allegare al sollecito o stampare",
     ),
     ("Trait", "Contorno"),
     (
@@ -3133,6 +3141,10 @@ pub static T: &[(&str, &str)] = &[
         "modifica tracciata (Strumenti → Revisione)",
     ),
     ("moins {x}", "meno {x}"),
+    (
+        "montant introuvable pour {n} facture(s)",
+        "importo non trovato per {n} fattura/e",
+    ),
     ("monétaire", "valuta"),
     ("moyenne de {all}", "media di {all}"),
     (
@@ -4001,6 +4013,7 @@ pub static T: &[(&str, &str)] = &[
     ("💬 Commenter la sélection", "💬 Commenta la selezione"),
     ("📂 Choisir un fichier CSV…", "📂 Scegli un file CSV…"),
     ("📂 Ouvrir le document", "📂 Apri il documento"),
+    ("📄 Relevé de compte", "📄 Estratto conto"),
     ("📅 Aujourd'hui", "📅 Oggi"),
     ("📅 Date du jour", "📅 Data di oggi"),
     ("📊 Graphique", "📊 Grafico"),

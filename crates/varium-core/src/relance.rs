@@ -223,7 +223,7 @@ impl Envoi {
     }
 
     /// Même client (même adresse, sinon même nom) ?
-    fn meme_client(&self, autre: &Envoi) -> bool {
+    pub(crate) fn meme_client(&self, autre: &Envoi) -> bool {
         let a = self.a.trim();
         let b = autre.a.trim();
         if !a.is_empty() && !b.is_empty() {

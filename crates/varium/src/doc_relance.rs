@@ -8,12 +8,15 @@
 //! « Le bon moment pour relancer » : la date de chaque règlement est retenue, et le
 //! premier rappel d'une nouvelle facture se cale sur le délai habituel du client
 //! (« Marc règle d'habitude en 31 jours : pas d'inquiétude avant le 4 janvier »).
+//! « Relevé de compte » : toutes les factures du client sur une page, ouvertes comme
+//! un nouveau document (`varium_core::releve`).
 //!
 //! Sous-module de `app` : il prolonge `VariumApp`.
 
 use egui::{Color32, RichText};
 use varium_core::envoi::Courriel;
 use varium_core::relance::{self, Envoi, Genre, Jour, Ton};
+use varium_core::releve::Releve;
 
 use super::{Dialog, Pending, VariumApp};
 use crate::tr::tr;
@@ -194,6 +197,32 @@ impl VariumApp {
             ton,
             reglement: None,
         })));
+    }
+
+    /// Ouvre le relevé de compte d'un client comme nouveau document, dans la langue de
+    /// ses factures (Ctrl+Z ramène le document précédent).
+    fn ouvrir_releve(&mut self, ctx: &egui::Context, r: &Releve, aujourdhui: Jour) {
+        let mut p = varium_core::project::Project::new(
+            r.titre(),
+            r.source(&self.auteur(), aujourdhui),
+            &varium_core::render::Values::default(),
+        );
+        p.page = self.page.clone();
+        p.page.langue = r.langue;
+        self.load(p);
+        let mut message = trf!(
+            "Relevé de compte de {client} : {n} factures · Ctrl+Z pour revenir",
+            client = r.client,
+            n = r.lignes.len()
+        );
+        if r.sans_montant() > 0 {
+            message.push_str(" · ");
+            message.push_str(&trf!(
+                "montant introuvable pour {n} facture(s)",
+                n = r.sans_montant()
+            ));
+        }
+        self.notify(ctx, message, false);
     }
 
     fn courriel_de_relance(&self, i: usize, ton: Ton) -> Courriel {
@@ -560,6 +589,19 @@ impl VariumApp {
             }
             if e.clos && ui.button(tr("Suivre à nouveau")).clicked() {
                 self.prefs.relances[i].rouvrir(aujourdhui);
+            }
+            // Le relevé de compte : toutes les factures du client sur une page.
+            if let Some(r) = varium_core::releve::releve(&self.prefs.relances, &e, aujourdhui)
+                && ui
+                    .button(tr("📄 Relevé de compte"))
+                    .on_hover_text(trf!(
+                        "Toutes les factures de {client} sur une page : réglées avec leur date, en attente avec leur ancienneté, et le reste à payer — à joindre à la relance ou à imprimer",
+                        client = r.client
+                    ))
+                    .clicked()
+            {
+                self.ouvrir_releve(ui.ctx(), &r, aujourdhui);
+                garder = false;
             }
             let fichier = std::path::PathBuf::from(&e.fichier);
             if !e.fichier.is_empty()
