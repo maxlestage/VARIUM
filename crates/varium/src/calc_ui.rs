@@ -3353,9 +3353,10 @@ fn trailing_ident(text: &str) -> Option<&str> {
         .map(|(i, _)| i)?;
     let ident = &text[start..];
     let before = text[..start].chars().next_back()?;
-    // Pas une référence (A1, B12) ni un nombre.
+    // Pas une référence (A1, B12, la fin de A:C) ni un nombre.
     let is_ref = varium_calc::CellRef::parse(ident).is_some()
-        || ident.chars().next().is_some_and(|c| c.is_ascii_digit());
+        || ident.chars().next().is_some_and(|c| c.is_ascii_digit())
+        || (before == ':' && varium_calc::col_index(ident).is_some());
     let in_string = text[..start].matches('"').count() % 2 == 1;
     (!is_ref && !in_string && "=+-*/^&<>(;: ".contains(before)).then_some(ident)
 }
@@ -8861,6 +8862,8 @@ mod tests {
         assert_eq!(trailing_ident("=SOM"), Some("SOM"));
         assert_eq!(trailing_ident("=A1+moy"), Some("moy"));
         assert_eq!(trailing_ident("=A1"), None);
+        assert_eq!(trailing_ident("=SOMME(A:B"), None);
+        assert_eq!(trailing_ident("=SOMME(A:SOMM"), Some("SOMM"));
         assert_eq!(trailing_ident("=\"so"), None);
         assert_eq!(trailing_ident("SOM"), None);
         assert_eq!(function_matches("som")[0].fr, "SOMME");
