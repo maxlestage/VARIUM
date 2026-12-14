@@ -20,7 +20,7 @@ use varium_calc::{
     PivotField, PivotFilter, PivotGroup, PivotTable, PivotValue, PlaceOubli, QuestionError,
     QuickFormat, QuickTotal, Range, Remarque, TotalProlonge, Value, Workbook,
 };
-use varium_calc::{ColonnePresentee, FormatPresente};
+use varium_calc::{ColonnePresentee, FormatPresente, TableauComplete};
 use varium_calc::{Dependant, Explication, Impact, NatureChangement, Repere, SourceChangee};
 
 use crate::io::{Event, Io, OpenKind};
@@ -41,6 +41,7 @@ pub const RELECTURE_KEY: &str = "varium.calc.relecture_discrete";
 pub const TOTAL_SUIT_KEY: &str = "varium.calc.total_suit";
 /// Clé d'enregistrement du réglage « La colonne se présente ».
 pub const COLONNE_PRESENTE_KEY: &str = "varium.calc.colonne_presente";
+pub const TABLEAU_COMPLETE_KEY: &str = "varium.calc.tableau_complete";
 /// Délai de calme après une modification avant la relecture discrète (secondes) :
 /// on ne souligne pas une cellule pendant qu'on est encore en train de taper.
 const RELECTURE_DELAI: f64 = 0.8;
@@ -179,6 +180,8 @@ pub enum CalcAction {
     TotalSuitListe,
     /// « La colonne se présente » : format et formule proposés (bascule).
     ColonnePresente,
+    /// « Le tableau se complète » : ligne de total et en-tête figé proposés (bascule).
+    TableauComplete,
     /// Analyse rapide de la sélection (Ctrl+Q).
     QuickAnalysis,
     /// Mettre sous forme de tableau.
@@ -318,6 +321,13 @@ pub struct CalcApp {
     /// « La colonne se présente » : réglage, et proposition affichée.
     colonne_presente: bool,
     presente: Option<ColonnePresentee>,
+    /// « Le tableau se complète » : réglage, proposition affichée, tableaux
+    /// refusés pendant la séance (feuille, ligne d'en-tête, première colonne)
+    /// et nombre de lignes que montre la grille.
+    tableau_complete: bool,
+    complete: Option<TableauComplete>,
+    completes_refuses: std::collections::HashSet<(usize, u32, u32)>,
+    lignes_visibles: u32,
     /// Info-bulle « formule en clair » au survol des cellules.
     explain_formulas: bool,
     /// Heure de l'image en cours (secondes).
@@ -434,6 +444,12 @@ impl CalcApp {
                 .and_then(|s| eframe::get_value::<bool>(s, COLONNE_PRESENTE_KEY))
                 .unwrap_or(true),
             presente: None,
+            tableau_complete: storage
+                .and_then(|s| eframe::get_value::<bool>(s, TABLEAU_COMPLETE_KEY))
+                .unwrap_or(true),
+            complete: None,
+            completes_refuses: Default::default(),
+            lignes_visibles: 30,
             explain_formulas: true,
             now: 0.0,
             templates_open: false,
@@ -474,6 +490,7 @@ impl CalcApp {
         eframe::set_value(storage, RELECTURE_KEY, &self.discrete.active);
         eframe::set_value(storage, TOTAL_SUIT_KEY, &self.total_suit);
         eframe::set_value(storage, COLONNE_PRESENTE_KEY, &self.colonne_presente);
+        eframe::set_value(storage, TABLEAU_COMPLETE_KEY, &self.tableau_complete);
     }
 
     pub fn title(&self) -> String {
@@ -546,6 +563,11 @@ impl CalcApp {
             }
             if !text.starts_with('=') && !text.trim().is_empty() && self.presente.is_none() {
                 self.suggest_flash(true);
+            }
+            // « Le tableau se complète » : une ligne ajoutée au bout d'une liste.
+            self.complete = None;
+            if self.presente.is_none() && self.flash.is_none() {
+                self.proposer_completion(self.cur, true);
             }
         }
     }
@@ -951,6 +973,7 @@ impl CalcApp {
         }
         self.flash_hint_ui(&ctx);
         self.presente_ui(&ctx);
+        self.complete_ui(&ctx);
         // Le système n'a rien donné à coller : la copie interne, s'il y en a une.
         if let Some((special, t)) = self.paste_request
             && self.now - t > 0.6
@@ -1145,6 +1168,14 @@ impl CalcApp {
                 .clicked()
             {
                 self.presente = None;
+                ui.close();
+            }
+            if ui
+                .checkbox(&mut self.tableau_complete, tr("Le tableau se complète"))
+                .on_hover_text(tr("Au bout d'une liste à intitulés, propose la ligne de total (sommes des montants et des quantités, moyenne des pourcentages) et, si la liste dépasse l'écran, l'en-tête figé"))
+                .clicked()
+            {
+                self.complete = None;
                 ui.close();
             }
             if ui
@@ -1380,6 +1411,10 @@ impl CalcApp {
             A::ColonnePresente => {
                 self.colonne_presente = !self.colonne_presente;
                 self.presente = None;
+            }
+            A::TableauComplete => {
+                self.tableau_complete = !self.tableau_complete;
+                self.complete = None;
             }
             A::NewFromTemplate => self.templates_open = true,
             A::Pivot => self.open_pivot(ctx),
@@ -1938,6 +1973,8 @@ impl CalcApp {
         }
         let k = self.zoom;
         let row_hd = ROW_H * k;
+        // Lignes que montre la grille (en-tête de colonnes déduit).
+        self.lignes_visibles = ((zone.height() / row_hd).floor() as u32).saturating_sub(1);
         let head_w = HEAD_W * k;
         let tactile = crate::tactile::actif();
         // Bords des colonnes et des lignes : plus faciles à attraper au doigt.
@@ -2991,6 +3028,8 @@ impl CalcApp {
             if let Some(p) = self.presente.take() {
                 self.snapshot();
                 self.wb.presenter_colonne(&p);
+                // La colonne prête, le tableau peut se compléter à son tour.
+                self.proposer_completion(CellRef::new(p.entete.row + 1, p.entete.col), false);
                 self.toast = Some((
                     trf!(
                         "La colonne « {intitule} » est prête (Ctrl+Z pour annuler)",
@@ -3002,6 +3041,123 @@ impl CalcApp {
             }
         } else if fermer {
             self.presente = None;
+        }
+    }
+
+    /// « Le tableau se complète » : cherche quoi proposer pour le tableau qui
+    /// contient `at`. `au_bout` : seulement si `at` est sur la dernière ligne
+    /// de la liste (on vient de l'allonger) et que cette ligne est remplie dans
+    /// les colonnes à totaliser.
+    fn proposer_completion(&mut self, at: CellRef, au_bout: bool) {
+        self.complete = None;
+        if !self.tableau_complete {
+            return;
+        }
+        let Some(p) = self
+            .wb
+            .tableau_qui_se_complete(self.sheet, at, self.lignes_visibles)
+        else {
+            return;
+        };
+        // Au bout de la liste, et la ligne finie (pas au milieu de sa saisie).
+        let ligne_finie = p.totaux.iter().all(|&(c, _)| {
+            !self
+                .wb
+                .input(self.sheet, CellRef::new(p.fin, c))
+                .trim()
+                .is_empty()
+        });
+        if (au_bout && (at.row != p.fin || !ligne_finie))
+            || self
+                .completes_refuses
+                .contains(&(p.sheet, p.entete, p.gauche))
+        {
+            return;
+        }
+        self.complete = Some(p);
+    }
+
+    /// Bandeau « Le tableau se complète » : ligne de total et en-tête figé.
+    fn complete_ui(&mut self, ctx: &egui::Context) {
+        let Some(p) = &self.complete else { return };
+        // Feuille changée, autre proposition, saisie en cours : on retire.
+        if p.sheet != self.sheet || self.presente.is_some() || self.flash.is_some() {
+            self.complete = None;
+            return;
+        }
+        let mut parts = Vec::new();
+        if let Some((cellule, formule)) = p.premiere_formule() {
+            let ligne = p.ligne_total() + 1;
+            let (s, m) = p.sommes_et_moyennes();
+            let cellule = cellule.to_string();
+            parts.push(match (s, m) {
+                (1, 0) | (0, 1) => trf!(
+                    "ligne de total en ligne {ligne} ({cellule} : {formule})",
+                    ligne,
+                    cellule,
+                    formule
+                ),
+                _ => {
+                    let n = s + m;
+                    trf!(
+                        "ligne de total en ligne {ligne} ({n} colonnes, dont {cellule} : {formule})",
+                        ligne,
+                        n,
+                        cellule,
+                        formule
+                    )
+                }
+            });
+        }
+        if p.figer {
+            parts.push(tr("en-tête figé pour le garder à l'écran").to_string());
+        }
+        let detail = parts.join(" + ");
+        let mut appliquer = false;
+        let mut fermer = false;
+        egui::Area::new(egui::Id::unique("calc-tableau-complete"))
+            .anchor(Align2::CENTER_BOTTOM, [0.0, -90.0])
+            .order(egui::Order::Foreground)
+            .show(ctx, |ui| {
+                egui::Frame::popup(ui.style()).show(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.label(trf!("💡 Le tableau se complète : {detail}", detail));
+                        if ui
+                            .button(tr("Compléter"))
+                            .on_hover_text(tr("Une seule étape d'annulation (Ctrl+Z)"))
+                            .clicked()
+                        {
+                            appliquer = true;
+                        }
+                        if ui
+                            .button(tr("Non merci"))
+                            .on_hover_text(tr(
+                                "Ne plus le proposer pour ce tableau pendant cette séance",
+                            ))
+                            .clicked()
+                        {
+                            fermer = true;
+                        }
+                    });
+                });
+            });
+        if appliquer {
+            if let Some(p) = self.complete.take() {
+                self.snapshot();
+                self.wb.completer_tableau(&p, tr("Total"));
+                let msg = if p.totaux.is_empty() {
+                    tr("L'en-tête reste à l'écran (Ctrl+Z pour annuler)").to_string()
+                } else {
+                    let ligne = p.ligne_total() + 1;
+                    trf!(
+                        "Le tableau a sa ligne de total en ligne {ligne} (Ctrl+Z pour annuler)",
+                        ligne
+                    )
+                };
+                self.toast = Some((msg, self.now, false));
+            }
+        } else if fermer && let Some(p) = self.complete.take() {
+            self.completes_refuses.insert((p.sheet, p.entete, p.gauche));
         }
     }
 
@@ -4145,9 +4301,11 @@ impl CalcApp {
             .margin(Vec2::new(3.0, 3.0))
             .font(egui::TextStyle::Body)
             .desired_width(er.width() - 6.0)
-            // Tab insère la fonction proposée au lieu de quitter la cellule.
+            // Tab est géré ici (fonction proposée, ou cellule suivante) : egui
+            // ne doit pas confier le focus au bouton suivant de l'interface,
+            // sinon la frappe suivante se perd.
             .event_filter(egui::EventFilter {
-                tab: !matches.is_empty(),
+                tab: true,
                 escape: !matches.is_empty(),
                 horizontal_arrows: true,
                 vertical_arrows: true,
@@ -4244,7 +4402,16 @@ impl CalcApp {
                 });
         }
 
-        if r.lost_focus() {
+        // Tab (sans fonction à insérer) quitte la cellule comme dans Calc.
+        let tab_quitte = matches.is_empty()
+            && r.has_focus()
+            && ui.input(|i| {
+                i.key_pressed(Key::Tab) && (i.modifiers.is_none() || i.modifiers.shift_only())
+            });
+        if tab_quitte {
+            ui.memory_mut(|m| m.surrender_focus(id));
+        }
+        if r.lost_focus() || tab_quitte {
             let (enter, tab, esc, shift) = ui.input(|i| {
                 (
                     i.key_pressed(Key::Enter),
@@ -8692,6 +8859,7 @@ pub fn native_menus(b: &mut crate::menubar::Builder) -> muda::Result<Vec<muda::S
             ),
             &b.item(tr("Le total suit la liste"), A::TotalSuitListe, None),
             &b.item(tr("La colonne se présente"), A::ColonnePresente, None),
+            &b.item(tr("Le tableau se complète"), A::TableauComplete, None),
         ],
     )?;
     let data = Submenu::with_items(
@@ -9025,6 +9193,13 @@ impl CalcApp {
             (
                 A::ColonnePresente,
                 n_("La colonne se présente"),
+                affichage,
+                None,
+                false,
+            ),
+            (
+                A::TableauComplete,
+                n_("Le tableau se complète"),
                 affichage,
                 None,
                 false,

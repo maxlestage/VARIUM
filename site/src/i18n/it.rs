@@ -170,7 +170,7 @@ pub const TEXTES: Textes = Textes {
         },
         Item {
             titre: "La colonna si presenta",
-            texte: "Digitate «\u{a0}Data\u{a0}», «\u{a0}Quantità\u{a0}» o «\u{a0}Importo IVA inclusa\u{a0}» in cima a una colonna: Varium propone con un clic il formato giusto (data, numero intero, valuta, percentuale). Accanto a una quantità e a un prezzo unitario propone anche il totale di ogni riga, =B2*C2; accanto a un imponibile e all'IVA, il lordo, =B2*(1+C2). Le intestazioni sono riconosciute in tutte e sei le lingue.",
+            texte: "Digitate «\u{a0}Data\u{a0}», «\u{a0}Quantità\u{a0}» o «\u{a0}Importo IVA inclusa\u{a0}» in cima a una colonna: Varium propone con un clic il formato giusto (data, numero intero, valuta, percentuale). Accanto a una quantità e a un prezzo unitario propone anche il totale di ogni riga, =B2*C2; accanto a un imponibile e all'IVA, il lordo, =B2*(1+C2). Le intestazioni sono riconosciute in tutte e sei le lingue. Alla fine dell'elenco, propone la riga del totale (somme di importi e quantità, sconto medio) e blocca l'intestazione quando l'elenco supera lo schermo.",
         },
         Item {
             titre: "La presentazione si rilegge",

@@ -255,6 +255,10 @@ pub static T: &[(&str, &str)] = &[
         "Attestation de formation datée du jour",
         "Training certificate dated today",
     ),
+    (
+        "Au bout d'une liste à intitulés, propose la ligne de total (sommes des montants et des quantités, moyenne des pourcentages) et, si la liste dépasse l'écran, l'en-tête figé",
+        "At the end of a list with headings, offers the total row (sums of amounts and quantities, average of percentages) and, if the list is taller than the screen, a frozen header",
+    ),
     ("Au moins…", "At least…"),
     ("Au plus…", "At most…"),
     (
@@ -603,6 +607,7 @@ pub static T: &[(&str, &str)] = &[
         "Comparé au classeur tel qu'il était à l'ouverture (ou au dernier « Repartir d'ici »).",
         "Compared with the workbook as it was when opened (or at the last “Start from here”).",
     ),
+    ("Compléter", "Complete"),
     (
         "Compléter le total : {formule}",
         "Complete the total: {formule}",
@@ -1293,6 +1298,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("L'aperçu apparaît ici.", "The preview appears here."),
     (
+        "L'en-tête reste à l'écran (Ctrl+Z pour annuler)",
+        "The header stays on screen (Ctrl+Z to undo)",
+    ),
+    (
         "L'état actuel du document est gardé dans l'historique sous ce nom, et ne sera jamais effacé automatiquement.",
         "The document's current state is kept in the history under this name and will never be deleted automatically.",
     ),
@@ -1471,6 +1480,11 @@ pub static T: &[(&str, &str)] = &[
         "Mail merge produces one letter per row of a CSV table, with no copying.",
     ),
     ("Le soir, passer en", "In the evening, switch to"),
+    (
+        "Le tableau a sa ligne de total en ligne {ligne} (Ctrl+Z pour annuler)",
+        "The table has its total row on row {ligne} (Ctrl+Z to undo)",
+    ),
+    ("Le tableau se complète", "The table completes itself"),
     ("Le texte commence par…", "Text begins with…"),
     ("Le texte contient…", "Text contains…"),
     ("Le texte finit par…", "Text ends with…"),
@@ -1755,6 +1769,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Ne plus afficher la suggestion dans la barre d'état pour ce classeur.",
         "Stop showing the suggestion in the status bar for this workbook.",
+    ),
+    (
+        "Ne plus le proposer pour ce tableau pendant cette séance",
+        "Don't suggest it again for this table during this session",
     ),
     ("Ne plus proposer", "Stop suggesting"),
     (
@@ -2863,6 +2881,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("elle est vide.", "it is empty."),
     ("en pourcentage", "as a percentage"),
+    (
+        "en-tête figé pour le garder à l'écran",
+        "frozen header to keep it on screen",
+    ),
     ("entier", "integer"),
     ("entre", "between"),
     ("entre {min} et {max}", "between {min} and {max}"),
@@ -2994,6 +3016,14 @@ pub static T: &[(&str, &str)] = &[
     (
         "les {b} premiers caractères de {a}",
         "the first {b} characters of {a}",
+    ),
+    (
+        "ligne de total en ligne {ligne} ({cellule} : {formule})",
+        "total row on row {ligne} ({cellule}: {formule})",
+    ),
+    (
+        "ligne de total en ligne {ligne} ({n} colonnes, dont {cellule} : {formule})",
+        "total row on row {ligne} ({n} columns, including {cellule}: {formule})",
     ),
     ("ligne horizontale", "horizontal line"),
     ("liste numérotée", "numbered list"),
@@ -3868,6 +3898,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "💡 La colonne « {intitule} » se présente : {detail}",
         "💡 The “{intitule}” column introduces itself: {detail}",
+    ),
+    (
+        "💡 Le tableau se complète : {detail}",
+        "💡 The table completes itself: {detail}",
     ),
     ("💬 Commenter la sélection", "💬 Comment on selection"),
     ("📂 Choisir un fichier CSV…", "📂 Choose a CSV File…"),

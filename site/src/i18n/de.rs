@@ -170,7 +170,7 @@ pub const TEXTES: Textes = Textes {
         },
         Item {
             titre: "Die Spalte stellt sich vor",
-            texte: "Geben Sie „Datum“, „Menge“ oder „Betrag brutto“ oben in eine Spalte ein: Varium schlägt mit einem Klick das passende Format vor (Datum, ganze Zahl, Währung, Prozent). Neben einer Menge und einem Einzelpreis schlägt es auch die Summe jeder Zeile vor, =B2*C2; neben Netto und MwSt den Bruttobetrag, =B2*(1+C2). Überschriften werden in allen sechs Sprachen erkannt.",
+            texte: "Geben Sie „Datum“, „Menge“ oder „Betrag brutto“ oben in eine Spalte ein: Varium schlägt mit einem Klick das passende Format vor (Datum, ganze Zahl, Währung, Prozent). Neben einer Menge und einem Einzelpreis schlägt es auch die Summe jeder Zeile vor, =B2*C2; neben Netto und MwSt den Bruttobetrag, =B2*(1+C2). Überschriften werden in allen sechs Sprachen erkannt. Am Ende der Liste schlägt es die Summenzeile vor (Summen der Beträge und Mengen, durchschnittlicher Rabatt) und fixiert die Kopfzeile, wenn die Liste über den Bildschirm hinausgeht.",
         },
         Item {
             titre: "Die Präsentation prüft sich selbst",
