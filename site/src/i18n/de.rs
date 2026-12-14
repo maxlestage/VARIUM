@@ -169,6 +169,10 @@ pub const TEXTES: Textes = Textes {
             texte: "Vor dem Vortrag: Folie → Präsentation prüfen: leere Folien, überlaufender Text, fehlende Bilder, Felder ohne Wert, Rechtschreibfehler und vergessene Notizen. Ein Klick springt zur Folie.",
         },
         Item {
+            titre: "Auch hinten im Saal lesbar",
+            texte: "Folie → Auch hinten im Saal lesbar? Wählen Sie den Raum (Besprechung, Klassenzimmer, Hörsaal) oder seine Maße: Varium sagt, bis wohin jeder Text lesbar ist, findet Farben, die bei Licht verblassen, und zeigt die Folie so, wie die letzte Reihe sie sieht. Ein Klick vergrößert den Text oder erhöht den Kontrast.",
+        },
+        Item {
             titre: "Versionsverlauf",
             texte: "Jedes Speichern bewahrt eine Version des Dokuments; vergleichen Sie sie mit hervorgehobenen Unterschieden und gehen Sie mit einem Klick zurück.",
         },

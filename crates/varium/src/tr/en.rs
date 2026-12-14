@@ -131,6 +131,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Afficher au démarrage", "Show at startup"),
     ("Afficher les modifications", "Show changes"),
+    ("Agrandir", "Enlarge"),
     ("Agrume", "Citrus"),
     ("Aide", "Help"),
     (
@@ -184,6 +185,7 @@ pub static T: &[(&str, &str)] = &[
         "Alterner plein cadre et image encadrée",
         "Alternate full-bleed and framed images",
     ),
+    ("Amphithéâtre", "Auditorium"),
     ("Analyse rapide", "Quick analysis"),
     (
         "Analyse rapide (Ctrl+Q) : totaux, graphiques, mises en forme",
@@ -278,6 +280,7 @@ pub static T: &[(&str, &str)] = &[
         "Aucun tableau croisé dans ce classeur.",
         "No pivot table in this workbook.",
     ),
+    ("Aucun texte à mesurer.", "No text to measure."),
     ("Aucune", "None"),
     ("Aucune commande ne correspond", "No matching command"),
     ("Aucune condition", "No condition"),
@@ -505,6 +508,10 @@ pub static T: &[(&str, &str)] = &[
         "Cliquez sur la pastille de la barre d'état pour corriger.",
         "Click the badge in the status bar to fix.",
     ),
+    (
+        "Cliquez sur une ligne pour aller à la diapositive. Pour une zone du thème, raccourcissez le texte ou répartissez-le sur deux diapositives.",
+        "Click a line to go to the slide. For a theme area, shorten the text or spread it over two slides.",
+    ),
     ("Code QR", "QR code"),
     ("Code QR…", "QR code…"),
     ("Code de {n} × {n} modules", "Code of {n} × {n} modules"),
@@ -669,11 +676,16 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Dans le texte", "Inline"),
     ("Dans le texte : {code}", "In the text: {code}"),
+    (
+        "Dans une salle éclairée, l'image projetée pâlit : les couleurs proches se confondent.",
+        "In a lit room the projected image fades: similar colours blend together.",
+    ),
     ("Date", "Date"),
     ("Date du jour", "Today's Date"),
     ("Date et heure", "Date and time"),
     ("Depuis la diapositive actuelle", "From Current Slide"),
     ("Depuis la première diapositive", "From First Slide"),
+    ("Dernier rang à", "Back row at"),
     (
         "Dernière valeur prévue : {p} (de {lo} à {hi})",
         "Last forecast value: {p} (from {lo} to {hi})",
@@ -801,6 +813,10 @@ pub static T: &[(&str, &str)] = &[
         "Total time: {total}. Save these timings in the presentation?",
     ),
     ("Début", "Start"),
+    (
+        "Décrivez la salle : Varium mesure chaque texte tel qu'on le verra depuis le dernier rang.",
+        "Describe the room: Varium measures every text as it will be seen from the back row.",
+    ),
     ("Défilement machine à écrire", "Typewriter Scrolling"),
     ("Définir", "Set"),
     ("Définir…", "Set…"),
@@ -1177,6 +1193,10 @@ pub static T: &[(&str, &str)] = &[
         "The “curl” command was not found on this computer: download the dictionary with a browser, then use “Import…”.",
     ),
     (
+        "La diapositive courante, à la taille où le dernier rang la voit, si vous regardez votre écran à 60 cm.",
+        "The current slide, at the size the back row sees it, if you look at your screen from 60 cm.",
+    ),
+    (
         "La feuille ne contient pas encore de données à interroger.",
         "The sheet doesn't contain any data to query yet.",
     ),
@@ -1226,6 +1246,7 @@ pub static T: &[(&str, &str)] = &[
     ("Langue", "Language"),
     ("Langue de l'interface", "Interface Language"),
     ("Largeur", "Width"),
+    ("Largeur de l'écran", "Screen width"),
     ("Largeur de la page", "Page Width"),
     ("Largeur des tranches", "Range width"),
     (
@@ -1276,6 +1297,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Le mode concentration (Ctrl+Maj+F) ne laisse que la page et votre texte.",
         "Focus mode (Ctrl+Shift+F) leaves just the page and your text.",
+    ),
+    (
+        "Le plus petit texte se lit jusqu'à {m} m ; le dernier rang est à {d} m.",
+        "The smallest text is readable up to {m} m; the back row is at {d} m.",
     ),
     (
         "Le presse-papiers ne contient pas de texte",
@@ -1398,12 +1423,24 @@ pub static T: &[(&str, &str)] = &[
     ("Linéaire", "Linear"),
     ("Lire à voix haute", "Read aloud"),
     ("Lisibilité", "Readability"),
+    (
+        "Lisible du fond de la salle ?",
+        "Readable from the back of the room?",
+    ),
+    (
+        "Lisible du fond de la salle ?…",
+        "Readable from the back of the room?…",
+    ),
     ("Liste des fonctions", "Function List"),
     ("Liste numérotée", "Numbered List"),
     ("Liste à puces", "Bulleted List"),
     ("Listes", "Lists"),
     ("Livre numérique (.epub)", "E-book (.epub)"),
     ("Logique", "Logical"),
+    (
+        "Lumière allumée pendant la présentation",
+        "Lights on during the presentation",
+    ),
     ("Légal US", "US Legal"),
     (
         "Légende tirée du nom du fichier",
@@ -1442,6 +1479,7 @@ pub static T: &[(&str, &str)] = &[
     ("Maximum", "Maximum"),
     ("Merci !", "Thank you!"),
     ("Message clé", "Key message"),
+    ("Mesurer à nouveau", "Measure again"),
     ("Mettre sous forme de tableau", "Format as table"),
     ("Mettre à jour", "Update"),
     ("Mettre à jour (BCE)", "Update (ECB)"),
@@ -1760,6 +1798,7 @@ pub static T: &[(&str, &str)] = &[
     ("Planning de Gantt", "Gantt schedule"),
     ("Plein écran", "Full Screen"),
     ("Plus", "More"),
+    ("Plus de contraste", "More contrast"),
     ("Pointeur laser (maintenir)", "Laser pointer (hold)"),
     ("Police", "Font"),
     ("Ponctuation", "Punctuation"),
@@ -2010,6 +2049,8 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Sable", "Sand"),
     ("Saisonnalité", "Seasonality"),
+    ("Salle de classe", "Classroom"),
+    ("Salle de réunion", "Meeting room"),
     ("Sans avis", "No opinion"),
     (
         "Sans bonne réponse : c'est un sondage.",
@@ -2095,6 +2136,7 @@ pub static T: &[(&str, &str)] = &[
         "Supprimer les doublons ({n} ligne(s))",
         "Remove duplicates ({n} row(s))",
     ),
+    ("Sur mesure", "Custom"),
     ("Surlignage", "Highlight"),
     (
         "Survolez un choix pour l'aperçu dans la feuille ; cliquez pour l'appliquer.",
@@ -2416,6 +2458,10 @@ pub static T: &[(&str, &str)] = &[
         "Voir ce que deviendraient les totaux si la cellule était vidée.",
         "See what the totals would become if the cell were cleared.",
     ),
+    (
+        "Voir la diapositive depuis le dernier rang",
+        "See the slide from the back row",
+    ),
     ("Votre nom", "Your name"),
     ("Votre question ?", "Your question?"),
     ("Votre remarque…", "Your remark…"),
@@ -2583,6 +2629,7 @@ pub static T: &[(&str, &str)] = &[
         "the server answered {statut}",
     ),
     ("le sous-titre", "the subtitle"),
+    ("le texte de l'objet n° {n}", "the text of object #{n}"),
     ("le titre", "the title"),
     ("lecture {t}", "reading {t}"),
     ("les 10 premiers", "top 10"),
@@ -3010,6 +3057,14 @@ pub static T: &[(&str, &str)] = &[
         "{n} totals follow the list, including {cellule}: {formule} (Ctrl+Z to undo)",
     ),
     ("{n} versions", "{n} versions"),
+    (
+        "{ou} : lettres de {mm} mm sur l'écran, lisibles jusqu'à {m} m seulement.",
+        "{ou}: letters {mm} mm tall on screen, readable up to {m} m only.",
+    ),
+    (
+        "{ou} : trop pâle sur son fond (contraste {ratio} pour 1), il se délave.",
+        "{ou}: too faint on its background (contrast {ratio} to 1), it washes out.",
+    ),
     ("{pages} page", "{pages} page"),
     ("{pages} pages", "{pages} pages"),
     (
@@ -3292,6 +3347,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "✔ Tout est rempli. Exportez le document (Fichier → Exporter) ou terminez.",
         "✔ Everything is filled in. Export the document (File → Export) or finish.",
+    ),
+    (
+        "✔ Tout se lit depuis le dernier rang (le plus petit texte jusqu'à {m} m).",
+        "✔ Everything is readable from the back row (the smallest text up to {m} m).",
     ),
     (
         "✔ Toutes les lignes sont complètes.",
