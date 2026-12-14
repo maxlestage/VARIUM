@@ -21,8 +21,8 @@
 
 use crate::eval::{is_formula, sheet_resolver};
 use crate::format::parse_literal;
-use crate::lexer::RefTok;
-use crate::refs::{CellRef, Range};
+use crate::lexer::{Kind, Op, RefTok, tokenize};
+use crate::refs::{Addr, CellRef, Range};
 use crate::rewrite::{ref_text, rewrite_refs};
 use crate::value::Value;
 use crate::workbook::Workbook;
@@ -158,19 +158,36 @@ impl Workbook {
     }
 }
 
-/// Un total dont la plage s'arrête avant la fin de sa liste : des valeurs tapées
-/// entre la fin de la plage et le total ne sont pas comptées (« B41 n'est pas
-/// compté dans le total B42 »). Arrive quand on colle des lignes au bout d'une
-/// liste, qu'on recopie vers le bas jusqu'au total, ou qu'on a désactivé « Le
-/// total suit la liste ».
+/// Un total qui ne compte pas toute sa liste : des valeurs tapées entre la fin
+/// de la plage et le total (« B41 n'est pas compté dans le total B42 ») — arrive
+/// quand on colle des lignes au bout d'une liste, qu'on recopie vers le bas
+/// jusqu'au total, ou qu'on a désactivé « Le total suit la liste » ; des valeurs
+/// juste sous l'intitulé, avant le début de la plage (ligne insérée en tête,
+/// tri) ; ou une ligne sautée dans une somme en chaîne (`=B2+B3+B5`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TotalIncomplet {
     /// Cellule de la formule.
     pub cellule: CellRef,
     /// Valeurs oubliées, dans l'ordre (au moins une).
     pub oubliees: Vec<CellRef>,
-    /// Formule corrigée, la plage prolongée jusqu'à la dernière valeur oubliée.
+    /// Formule corrigée, la plage prolongée jusqu'à la dernière valeur oubliée
+    /// (ou jusqu'à la première, ou les cases sautées ajoutées).
     pub apres: String,
+    /// Où sont les valeurs oubliées par rapport à la liste comptée.
+    pub place: PlaceOubli,
+}
+
+/// Où se trouvent les valeurs qu'un total oublie.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PlaceOubli {
+    /// Après la plage (collées ou tapées au bout de la liste).
+    Fin,
+    /// Avant la plage, sous l'intitulé (ligne insérée en tête, tri).
+    Debut,
+    /// Sautées au milieu d'une somme en chaîne (`=B2+B3+B5`).
+    Milieu,
+    /// Au début et à la fin à la fois.
+    Plusieurs,
 }
 
 impl Workbook {
@@ -264,7 +281,11 @@ impl Workbook {
             lus.iter()
                 .any(|(a, b)| (a.row..=b.row).contains(&c.row) && (a.col..=b.col).contains(&c.col))
         };
+        if let Some(t) = self.total_en_chaine(sheet, total, input, &meme_feuille) {
+            return Some(t);
+        }
         let mut oubliees: Vec<CellRef> = Vec::new();
+        let (mut en_tete, mut en_fin) = (false, false);
         let apres = rewrite_refs(input, |r: &RefTok, prefix| {
             let end = r.end?;
             if !meme_feuille(r)
@@ -281,46 +302,105 @@ impl Workbook {
             if !vertical && !horizontal {
                 return None;
             }
-            let (debut, fin) = if vertical {
+            let (premier, debut, fin) = if vertical {
                 if s.row > e.row {
                     std::mem::swap(&mut s, &mut e);
                 }
-                (e.row, total.row)
+                (s.row, e.row, total.row)
             } else {
                 if s.col > e.col {
                     std::mem::swap(&mut s, &mut e);
                 }
-                (e.col, total.col)
+                (s.col, e.col, total.col)
             };
-            if fin <= debut.saturating_add(1) || fin - debut > PORTEE {
+            // La plage doit se trouver avant le total (au-dessus ou à gauche).
+            if fin <= debut {
                 return None;
             }
-            let mut trouvees = Vec::new();
-            for i in debut + 1..fin {
-                let c = if vertical {
+            let pos = |i: u32| {
+                if vertical {
                     CellRef::new(i, total.col)
                 } else {
                     CellRef::new(total.row, i)
-                };
+                }
+            };
+            let nombre_tape = |c: CellRef| {
                 let saisie = self.input(sheet, c);
-                if saisie.trim().is_empty() {
-                    continue;
+                !is_formula(saisie) && matches!(self.value(sheet, c), Value::Number(_))
+            };
+
+            // Fin de liste : des nombres tapés entre la plage et le total.
+            let mut bas = Vec::new();
+            if fin - debut > 1 && fin - debut <= PORTEE {
+                for i in debut + 1..fin {
+                    let c = pos(i);
+                    if self.input(sheet, c).trim().is_empty() {
+                        continue;
+                    }
+                    if !nombre_tape(c) || deja_lue(c) {
+                        bas.clear();
+                        break;
+                    }
+                    bas.push(c);
                 }
-                if is_formula(saisie) || !matches!(self.value(sheet, c), Value::Number(_)) {
-                    return None;
-                }
-                if deja_lue(c) {
-                    return None;
-                }
-                trouvees.push(c);
             }
-            let derniere = *trouvees.last()?;
-            if vertical {
-                e.row = derniere.row;
-            } else {
-                e.col = derniere.col;
+
+            // Tête de liste : des nombres tapés juste au-dessus de la plage (à
+            // gauche en ligne), d'un seul tenant, sous un intitulé en texte.
+            // Sans intitulé (bord de la feuille, case vide, formule), rien : le
+            // nombre du dessus peut être un budget ou un report voulu à part.
+            let mut haut = Vec::new();
+            let mut i = premier;
+            let sous_intitule = loop {
+                if i == 0 || premier - i >= PORTEE {
+                    break false;
+                }
+                i -= 1;
+                let c = pos(i);
+                let saisie = self.input(sheet, c);
+                if saisie.trim().is_empty() || is_formula(saisie) {
+                    break false;
+                }
+                match self.value(sheet, c) {
+                    Value::Text(_) => break true,
+                    Value::Number(_) if !deja_lue(c) => haut.push(c),
+                    _ => break false,
+                }
+            };
+            if !sous_intitule {
+                haut.clear();
             }
-            for c in trouvees {
+            // Une année tapée sous le titre (« Ventes » puis 2024) est un
+            // intitulé, pas une valeur, sauf si la liste elle-même est faite
+            // d'années.
+            let annee = |c: CellRef| {
+                matches!(self.value(sheet, c), Value::Number(n)
+                    if n.fract() == 0.0 && (1900.0..=2100.0).contains(&n))
+            };
+            if haut.last().is_some_and(|&c| annee(c)) && !annee(pos(premier)) {
+                haut.pop();
+            }
+
+            if haut.is_empty() && bas.is_empty() {
+                return None;
+            }
+            if let Some(&premiere) = haut.last() {
+                en_tete = true;
+                if vertical {
+                    s.row = premiere.row;
+                } else {
+                    s.col = premiere.col;
+                }
+            }
+            if let Some(&derniere) = bas.last() {
+                en_fin = true;
+                if vertical {
+                    e.row = derniere.row;
+                } else {
+                    e.col = derniere.col;
+                }
+            }
+            for c in haut.into_iter().chain(bas) {
                 if !oubliees.contains(&c) {
                     oubliees.push(c);
                 }
@@ -335,6 +415,97 @@ impl Workbook {
             cellule: total,
             oubliees,
             apres,
+            place: match (en_tete, en_fin) {
+                (true, false) => PlaceOubli::Debut,
+                (false, true) => PlaceOubli::Fin,
+                _ => PlaceOubli::Plusieurs,
+            },
+        })
+    }
+
+    /// Un total écrit en chaîne (`=B2+B3+B5`) qui saute une ligne de sa liste :
+    /// au moins trois cellules seules de la même feuille, dans la colonne du
+    /// total et au-dessus de lui (ou dans sa ligne, à sa gauche), écrites dans
+    /// l'ordre et reliées par `+` uniquement ; chaque case sautée est vide ou un
+    /// nombre tapé (jamais un texte ni une formule), et les cases oubliées sont
+    /// moins nombreuses que la moitié des cases comptées (`=B2+B4+B6`, une ligne
+    /// sur deux, est voulu). La correction ajoute les cases oubliées à leur place.
+    fn total_en_chaine(
+        &self,
+        sheet: usize,
+        total: CellRef,
+        input: &str,
+        meme_feuille: &dyn Fn(&RefTok) -> bool,
+    ) -> Option<TotalIncomplet> {
+        let toks = tokenize(input);
+        if toks.len() < 5 || toks.len().is_multiple_of(2) {
+            return None;
+        }
+        // (fin du jeton dans le texte, adresse)
+        let mut refs: Vec<(usize, Addr)> = Vec::new();
+        for (k, t) in toks.iter().enumerate() {
+            match (&t.kind, k % 2) {
+                (Kind::Ref(r), 0) if r.end.is_none() && meme_feuille(r) => {
+                    if r.start.all_rows || r.start.all_cols {
+                        return None;
+                    }
+                    refs.push((t.end, r.start));
+                }
+                (Kind::Op(Op::Add), 1) => {}
+                _ => return None,
+            }
+        }
+        let vertical = refs
+            .iter()
+            .all(|(_, a)| a.col == total.col && a.row < total.row);
+        let horizontal = refs
+            .iter()
+            .all(|(_, a)| a.row == total.row && a.col < total.col);
+        let rang = |a: &Addr| if vertical { a.row } else { a.col };
+        if !(vertical || horizontal) || refs.windows(2).any(|w| rang(&w[0].1) >= rang(&w[1].1)) {
+            return None;
+        }
+        let premier = rang(&refs[0].1);
+        let dernier = rang(&refs[refs.len() - 1].1);
+        if dernier - premier > PORTEE {
+            return None;
+        }
+        let mut oubliees = Vec::new();
+        let mut apres = String::with_capacity(input.len() + 8);
+        let mut copie = 0;
+        for w in refs.windows(2) {
+            let ((fin, a), (_, b)) = (w[0], w[1]);
+            apres.push_str(input.get(copie..fin)?);
+            copie = fin;
+            for i in rang(&a) + 1..rang(&b) {
+                let mut x = a;
+                if vertical {
+                    x.row = i;
+                } else {
+                    x.col = i;
+                }
+                let c = x.cell();
+                let saisie = self.input(sheet, c);
+                if saisie.trim().is_empty() {
+                    continue;
+                }
+                if is_formula(saisie) || !matches!(self.value(sheet, c), Value::Number(_)) {
+                    return None;
+                }
+                oubliees.push(c);
+                apres.push('+');
+                apres.push_str(&x.text());
+            }
+        }
+        apres.push_str(input.get(copie..)?);
+        if oubliees.is_empty() || oubliees.len() * 2 >= refs.len() {
+            return None;
+        }
+        Some(TotalIncomplet {
+            cellule: total,
+            oubliees,
+            apres,
+            place: PlaceOubli::Milieu,
         })
     }
 }
@@ -502,6 +673,7 @@ mod tests {
                 cellule: c("B7"),
                 oubliees: vec![c("B5"), c("B6")],
                 apres: "=SOMME(B2:B6)".into(),
+                place: PlaceOubli::Fin,
             }]
         );
         assert_eq!(wb.total_incomplet(0, c("B7")), Some(t[0].clone()));
@@ -601,5 +773,153 @@ mod tests {
         assert!(wb.prolonger_totaux_vers(0, zone).is_empty());
         assert_eq!(wb.input(0, c("B7")), "=SOMME(B2:B4)");
         assert!(wb.prolonger_totaux_vers(5, zone).is_empty());
+    }
+
+    #[test]
+    fn total_qui_oublie_la_tete_de_la_liste() {
+        // Une ligne insérée sous l'intitulé, puis remplie : le total part trop bas.
+        let mut wb = depenses();
+        wb.insert_rows(0, 1, 1);
+        assert_eq!(wb.input(0, c("B7")), "=SOMME(B3:B5)");
+        wb.set_input(0, c("A2"), "Loyer");
+        wb.set_input(0, c("B2"), "700");
+        let t = wb.totaux_incomplets(0);
+        assert_eq!(
+            t,
+            vec![TotalIncomplet {
+                cellule: c("B7"),
+                oubliees: vec![c("B2")],
+                apres: "=SOMME(B2:B5)".into(),
+                place: PlaceOubli::Debut,
+            }]
+        );
+        // Collée en tête : le total suit aussi.
+        let zone = Range {
+            start: c("A2"),
+            end: c("B2"),
+        };
+        assert_eq!(wb.prolonger_totaux_vers(0, zone).len(), 1);
+        assert_eq!(wb.value(0, c("B7")), Value::Number(750.0));
+        assert!(wb.totaux_incomplets(0).is_empty());
+    }
+
+    #[test]
+    fn total_qui_oublie_la_tete_et_la_fin() {
+        let mut wb = depenses();
+        wb.set_input(0, c("B6"), "=SOMME(B3:B4)");
+        wb.set_input(0, c("B5"), "4");
+        let t = wb.totaux_incomplets(0);
+        assert_eq!(t.len(), 1);
+        assert_eq!(t[0].oubliees, vec![c("B2"), c("B5")]);
+        assert_eq!(t[0].apres, "=SOMME(B2:B5)");
+        assert_eq!(t[0].place, PlaceOubli::Plusieurs);
+        // En ligne : intitulé à gauche, première valeur oubliée.
+        let mut wb = Workbook::new();
+        wb.set_input(0, c("A2"), "Ventes");
+        for (col, v) in ["10", "20", "30"].iter().enumerate() {
+            wb.set_input(0, CellRef::new(1, col as u32 + 1), v);
+        }
+        wb.set_input(0, c("E2"), "=SUM($C2:$D2)");
+        let t = wb.totaux_incomplets(0);
+        assert_eq!(t[0].apres, "=SUM($B2:$D2)");
+        assert_eq!(t[0].place, PlaceOubli::Debut);
+    }
+
+    #[test]
+    fn tete_de_liste_douteuse_pas_signalee() {
+        let cas: &[(&str, &str, &str)] = &[
+            // Pas d'intitulé au-dessus : un budget ou un report voulu à part.
+            ("", "1000", "=SOMME(B3:B4)"),
+            // Une case vide entre l'intitulé et la valeur.
+            ("Montant", "", "=SOMME(B3:B4)"),
+            // Une formule (sous-total, report) au-dessus.
+            ("Montant", "=1+1", "=SOMME(B3:B4)"),
+            // La valeur est déjà comptée autrement.
+            ("Montant", "12", "=B2+SOMME(B3:B4)"),
+            ("Montant", "12", "=SOMME(B3:B4)-B2"),
+            // Une année sous le titre est un intitulé.
+            ("Ventes", "2024", "=SOMME(B3:B4)"),
+        ];
+        for (b1, b2, total) in cas {
+            let mut wb = Workbook::new();
+            wb.set_input(0, c("B1"), b1);
+            wb.set_input(0, c("B2"), b2);
+            wb.set_input(0, c("B3"), "30");
+            wb.set_input(0, c("B4"), "8");
+            wb.set_input(0, c("B5"), total);
+            assert!(wb.totaux_incomplets(0).is_empty(), "{b1} / {b2} / {total}");
+        }
+        // Une liste d'années reste une liste : l'année oubliée est signalée.
+        let mut wb = Workbook::new();
+        wb.set_input(0, c("B1"), "Année");
+        for (r, v) in ["2021", "2022", "2023"].iter().enumerate() {
+            wb.set_input(0, CellRef::new(r as u32 + 1, 1), v);
+        }
+        wb.set_input(0, c("B5"), "=MAX(B3:B4)");
+        assert_eq!(wb.totaux_incomplets(0)[0].oubliees, vec![c("B2")]);
+        // Total au-dessus de sa liste : rien.
+        let mut wb = depenses();
+        wb.set_input(0, c("B6"), "");
+        wb.set_input(0, c("B1"), "=SOMME(B3:B4)");
+        assert!(wb.totaux_incomplets(0).is_empty());
+    }
+
+    #[test]
+    fn somme_en_chaine_qui_saute_une_ligne() {
+        let mut wb = depenses();
+        wb.set_input(0, c("B5"), "50");
+        wb.set_input(0, c("B6"), "=B2 + B3+B5");
+        let t = wb.totaux_incomplets(0);
+        assert_eq!(
+            t,
+            vec![TotalIncomplet {
+                cellule: c("B6"),
+                oubliees: vec![c("B4")],
+                apres: "=B2 + B3+B4+B5".into(),
+                place: PlaceOubli::Milieu,
+            }]
+        );
+        // Avec des `$`, en ligne, une case vide tolérée.
+        let mut wb = Workbook::new();
+        for (col, v) in ["1", "2", "", "4", "5", "6"].iter().enumerate() {
+            wb.set_input(0, CellRef::new(0, col as u32), v);
+        }
+        wb.set_input(0, c("H1"), "=$A$1+$B$1+$E$1+$F$1");
+        let t = wb.totaux_incomplets(0);
+        assert_eq!(t[0].oubliees, vec![c("D1")]);
+        assert_eq!(t[0].apres, "=$A$1+$B$1+$D$1+$E$1+$F$1");
+    }
+
+    #[test]
+    fn sommes_en_chaine_voulues_pas_signalees() {
+        let cas = [
+            // Une ligne sur deux (quantité / prix…).
+            "=B2+B4+B6",
+            // Seulement deux cases : un choix.
+            "=B2+B5",
+            // Autre opération, ordre différent, autre colonne, plage.
+            "=B2+B3-B5",
+            "=B5+B3+B2",
+            "=B2+B3+C5",
+            "=B2+B3+SOMME(B5:B5)",
+            "=-B2+B3+B5",
+            // Rien n'est sauté.
+            "=B2+B3+B4+B5",
+        ];
+        for total in cas {
+            let mut wb = depenses();
+            wb.set_input(0, c("B5"), "50");
+            wb.set_input(0, c("B6"), "7");
+            wb.set_input(0, c("B7"), total);
+            assert!(wb.totaux_incomplets(0).is_empty(), "{total}");
+        }
+        // Une case sautée qui est un texte ou une formule : voulu.
+        for entre in ["Remise", "=B2*2"] {
+            let mut wb = depenses();
+            wb.set_input(0, c("B4"), entre);
+            wb.set_input(0, c("B5"), "50");
+            wb.set_input(0, c("B6"), "=B2+B3+B5");
+            assert!(wb.totaux_incomplets(0).is_empty(), "{entre}");
+        }
     }
 }

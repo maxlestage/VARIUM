@@ -4,7 +4,8 @@
 //! `#DIV/0!`…), nombres écrits comme du texte (la somme les ignorerait), formules qui
 //! ne suivent pas leurs voisines (une recopie oubliée) ou valeur tapée à la main au
 //! milieu d'une colonne de formules, lignes en double, totaux qui oublient les
-//! dernières valeurs de leur liste. Le contrôle ne modifie rien et
+//! dernières valeurs de leur liste, les premières (ligne insérée en tête) ou une
+//! ligne au milieu (`=B2+B3+B5`). Le contrôle ne modifie rien et
 //! ne bloque jamais : il donne la liste, l'utilisateur décide.
 //!
 //! « Corriger en un clic » : [`Workbook::corriger`] et [`Workbook::corriger_tout`]
@@ -19,6 +20,7 @@ use crate::format::{NumberFormat, parse_number};
 use crate::import::number_input;
 use crate::refs::CellRef;
 use crate::rewrite::shift_formula;
+use crate::suit::PlaceOubli;
 use crate::value::{CalcError, Value};
 use crate::workbook::Workbook;
 
@@ -78,6 +80,8 @@ pub enum Remarque {
         cellule: CellRef,
         oubliees: Vec<CellRef>,
         attendue: String,
+        /// Où sont les valeurs oubliées (fin, tête ou milieu de la liste).
+        place: PlaceOubli,
     },
 }
 
@@ -500,6 +504,7 @@ impl Workbook {
                     cellule: t.cellule,
                     oubliees: t.oubliees,
                     attendue: t.apres,
+                    place: t.place,
                 });
             }
         }
@@ -870,6 +875,7 @@ mod tests {
                 cellule: CellRef::new(4, 1),
                 oubliees: vec![CellRef::new(3, 1)],
                 attendue: "=SOMME(B2:B4)".into(),
+                place: PlaceOubli::Fin,
             }]
         );
         assert!(r[0].grave() && r[0].corrigeable());

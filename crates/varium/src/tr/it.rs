@@ -637,6 +637,10 @@ pub static T: &[(&str, &str)] = &[
         "Confrontato con la cartella com'era all'apertura (o all'ultimo «Ripartire da qui»).",
     ),
     (
+        "Compléter le total : {formule}",
+        "Completa il totale: {formule}",
+    ),
+    (
         "Compte les mots du texte (sans les mots courants)",
         "Conta le parole del testo (senza le parole comuni)",
     ),
@@ -3194,8 +3198,24 @@ pub static T: &[(&str, &str)] = &[
         "{lieu}: questo totale non conta gli ultimi {n} valori del suo elenco ({cellules}).",
     ),
     (
+        "{lieu} : ce total ne compte pas les {n} premières valeurs de sa liste ({cellules}).",
+        "{lieu}: questo totale non conta i primi {n} valori del suo elenco ({cellules}).",
+    ),
+    (
+        "{lieu} : ce total ne compte pas {cellule}, en tête de sa liste.",
+        "{lieu}: questo totale non conta {cellule}, in cima al suo elenco.",
+    ),
+    (
         "{lieu} : ce total ne compte pas {cellule}, tapée juste après sa liste.",
         "{lieu}: questo totale non conta {cellule}, digitata subito dopo il suo elenco.",
+    ),
+    (
+        "{lieu} : ce total ne compte pas {n} valeurs de sa liste ({cellules}).",
+        "{lieu}: questo totale non conta {n} valori del suo elenco ({cellules}).",
+    ),
+    (
+        "{lieu} : ce total saute {cellule}, au milieu de sa liste.",
+        "{lieu}: questo totale salta {cellule}, a metà del suo elenco.",
     ),
     (
         "{lieu} : erreur {code} — {explication}",

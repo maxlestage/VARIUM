@@ -625,6 +625,10 @@ pub static T: &[(&str, &str)] = &[
         "Comparado con el libro tal como estaba al abrirlo (o en el último «Empezar desde aquí»).",
     ),
     (
+        "Compléter le total : {formule}",
+        "Completar el total: {formule}",
+    ),
+    (
         "Compte les mots du texte (sans les mots courants)",
         "Cuenta las palabras del texto (sin las palabras comunes)",
     ),
@@ -3203,8 +3207,24 @@ pub static T: &[(&str, &str)] = &[
         "{lieu}: este total no cuenta los {n} últimos valores de su lista ({cellules}).",
     ),
     (
+        "{lieu} : ce total ne compte pas les {n} premières valeurs de sa liste ({cellules}).",
+        "{lieu}: este total no cuenta los {n} primeros valores de su lista ({cellules}).",
+    ),
+    (
+        "{lieu} : ce total ne compte pas {cellule}, en tête de sa liste.",
+        "{lieu}: este total no cuenta {cellule}, al principio de su lista.",
+    ),
+    (
         "{lieu} : ce total ne compte pas {cellule}, tapée juste après sa liste.",
         "{lieu}: este total no cuenta {cellule}, escrita justo después de su lista.",
+    ),
+    (
+        "{lieu} : ce total ne compte pas {n} valeurs de sa liste ({cellules}).",
+        "{lieu}: este total no cuenta {n} valores de su lista ({cellules}).",
+    ),
+    (
+        "{lieu} : ce total saute {cellule}, au milieu de sa liste.",
+        "{lieu}: este total se salta {cellule}, en medio de su lista.",
     ),
     (
         "{lieu} : erreur {code} — {explication}",

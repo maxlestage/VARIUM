@@ -17,8 +17,8 @@ use varium_calc::{
     Answer, BinOp, CalcError, CellFormat, CellRef, Clip, ColumnFilter, CompareOp, CondFormat,
     CondRule, CondStyle, ErrorCause, FilterCondition, FormulaNode, FunctionCategory, FunctionInfo,
     HAlign, NumberFormat, Operation, PasteOptions, PasteWhat, PivotAgg, PivotCell, PivotError,
-    PivotField, PivotFilter, PivotGroup, PivotTable, PivotValue, QuestionError, QuickFormat,
-    QuickTotal, Range, Remarque, TotalProlonge, Value, Workbook,
+    PivotField, PivotFilter, PivotGroup, PivotTable, PivotValue, PlaceOubli, QuestionError,
+    QuickFormat, QuickTotal, Range, Remarque, TotalProlonge, Value, Workbook,
 };
 use varium_calc::{Dependant, Explication, Impact, NatureChangement, Repere, SourceChangee};
 
@@ -5493,28 +5493,53 @@ fn remarque_texte(wb: &Workbook, r: &Remarque) -> String {
             feuille,
             cellule,
             oubliees,
+            place,
             ..
         } => {
             let lieu = lieu(*feuille, *cellule);
-            match oubliees.as_slice() {
-                [seule] => trf!(
+            let cellules = match oubliees.as_slice() {
+                [premiere, .., derniere] if oubliees.len() > 3 => {
+                    format!("{} … {}", premiere.name(), derniere.name())
+                }
+                _ => oubliees
+                    .iter()
+                    .map(CellRef::name)
+                    .collect::<Vec<_>>()
+                    .join(", "),
+            };
+            match (oubliees.as_slice(), place) {
+                ([seule], PlaceOubli::Fin) => trf!(
                     "{lieu} : ce total ne compte pas {cellule}, tapée juste après sa liste.",
                     lieu = lieu,
                     cellule = seule.name()
                 ),
-                _ => trf!(
+                ([seule], PlaceOubli::Debut) => trf!(
+                    "{lieu} : ce total ne compte pas {cellule}, en tête de sa liste.",
+                    lieu = lieu,
+                    cellule = seule.name()
+                ),
+                ([seule], _) => trf!(
+                    "{lieu} : ce total saute {cellule}, au milieu de sa liste.",
+                    lieu = lieu,
+                    cellule = seule.name()
+                ),
+                (_, PlaceOubli::Fin) => trf!(
                     "{lieu} : ce total ne compte pas les {n} dernières valeurs de sa liste ({cellules}).",
                     lieu = lieu,
                     n = oubliees.len(),
-                    cellules = match oubliees.as_slice() {
-                        [premiere, .., derniere] if oubliees.len() > 3 =>
-                            format!("{} … {}", premiere.name(), derniere.name()),
-                        _ => oubliees
-                            .iter()
-                            .map(CellRef::name)
-                            .collect::<Vec<_>>()
-                            .join(", "),
-                    }
+                    cellules = cellules
+                ),
+                (_, PlaceOubli::Debut) => trf!(
+                    "{lieu} : ce total ne compte pas les {n} premières valeurs de sa liste ({cellules}).",
+                    lieu = lieu,
+                    n = oubliees.len(),
+                    cellules = cellules
+                ),
+                _ => trf!(
+                    "{lieu} : ce total ne compte pas {n} valeurs de sa liste ({cellules}).",
+                    lieu = lieu,
+                    n = oubliees.len(),
+                    cellules = cellules
                 ),
             }
         }
@@ -5529,8 +5554,13 @@ fn correction_texte(r: &Remarque) -> String {
         Remarque::FormuleIncoherente { attendue, .. } | Remarque::ValeurTapee { attendue, .. } => {
             trf!("Remplacer par {formule}", formule = attendue)
         }
+        Remarque::TotalIncomplet {
+            attendue,
+            place: PlaceOubli::Fin,
+            ..
+        } => trf!("Prolonger le total : {formule}", formule = attendue),
         Remarque::TotalIncomplet { attendue, .. } => {
-            trf!("Prolonger le total : {formule}", formule = attendue)
+            trf!("Compléter le total : {formule}", formule = attendue)
         }
         Remarque::LigneEnDouble { .. } => {
             tr("Supprimer cette ligne (gardée si des formules l'utilisent).").to_string()
