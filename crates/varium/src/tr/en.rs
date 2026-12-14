@@ -68,6 +68,7 @@ pub static T: &[(&str, &str)] = &[
     ("(Tout sélectionner)", "(Select all)"),
     ("(aucun)", "(none)"),
     ("(pas de notes)", "(no notes)"),
+    ("(suite)", "(continued)"),
     ("(vide)", "(empty)"),
     ("(vides)", "(blanks)"),
     ("**gras**  *italique*", "**bold**  *italic*"),
@@ -186,6 +187,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Aller à la diapositive {n} (Entrée)",
         "Go to slide {n} (Enter)",
+    ),
+    (
+        "Allégez-la ou gardez-en une partie pour l'oral.",
+        "Trim it or keep part of it for what you say aloud.",
     ),
     (
         "Alterner plein cadre et image encadrée",
@@ -794,9 +799,21 @@ pub static T: &[(&str, &str)] = &[
     ("Diapositive précédente", "Previous slide"),
     ("Diapositive suivante", "Next slide"),
     ("Diapositive {n}", "Slide {n}"),
+    (
+        "Diapositive {n} : {duree}, {fois} fois la durée habituelle ({med}).",
+        "Slide {n}: {duree}, {fois} times the usual length ({med}).",
+    ),
+    (
+        "Diapositive {n} scindée en deux (Ctrl+Z pour revenir).",
+        "Slide {n} split in two (Ctrl+Z to undo).",
+    ),
     ("Diapositive « Partager »", "“Share” slide"),
     ("Diapositive « Partager »…", "“Share” slide…"),
     ("Diapositives par page", "Slides per page"),
+    (
+        "Diapositives {a} et {b} fusionnées (Ctrl+Z pour revenir).",
+        "Slides {a} and {b} merged (Ctrl+Z to undo).",
+    ),
     (
         "Dictionnaire Hunspell ou extension LibreOffice",
         "Hunspell dictionary or LibreOffice extension",
@@ -1312,6 +1329,10 @@ pub static T: &[(&str, &str)] = &[
         "The caption is numbered automatically; a cross-reference (Insert → Cross-reference…) follows its number.",
     ),
     (
+        "La moitié du contenu part sur une nouvelle diapositive juste après, au même titre suivi de « (suite) ».",
+        "Half of the content moves to a new slide right after, with the same title followed by “(continued)”.",
+    ),
+    (
         "La présentation est déjà harmonieuse",
         "The presentation is already consistent",
     ),
@@ -1371,6 +1392,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Le classeur se relit tout seul : rien à signaler.",
         "The workbook proofreads itself: nothing to report.",
+    ),
+    (
+        "Le contenu de la seconde rejoint la première ; son titre devient une ligne en gras.",
+        "The second one's content joins the first; its title becomes a bold line.",
     ),
     (
         "Le courriel de relance est déjà rédigé : vérifiez-le, puis envoyez-le",
@@ -2185,6 +2210,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Rose", "Pink"),
     ("Rotation", "Rotation"),
+    (
+        "Rythme régulier : aucune diapositive ne s'éternise ni ne passe en coup de vent.",
+        "Steady pace: no slide drags on or flashes by.",
+    ),
     ("Règles de catégories", "Category rules"),
     ("Règles de catégories…", "Category rules…"),
     ("Règles par défaut", "Default rules"),
@@ -2341,6 +2370,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Survolez un choix pour l'aperçu dans la feuille ; cliquez pour l'appliquer.",
         "Hover a choice to preview it in the sheet; click to apply it.",
+    ),
+    (
+        "Survolées : diapositive(s) {liste}. Le public a-t-il le temps de les lire ?",
+        "Rushed: slide(s) {liste}. Does the audience have time to read them?",
     ),
     ("Sélection actuelle", "Current selection"),
     (
@@ -3686,6 +3719,7 @@ pub static T: &[(&str, &str)] = &[
         "⚡ Remplissage instantané : {n} cellules proposées — Entrée pour accepter, Échap pour annuler",
         "⚡ Flash Fill: {n} cells suggested — Enter to accept, Esc to cancel",
     ),
+    ("✂ Scinder en deux", "✂ Split in two"),
     ("✉ Ouvrir la messagerie", "✉ Open mail app"),
     ("✉ Préparer le courriel…", "✉ Prepare the email…"),
     ("✉ Publipostage", "✉ Mail Merge"),
@@ -3746,6 +3780,7 @@ pub static T: &[(&str, &str)] = &[
     ("⤓ Saut de page", "⤓ Page Break"),
     ("⤓ Télécharger", "⤓ Download"),
     ("⬟ Forme", "⬟ Shape"),
+    ("🎭 Le trac en moins", "🎭 Less stage fright"),
     ("🎭 Répétition générale", "🎭 Dress rehearsal"),
     (
         "🎭 Répétition générale — arrêt {k} sur {n}",
@@ -3785,6 +3820,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "🔔 Me proposer de relancer si le devis reste sans réponse dans {n} jours",
         "🔔 Offer a follow-up if the quote gets no answer within {n} days",
+    ),
+    (
+        "🔗 Fusionner les diapositives {a} et {b}",
+        "🔗 Merge slides {a} and {b}",
     ),
     ("🖥 Présentateur", "🖥 Presenter"),
     ("🖼 Image", "🖼 Image"),

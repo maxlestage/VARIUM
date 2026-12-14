@@ -252,6 +252,21 @@ struct Rehearsal {
     started: f64,
 }
 
+/// « 2,5 » ou « 4 » : combien de fois la durée habituelle (une décimale sous 3).
+fn fois(r: f64) -> String {
+    let s = if r < 3.0 {
+        format!("{r:.1}")
+    } else {
+        format!("{}", r.round() as i64)
+    };
+    // Virgule décimale partout sauf en anglais.
+    if crate::tr::lang() == varium_core::Lang::En {
+        s
+    } else {
+        s.replace('.', ",")
+    }
+}
+
 /// Couleurs du stylo (touches 1 à 4).
 const INK: [Color32; 4] = [
     Color32::from_rgb(0xE5, 0x2B, 0x2B),
@@ -3309,14 +3324,20 @@ impl SlidesApp {
         self.salle_window(ctx);
     }
 
-    /// Après une répétition : garder le minutage ?
+    /// Après une répétition : garder le minutage ? Avec « Le trac en moins » :
+    /// les diapositives où l'on s'attarde ou que l'on survole, et de quoi les
+    /// scinder ou les fusionner d'un clic.
     fn rehearsed_dialog(&mut self, ctx: &egui::Context) {
         let Some(times) = self.rehearsed.clone() else {
             return;
         };
         let total: f64 = times.iter().sum();
+        let rythme = self.deck.rythme(&times);
         let mut garder = false;
         let mut fermer = false;
+        let mut action = None;
+        let orange = Color32::from_rgb(0xE0, 0x7B, 0x00);
+        let bleu = Color32::from_rgb(0x2F, 0x74, 0xD6);
         crate::tactile::fenetre(egui::Window::new(tr("Minutage répété")), ctx)
             .collapsible(false)
             .resizable(false)
@@ -3327,22 +3348,98 @@ impl SlidesApp {
                     total = format_duration(total as f32)
                 ));
                 ui.add_space(4.0);
-                egui::Grid::new("minutage-repete")
-                    .striped(true)
+                egui::ScrollArea::vertical()
+                    .max_height(260.0)
                     .show(ui, |ui| {
-                        for (k, t) in times.iter().enumerate().take(40) {
-                            ui.label(format!("{}", k + 1));
+                        egui::Grid::new("minutage-repete")
+                            .striped(true)
+                            .show(ui, |ui| {
+                                for (k, t) in times.iter().enumerate().take(200) {
+                                    ui.label(format!("{}", k + 1));
+                                    ui.label(
+                                        self.deck
+                                            .slides
+                                            .get(k)
+                                            .map(|s| s.label())
+                                            .unwrap_or_default(),
+                                    );
+                                    let mut d = RichText::new(format_duration(*t as f32)).monospace();
+                                    if rythme.longues.iter().any(|l| l.slide == k) {
+                                        d = d.color(orange).strong();
+                                    } else if rythme.eclairs.contains(&k) {
+                                        d = d.color(bleu);
+                                    }
+                                    ui.label(d);
+                                    ui.end_row();
+                                }
+                            });
+                    });
+                ui.add_space(6.0);
+                ui.label(RichText::new(tr("🎭 Le trac en moins")).strong());
+                if rythme.is_empty() {
+                    ui.label(
+                        RichText::new(tr(
+                            "Rythme régulier : aucune diapositive ne s'éternise ni ne passe en coup de vent.",
+                        ))
+                        .weak(),
+                    );
+                }
+                for l in &rythme.longues {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(RichText::new("●").color(orange));
+                        ui.label(trf!(
+                            "Diapositive {n} : {duree}, {fois} fois la durée habituelle ({med}).",
+                            n = l.slide + 1,
+                            duree = format_duration(l.secs as f32),
+                            fois = fois(l.ratio),
+                            med = format_duration(rythme.mediane as f32)
+                        ));
+                        if l.scindable {
+                            if ui
+                                .button(tr("✂ Scinder en deux"))
+                                .on_hover_text(tr(
+                                    "La moitié du contenu part sur une nouvelle diapositive juste après, au même titre suivi de « (suite) ».",
+                                ))
+                                .clicked()
+                            {
+                                action = Some((true, l.slide));
+                            }
+                        } else {
                             ui.label(
-                                self.deck
-                                    .slides
-                                    .get(k)
-                                    .map(|s| s.label())
-                                    .unwrap_or_default(),
+                                RichText::new(tr("Allégez-la ou gardez-en une partie pour l'oral."))
+                                    .small()
+                                    .weak(),
                             );
-                            ui.label(RichText::new(format_duration(*t as f32)).monospace());
-                            ui.end_row();
                         }
                     });
+                }
+                if !rythme.eclairs.is_empty() {
+                    let liste = rythme
+                        .eclairs
+                        .iter()
+                        .map(|k| (k + 1).to_string())
+                        .collect::<Vec<_>>()
+                        .join(", ");
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(RichText::new("●").color(bleu));
+                        ui.label(trf!(
+                            "Survolées : diapositive(s) {liste}. Le public a-t-il le temps de les lire ?",
+                            liste
+                        ));
+                    });
+                    for &a in &rythme.fusions {
+                        if ui
+                            .button(trf!("🔗 Fusionner les diapositives {a} et {b}", a = a + 1, b = a + 2))
+                            .on_hover_text(tr(
+                                "Le contenu de la seconde rejoint la première ; son titre devient une ligne en gras.",
+                            ))
+                            .clicked()
+                        {
+                            action = Some((false, a));
+                        }
+                    }
+                }
+                ui.add_space(4.0);
                 ui.checkbox(
                     &mut self.deck.auto_advance,
                     tr("Avancer automatiquement selon le minutage"),
@@ -3356,6 +3453,45 @@ impl SlidesApp {
                     }
                 });
             });
+        if let Some((scinder, i)) = action {
+            let now = ctx.input(|i| i.time);
+            self.snapshot(now, false);
+            let mut times = times;
+            let fait = if scinder {
+                let ok = self.deck.scinder(i, tr("(suite)")).is_some();
+                if ok {
+                    varium_slides::temps_apres_scission(&mut times, i);
+                }
+                ok
+            } else {
+                let ok = self.deck.fusionner_suivante(i);
+                if ok {
+                    varium_slides::temps_apres_fusion(&mut times, i);
+                }
+                ok
+            };
+            if fait {
+                self.current = i;
+                self.rehearsed = Some(times);
+                self.notify(
+                    ctx,
+                    if scinder {
+                        trf!(
+                            "Diapositive {n} scindée en deux (Ctrl+Z pour revenir).",
+                            n = i + 1
+                        )
+                    } else {
+                        trf!(
+                            "Diapositives {a} et {b} fusionnées (Ctrl+Z pour revenir).",
+                            a = i + 1,
+                            b = i + 2
+                        )
+                    },
+                    false,
+                );
+            }
+            return;
+        }
         if garder {
             let now = ctx.input(|i| i.time);
             let auto = self.deck.auto_advance;
