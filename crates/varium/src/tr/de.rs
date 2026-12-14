@@ -711,6 +711,7 @@ pub static T: &[(&str, &str)] = &[
         "Courrier avec objet, montant et mensualité calculée",
         "Brief mit Betreff, Betrag und berechneter Monatsrate",
     ),
+    ("Courtois", "Höflich"),
     ("Coût réduit", "Reduzierte Kosten"),
     ("Craie", "Kreide"),
     (
@@ -767,6 +768,7 @@ pub static T: &[(&str, &str)] = &[
     ("Date et heure", "Datum und Uhrzeit"),
     ("Depuis la diapositive actuelle", "Ab aktueller Folie"),
     ("Depuis la première diapositive", "Ab erster Folie"),
+    ("Dernier avis", "Letzte Mahnung"),
     ("Dernier rang à", "Letzte Reihe in"),
     (
         "Dernière valeur prévue : {p} (de {lo} à {hi})",
@@ -804,6 +806,10 @@ pub static T: &[(&str, &str)] = &[
         "Nur mit dem Stift zeichnen",
     ),
     ("Deux colonnes", "Zwei Spalten"),
+    (
+        "Deuxième relance : Varium prépare un courriel plus ferme.",
+        "Zweite Erinnerung: Varium bereitet eine bestimmtere E-Mail vor.",
+    ),
     ("Devis", "Angebot"),
     ("Diaporama", "Bildschirmpräsentation"),
     ("Diaporama web (.html)", "Web-Präsentation (.html)"),
@@ -1032,6 +1038,7 @@ pub static T: &[(&str, &str)] = &[
     ("Facile", "Leicht"),
     ("Facture", "Rechnung"),
     ("Fenêtre", "Fenster"),
+    ("Ferme", "Bestimmt"),
     ("Fermer", "Schließen"),
     ("Fermer (Échap)", "Schließen (Esc)"),
     ("Fermer l'accueil", "Startseite schließen"),
@@ -1324,6 +1331,10 @@ pub static T: &[(&str, &str)] = &[
         "Das Blatt enthält noch keine Daten, die abgefragt werden können.",
     ),
     (
+        "La lettre « Mise en demeure de payer », déjà remplie avec les champs de la facture : à envoyer en recommandé avec accusé de réception",
+        "Das Schreiben „Letzte Mahnung“, bereits mit den Feldern der Rechnung ausgefüllt: per Einschreiben mit Rückschein senden",
+    ),
+    (
         "La lettre « Relance de facture », déjà remplie avec les champs de la facture : vérifiez les réponses",
         "Der Brief „Zahlungserinnerung“, bereits mit den Feldern der Rechnung ausgefüllt: prüfen Sie die Antworten",
     ),
@@ -1409,6 +1420,10 @@ pub static T: &[(&str, &str)] = &[
         "Die Erinnerungs-E-Mail öffnet sich in Ihrem Mailprogramm; die nächste Erinnerung wird verschoben",
     ),
     (
+        "Le dernier rappel avant la mise en demeure de payer",
+        "Die letzte Erinnerung vor rechtlichen Schritten",
+    ),
+    (
         "Le diaporama en une image animée, avec ses transitions : pour un message, un site ou un réseau social.",
         "Die Präsentation als ein animiertes Bild mit ihren Übergängen: für eine Nachricht, eine Website oder soziale Netzwerke.",
     ),
@@ -1444,6 +1459,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Le presse-papiers ne contient pas de texte",
         "Die Zwischenablage enthält keinen Text",
+    ),
+    (
+        "Le projet est-il toujours d'actualité ? Avec l'offre d'adapter le devis",
+        "Ist das Vorhaben noch aktuell? Mit dem Angebot, es anzupassen",
     ),
     (
         "Le publipostage produit une lettre par ligne d'un tableau CSV, sans rien recopier.",
@@ -1503,6 +1522,14 @@ pub static T: &[(&str, &str)] = &[
         "Die Zeilen oberhalb und die Spalten links der aktiven Zelle bleiben sichtbar",
     ),
     ("Les notes de l'orateur", "Die Notizen des Vortragenden"),
+    (
+        "Les pénalités de retard et l'indemnité forfaitaire ne s'appliquent qu'entre professionnels : retirez la phrase si votre client est un particulier.",
+        "Verzugszinsen und Pauschale gelten nur zwischen Unternehmen: Streichen Sie den Satz, wenn Ihr Kunde eine Privatperson ist.",
+    ),
+    (
+        "Les relances sont restées sans effet : Varium prépare le dernier rappel avant la mise en demeure.",
+        "Die Erinnerungen blieben ohne Wirkung: Varium bereitet die letzte Mahnung vor.",
+    ),
     (
         "Les remarques sont soulignées en rouge dans le texte. Les champs et les formules ne sont pas examinés.",
         "Hinweise werden im Text rot unterstrichen. Felder und Formeln werden nicht geprüft.",
@@ -1947,6 +1974,10 @@ pub static T: &[(&str, &str)] = &[
         "Pendant le diaporama, un clic, un appui ou la touche R révèle la bonne réponse",
         "Während der Präsentation zeigt ein Klick, ein Tippen oder die Taste R die richtige Antwort",
     ),
+    (
+        "Peut-être un simple oubli : un rappel poli",
+        "Vielleicht nur übersehen: eine höfliche Erinnerung",
+    ),
     ("Phrases", "Sätze"),
     (
         "Phrases courtes et mots simples : compris de tous, dès l'école primaire.",
@@ -2283,6 +2314,10 @@ pub static T: &[(&str, &str)] = &[
         "Ohne Speichern gehen sie verloren.",
     ),
     ("Sans regroupement", "Keine Gruppierung"),
+    (
+        "Sans réponse dans huit jours, le devis est classé sans suite",
+        "Ohne Antwort binnen acht Tagen gilt das Angebot als erledigt",
+    ),
     ("Sans titre", "Unbenannt"),
     ("Saut de page", "Seitenumbruch"),
     (
@@ -2493,6 +2528,7 @@ pub static T: &[(&str, &str)] = &[
         "Titres numérotés 1, 1.1, 1.1.1… ; les renvois {@sec:nom} suivent",
         "Überschriften nummeriert 1, 1.1, 1.1.1…; Querverweise {@sec:name} folgen",
     ),
+    ("Ton :", "Ton:"),
     ("Total", "Summe"),
     ("Total\n{v}", "Summe\n{v}"),
     ("Totaux", "Summen"),
@@ -2500,6 +2536,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Touchez une remarque pour aller à la cellule.",
         "Tippen Sie auf einen Hinweis, um zur Zelle zu gehen.",
+    ),
+    (
+        "Toujours pas de réponse : Varium prépare un dernier message, poli, qui classe le devis sans suite.",
+        "Immer noch keine Antwort: Varium bereitet eine letzte, höfliche Nachricht vor, die das Angebot abschließt.",
     ),
     ("Toujours égal à…", "Immer gleich…"),
     (
@@ -2618,6 +2658,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Une barre par réponse, à remplir avec les votes",
         "Ein Balken pro Antwort, mit den Stimmen auszufüllen",
+    ),
+    (
+        "Une date limite à huit jours et le rappel des pénalités de retard",
+        "Eine Frist von acht Tagen und der Hinweis auf Verzugszinsen",
     ),
     (
         "Une diapositive par image, classées par date de prise de vue (sinon par nom).",
@@ -3803,6 +3847,7 @@ pub static T: &[(&str, &str)] = &[
     ("📊 Insérer avec un graphique", "📊 Mit Diagramm einfügen"),
     ("📝 Lettre de relance…", "📝 Erinnerungsbrief…"),
     ("📝 Remplir le formulaire", "📝 Formular ausfüllen"),
+    ("📮 Mise en demeure…", "📮 Letzte Mahnung…"),
     ("🔊 Phrase {i} sur {n}", "🔊 Satz {i} von {n}"),
     (
         "🔍 Cliquez sur la zone à agrandir (Z ou Échap pour annuler)",

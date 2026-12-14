@@ -687,6 +687,7 @@ pub static T: &[(&str, &str)] = &[
         "Courrier avec objet, montant et mensualité calculée",
         "Letter with subject, amount and calculated monthly payment",
     ),
+    ("Courtois", "Polite"),
     ("Coût réduit", "Reduced cost"),
     ("Craie", "Chalk"),
     (
@@ -743,6 +744,7 @@ pub static T: &[(&str, &str)] = &[
     ("Date et heure", "Date and time"),
     ("Depuis la diapositive actuelle", "From Current Slide"),
     ("Depuis la première diapositive", "From First Slide"),
+    ("Dernier avis", "Final notice"),
     ("Dernier rang à", "Back row at"),
     (
         "Dernière valeur prévue : {p} (de {lo} à {hi})",
@@ -780,6 +782,10 @@ pub static T: &[(&str, &str)] = &[
         "Only draw with the stylus",
     ),
     ("Deux colonnes", "Two columns"),
+    (
+        "Deuxième relance : Varium prépare un courriel plus ferme.",
+        "Second reminder: Varium is preparing a firmer email.",
+    ),
     ("Devis", "Quote"),
     ("Diaporama", "Slide Show"),
     ("Diaporama web (.html)", "Web slide show (.html)"),
@@ -1008,6 +1014,7 @@ pub static T: &[(&str, &str)] = &[
     ("Facile", "Easy"),
     ("Facture", "Invoice"),
     ("Fenêtre", "Window"),
+    ("Ferme", "Firm"),
     ("Fermer", "Close"),
     ("Fermer (Échap)", "Close (Esc)"),
     ("Fermer l'accueil", "Close Home"),
@@ -1285,6 +1292,10 @@ pub static T: &[(&str, &str)] = &[
         "The sheet doesn't contain any data to query yet.",
     ),
     (
+        "La lettre « Mise en demeure de payer », déjà remplie avec les champs de la facture : à envoyer en recommandé avec accusé de réception",
+        "The “Formal notice to pay” letter, already filled in with the invoice fields: send it by recorded delivery",
+    ),
+    (
         "La lettre « Relance de facture », déjà remplie avec les champs de la facture : vérifiez les réponses",
         "The “Invoice reminder” letter, already filled in with the invoice's fields: check the answers",
     ),
@@ -1370,6 +1381,10 @@ pub static T: &[(&str, &str)] = &[
         "The follow-up email opens in your mail app; the next reminder is postponed",
     ),
     (
+        "Le dernier rappel avant la mise en demeure de payer",
+        "The final reminder before a formal notice to pay",
+    ),
+    (
         "Le diaporama en une image animée, avec ses transitions : pour un message, un site ou un réseau social.",
         "The slide show as one animated image, with its transitions: for a message, a website or social media.",
     ),
@@ -1405,6 +1420,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Le presse-papiers ne contient pas de texte",
         "The clipboard contains no text",
+    ),
+    (
+        "Le projet est-il toujours d'actualité ? Avec l'offre d'adapter le devis",
+        "Is the project still going ahead? With an offer to adjust the quote",
     ),
     (
         "Le publipostage produit une lettre par ligne d'un tableau CSV, sans rien recopier.",
@@ -1464,6 +1483,14 @@ pub static T: &[(&str, &str)] = &[
         "The rows above and the columns to the left of the active cell remain visible",
     ),
     ("Les notes de l'orateur", "The speaker notes"),
+    (
+        "Les pénalités de retard et l'indemnité forfaitaire ne s'appliquent qu'entre professionnels : retirez la phrase si votre client est un particulier.",
+        "Late-payment interest and fixed compensation only apply between businesses: remove the sentence if your customer is a private individual.",
+    ),
+    (
+        "Les relances sont restées sans effet : Varium prépare le dernier rappel avant la mise en demeure.",
+        "The reminders had no effect: Varium is preparing the final reminder before a formal notice.",
+    ),
     (
         "Les remarques sont soulignées en rouge dans le texte. Les champs et les formules ne sont pas examinés.",
         "Issues are underlined in red in the text. Fields and formulas are not checked.",
@@ -1896,6 +1923,10 @@ pub static T: &[(&str, &str)] = &[
         "Pendant le diaporama, un clic, un appui ou la touche R révèle la bonne réponse",
         "During the slide show, a click, a tap or the R key reveals the correct answer",
     ),
+    (
+        "Peut-être un simple oubli : un rappel poli",
+        "Perhaps a simple oversight: a polite reminder",
+    ),
     ("Phrases", "Sentences"),
     (
         "Phrases courtes et mots simples : compris de tous, dès l'école primaire.",
@@ -2220,6 +2251,10 @@ pub static T: &[(&str, &str)] = &[
         "Without saving, they will be lost.",
     ),
     ("Sans regroupement", "No grouping"),
+    (
+        "Sans réponse dans huit jours, le devis est classé sans suite",
+        "Without a reply within eight days, the quote is closed",
+    ),
     ("Sans titre", "Untitled"),
     ("Saut de page", "Page Break"),
     (
@@ -2421,6 +2456,7 @@ pub static T: &[(&str, &str)] = &[
         "Titres numérotés 1, 1.1, 1.1.1… ; les renvois {@sec:nom} suivent",
         "Headings numbered 1, 1.1, 1.1.1…; cross-references {@sec:name} follow",
     ),
+    ("Ton :", "Tone:"),
     ("Total", "Total"),
     ("Total\n{v}", "Total\n{v}"),
     ("Totaux", "Totals"),
@@ -2428,6 +2464,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Touchez une remarque pour aller à la cellule.",
         "Tap a remark to go to the cell.",
+    ),
+    (
+        "Toujours pas de réponse : Varium prépare un dernier message, poli, qui classe le devis sans suite.",
+        "Still no reply: Varium is preparing a final, polite message that closes the quote.",
     ),
     ("Toujours égal à…", "Always equal to…"),
     (
@@ -2540,6 +2580,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Une barre par réponse, à remplir avec les votes",
         "One bar per answer, to fill in with the votes",
+    ),
+    (
+        "Une date limite à huit jours et le rappel des pénalités de retard",
+        "A deadline in eight days and a reminder of late-payment penalties",
     ),
     (
         "Une diapositive par image, classées par date de prise de vue (sinon par nom).",
@@ -3695,6 +3739,7 @@ pub static T: &[(&str, &str)] = &[
     ("📊 Insérer avec un graphique", "📊 Insert with a chart"),
     ("📝 Lettre de relance…", "📝 Reminder letter…"),
     ("📝 Remplir le formulaire", "📝 Fill In the Form"),
+    ("📮 Mise en demeure…", "📮 Formal notice…"),
     ("🔊 Phrase {i} sur {n}", "🔊 Sentence {i} of {n}"),
     (
         "🔍 Cliquez sur la zone à agrandir (Z ou Échap pour annuler)",
