@@ -203,6 +203,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Analyse rapide…", "Análise rápida…"),
     ("Analyse rapide… (Ctrl+Q)", "Análise rápida… (Ctrl+Q)"),
+    ("Analyser {cellule}", "Analisar {cellule}"),
     ("Anglais (Royaume-Uni)", "Inglês (Reino Unido)"),
     ("Anneau", "Anel"),
     ("Annuler", "Anular"),
@@ -219,8 +220,13 @@ pub static T: &[(&str, &str)] = &[
         "Aperçu : {n} diapositive(s), thème {theme}",
         "Pré-visualização: {n} diapositivo(s), tema {theme}",
     ),
+    (
+        "Aperçu de ce que la saisie en cours ferait bouger. Cliquez pour le détail (Données → Qui dépend de moi ?…).",
+        "Pré-visualização do que a entrada atual alteraria. Clique para ver o detalhe (Dados → Quem depende de mim?…).",
+    ),
     ("Apparence", "Aparência"),
     ("Apparence selon l'heure", "Aparência conforme a hora"),
+    ("Appliquer cette valeur", "Aplicar este valor"),
     (
         "Après chaque modification, souligne les cellules à vérifier (erreurs, nombres en texte, formules différentes de leurs voisines…)",
         "Após cada alteração, sublinha as células a verificar (erros, números como texto, fórmulas diferentes das vizinhas…)",
@@ -395,6 +401,22 @@ pub static T: &[(&str, &str)] = &[
     ("Caractères", "Caracteres"),
     ("Caractères (espaces comprises)", "Caracteres (com espaços)"),
     ("Catégorie", "Categoria"),
+    (
+        "Ce changement modifierait 1 cellule calculée : {nom} : {valeurs}",
+        "Esta alteração modificaria 1 célula calculada: {nom}: {valeurs}",
+    ),
+    (
+        "Ce changement modifierait {n} cellules calculées, dont {nom} : {valeurs}",
+        "Esta alteração modificaria {n} células calculadas, incluindo {nom}: {valeurs}",
+    ),
+    (
+        "Ce changement modifierait {n} étapes du calcul, mais aucun total.",
+        "Esta alteração modificaria {n} etapas do cálculo, mas nenhum total.",
+    ),
+    (
+        "Ce changement ne modifierait aucun résultat.",
+        "Esta alteração não modificaria nenhum resultado.",
+    ),
     (
         "Ce document n'a pas de champ à remplir. Écrivez {{nom}} dans le texte pour créer une question.",
         "Este documento não tem campos para preencher. Escreva {{nome}} no texto para criar uma pergunta.",
@@ -674,6 +696,10 @@ pub static T: &[(&str, &str)] = &[
     ("Ctrl+Z", "Ctrl+Z"),
     ("Côte à côte", "Lado a lado"),
     (
+        "Dans la grille : la cellule étudiée est encadrée en violet, les totaux en vert, les étapes en pointillés bleus.",
+        "Na grelha: a célula estudada está contornada a violeta, os totais a verde e as etapas a pontilhado azul.",
+    ),
+    (
         "Dans la grille : les modifications sont encadrées en orange, les étapes en pointillés bleus.",
         "Na grelha: as alterações ficam enquadradas a laranja e os passos a tracejado azul.",
     ),
@@ -887,6 +913,7 @@ pub static T: &[(&str, &str)] = &[
     ("Espace avant", "Espaço antes"),
     ("Espacement", "Espaçamento"),
     ("Espagnol (Espagne)", "Espanhol (Espanha)"),
+    ("Essayer une autre valeur :", "Experimentar outro valor:"),
     (
         "Ex. : total des ventes par région",
         "p. ex. total de vendas por região",
@@ -1868,6 +1895,8 @@ pub static T: &[(&str, &str)] = &[
     ("Questions ?", "Perguntas?"),
     ("Questions fréquentes :", "Perguntas frequentes:"),
     ("Questions fréquentes…", "Perguntas frequentes…"),
+    ("Qui dépend de moi ?", "Quem depende de mim?"),
+    ("Qui dépend de moi ?…", "Quem depende de mim?…"),
     ("Quitter", "Sair"),
     ("Quitter (Entrée)", "Sair (Enter)"),
     ("Quitter (Échap)", "Sair (Esc)"),
@@ -1982,10 +2011,18 @@ pub static T: &[(&str, &str)] = &[
     ("Revenir au module ouvert", "Voltar ao módulo aberto"),
     ("Revenir au texte (Échap)", "Voltar ao texto (Esc)"),
     ("Revenir à l'affichage habituel", "Voltar à vista habitual"),
+    (
+        "Revenir à la saisie actuelle de la cellule.",
+        "Voltar à entrada atual da célula.",
+    ),
     ("Rien", "Nada"),
     (
         "Rien n'a été changé : la cellule a été modifiée depuis la relecture, ou la ligne est utilisée par des formules.",
         "Nada foi alterado: a célula foi modificada depois da revisão ou a linha é usada por fórmulas.",
+    ),
+    (
+        "Rien n'est modifié tant que vous ne cliquez pas sur « Appliquer ».",
+        "Nada é alterado até clicar em «Aplicar».",
     ),
     ("Rien à lire ici", "Nada para ler aqui"),
     (
@@ -2385,8 +2422,17 @@ pub static T: &[(&str, &str)] = &[
         "Unidades: =CONVERTIR(10; \"km\"; \"mi\"), =CONVERTIR(20; \"C\"; \"F\"), =CONVERTIR(1; \"GB\"; \"MB\").",
     ),
     ("Utiliser le minutage répété", "Usar os tempos ensaiados"),
+    (
+        "Utilisée par {n} formules, dont {totaux} au bout de la chaîne (les totaux).",
+        "Usada por {n} fórmulas, {totaux} delas no fim da cadeia (os totais).",
+    ),
     ("Valeur", "Valor"),
     ("Valeur :", "Valor:"),
+    ("Valeur actuelle", "Valor atual"),
+    (
+        "Valeur appliquée. Ctrl+Z pour revenir en arrière.",
+        "Valor aplicado. Ctrl+Z para anular.",
+    ),
     ("Valeur cible", "Atingir objetivo"),
     ("Valeur cible…", "Atingir objetivo…"),
     ("Valeur d'un champ", "Valor de um campo"),
@@ -2444,6 +2490,10 @@ pub static T: &[(&str, &str)] = &[
     ("Vert", "Verde"),
     ("Vide", "Vazio"),
     ("Vignettes des pages", "Miniaturas das páginas"),
+    (
+        "Voir ce que deviendraient les totaux si la cellule était vidée.",
+        "Ver como ficariam os totais se a célula fosse esvaziada.",
+    ),
     ("Votre nom", "O seu nome"),
     ("Votre question ?", "A sua pergunta?"),
     ("Votre remarque…", "A sua observação…"),
@@ -3197,6 +3247,10 @@ pub static T: &[(&str, &str)] = &[
         "Escrever este documento em {native}",
     ),
     ("Écrire en plusieurs langues", "Escrever em vários idiomas"),
+    (
+        "Écrire la valeur essayée dans la cellule (annulable).",
+        "Escrever o valor experimentado na célula (pode ser anulado).",
+    ),
     ("Écriture", "Escrita"),
     ("Écriture impossible : {e}", "Não é possível escrever: {e}"),
     (
@@ -3242,11 +3296,16 @@ pub static T: &[(&str, &str)] = &[
         "Étapes du calcul qui ont suivi ({n})",
         "Passos do cálculo que acompanharam ({n})",
     ),
+    ("Étapes intermédiaires ({n})", "Etapas intermédias ({n})"),
     ("Étendre la sélection", "Alargar a seleção"),
     ("Étiquette", "Etiqueta"),
     (
         "Étiquette déjà employée ou incorrecte (lettres, chiffres, tirets, sans espace)",
         "Etiqueta já usada ou incorreta (letras, algarismos, hífenes, sem espaços)",
+    ),
+    (
+        "Étudier la cellule sélectionnée dans la grille.",
+        "Estudar a célula selecionada na grelha.",
     ),
     ("× {n}", "× {n}"),
     (
@@ -3302,6 +3361,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "✔ Aucune anomalie repérée.",
         "✔ Nenhuma anomalia encontrada.",
+    ),
+    (
+        "✔ Aucune formule n'utilise cette cellule : la modifier ne fera rien bouger ailleurs.",
+        "✔ Nenhuma fórmula usa esta célula: alterá-la não mudará mais nada.",
     ),
     ("✔ Aucune ligne en double.", "✔ Nenhuma linha duplicada."),
     ("✔ Dictionnaire {locale}", "✔ Dicionário {locale}"),

@@ -157,6 +157,10 @@ pub const TEXTES: Textes = Textes {
             texte: "¿Su total ya no es el mismo? Datos → ¿Por qué cambió este valor?: Varium recorre las fórmulas, incluso entre hojas, y muestra lo que cambió desde la apertura —el valor reescrito, la celda vaciada, la fórmula modificada— con el valor anterior y el nuevo, enmarcados en la cuadrícula.",
         },
         Item {
+            titre: "¿Quién depende de mí?",
+            texte: "Antes de tocar una cifra, Datos → ¿Quién depende de mí?: Varium muestra todas las fórmulas que la usan, hasta los totales. Pruebe otro valor y vea el efecto sin modificar nada: «este cambio modificaría 3 celdas, entre ellas Saldo · Diciembre: 1480 € → 1250 €». Mientras escribe, la vista previa ya aparece en la barra de estado.",
+        },
+        Item {
             titre: "La presentación se revisa sola",
             texte: "Antes de presentar, Diapositiva → Revisar la presentación: diapositivas vacías, texto que desborda, imágenes perdidas, campos sin valor, faltas de ortografía y notas olvidadas. Un clic lleva a la diapositiva.",
         },

@@ -191,6 +191,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Analyse rapide…", "Quick analysis…"),
     ("Analyse rapide… (Ctrl+Q)", "Quick analysis… (Ctrl+Q)"),
+    ("Analyser {cellule}", "Analyze {cellule}"),
     ("Anglais (Royaume-Uni)", "English (United Kingdom)"),
     ("Anneau", "Doughnut"),
     ("Annuler", "Undo"),
@@ -207,8 +208,13 @@ pub static T: &[(&str, &str)] = &[
         "Aperçu : {n} diapositive(s), thème {theme}",
         "Preview: {n} slide(s), {theme} theme",
     ),
+    (
+        "Aperçu de ce que la saisie en cours ferait bouger. Cliquez pour le détail (Données → Qui dépend de moi ?…).",
+        "Preview of what the current entry would change. Click for details (Data → Who depends on me?…).",
+    ),
     ("Apparence", "Appearance"),
     ("Apparence selon l'heure", "Appearance by time of day"),
+    ("Appliquer cette valeur", "Apply this value"),
     (
         "Après chaque modification, souligne les cellules à vérifier (erreurs, nombres en texte, formules différentes de leurs voisines…)",
         "After each change, underlines the cells to check (errors, numbers stored as text, formulas that differ from their neighbours…)",
@@ -371,6 +377,22 @@ pub static T: &[(&str, &str)] = &[
         "Characters (including spaces)",
     ),
     ("Catégorie", "Category"),
+    (
+        "Ce changement modifierait 1 cellule calculée : {nom} : {valeurs}",
+        "This change would affect 1 calculated cell: {nom}: {valeurs}",
+    ),
+    (
+        "Ce changement modifierait {n} cellules calculées, dont {nom} : {valeurs}",
+        "This change would affect {n} calculated cells, including {nom}: {valeurs}",
+    ),
+    (
+        "Ce changement modifierait {n} étapes du calcul, mais aucun total.",
+        "This change would affect {n} intermediate steps, but no total.",
+    ),
+    (
+        "Ce changement ne modifierait aucun résultat.",
+        "This change would not affect any result.",
+    ),
     (
         "Ce document n'a pas de champ à remplir. Écrivez {{nom}} dans le texte pour créer une question.",
         "This document has no field to fill in. Write {{name}} in the text to create a question.",
@@ -638,6 +660,10 @@ pub static T: &[(&str, &str)] = &[
     ("Ctrl+Z", "Ctrl+Z"),
     ("Côte à côte", "Side by Side"),
     (
+        "Dans la grille : la cellule étudiée est encadrée en violet, les totaux en vert, les étapes en pointillés bleus.",
+        "In the grid: the studied cell is outlined in purple, totals in green, steps in dotted blue.",
+    ),
+    (
         "Dans la grille : les modifications sont encadrées en orange, les étapes en pointillés bleus.",
         "In the grid: changes are framed in orange, steps in blue dotted lines.",
     ),
@@ -845,6 +871,7 @@ pub static T: &[(&str, &str)] = &[
     ("Espace avant", "Space before"),
     ("Espacement", "Spacing"),
     ("Espagnol (Espagne)", "Spanish (Spain)"),
+    ("Essayer une autre valeur :", "Try another value:"),
     (
         "Ex. : total des ventes par région",
         "e.g. total sales by region",
@@ -1799,6 +1826,8 @@ pub static T: &[(&str, &str)] = &[
     ("Questions ?", "Questions?"),
     ("Questions fréquentes :", "Frequent questions:"),
     ("Questions fréquentes…", "Frequent questions…"),
+    ("Qui dépend de moi ?", "Who depends on me?"),
+    ("Qui dépend de moi ?…", "Who depends on me?…"),
     ("Quitter", "Quit"),
     ("Quitter (Entrée)", "Exit (Enter)"),
     ("Quitter (Échap)", "Leave (Esc)"),
@@ -1907,10 +1936,18 @@ pub static T: &[(&str, &str)] = &[
     ("Revenir au module ouvert", "Return to the open module"),
     ("Revenir au texte (Échap)", "Back to the text (Esc)"),
     ("Revenir à l'affichage habituel", "Back to the usual view"),
+    (
+        "Revenir à la saisie actuelle de la cellule.",
+        "Go back to the cell's current entry.",
+    ),
     ("Rien", "Nothing"),
     (
         "Rien n'a été changé : la cellule a été modifiée depuis la relecture, ou la ligne est utilisée par des formules.",
         "Nothing was changed: the cell was edited since the check, or the row is used by formulas.",
+    ),
+    (
+        "Rien n'est modifié tant que vous ne cliquez pas sur « Appliquer ».",
+        "Nothing is changed until you click “Apply”.",
     ),
     ("Rien à lire ici", "Nothing to read here"),
     (
@@ -2298,8 +2335,17 @@ pub static T: &[(&str, &str)] = &[
         "Units: =CONVERT(10; \"km\"; \"mi\"), =CONVERT(20; \"C\"; \"F\"), =CONVERT(1; \"GB\"; \"MB\").",
     ),
     ("Utiliser le minutage répété", "Use rehearsed timings"),
+    (
+        "Utilisée par {n} formules, dont {totaux} au bout de la chaîne (les totaux).",
+        "Used by {n} formulas, {totaux} of them at the end of the chain (the totals).",
+    ),
     ("Valeur", "Value"),
     ("Valeur :", "Value:"),
+    ("Valeur actuelle", "Current value"),
+    (
+        "Valeur appliquée. Ctrl+Z pour revenir en arrière.",
+        "Value applied. Ctrl+Z to undo.",
+    ),
     ("Valeur cible", "Goal seek"),
     ("Valeur cible…", "Goal seek…"),
     ("Valeur d'un champ", "A field's value"),
@@ -2357,6 +2403,10 @@ pub static T: &[(&str, &str)] = &[
     ("Vert", "Green"),
     ("Vide", "Blank"),
     ("Vignettes des pages", "Page thumbnails"),
+    (
+        "Voir ce que deviendraient les totaux si la cellule était vidée.",
+        "See what the totals would become if the cell were cleared.",
+    ),
     ("Votre nom", "Your name"),
     ("Votre question ?", "Your question?"),
     ("Votre remarque…", "Your remark…"),
@@ -3101,6 +3151,10 @@ pub static T: &[(&str, &str)] = &[
         "Écrire en plusieurs langues",
         "Writing in Several Languages",
     ),
+    (
+        "Écrire la valeur essayée dans la cellule (annulable).",
+        "Write the tried value into the cell (can be undone).",
+    ),
     ("Écriture", "Writing"),
     ("Écriture impossible : {e}", "Cannot write: {e}"),
     (
@@ -3146,11 +3200,16 @@ pub static T: &[(&str, &str)] = &[
         "Étapes du calcul qui ont suivi ({n})",
         "Calculation steps that followed ({n})",
     ),
+    ("Étapes intermédiaires ({n})", "Intermediate steps ({n})"),
     ("Étendre la sélection", "Extend selection"),
     ("Étiquette", "Label"),
     (
         "Étiquette déjà employée ou incorrecte (lettres, chiffres, tirets, sans espace)",
         "Label already used or invalid (letters, digits, hyphens, no spaces)",
+    ),
+    (
+        "Étudier la cellule sélectionnée dans la grille.",
+        "Study the cell selected in the grid.",
     ),
     ("× {n}", "× {n}"),
     ("écriture impossible sur le disque", "cannot write to disk"),
@@ -3198,6 +3257,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("✔ Accepter", "✔ Accept"),
     ("✔ Aucune anomalie repérée.", "✔ No anomaly found."),
+    (
+        "✔ Aucune formule n'utilise cette cellule : la modifier ne fera rien bouger ailleurs.",
+        "✔ No formula uses this cell: changing it will not affect anything else.",
+    ),
     ("✔ Aucune ligne en double.", "✔ No duplicate rows."),
     ("✔ Dictionnaire {locale}", "✔ Dictionary {locale}"),
     (

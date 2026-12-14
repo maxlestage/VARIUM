@@ -157,6 +157,10 @@ pub const TEXTES: Textes = Textes {
             texte: "Votre total n'est plus le même\u{a0}? Données → Pourquoi cette valeur a changé\u{a0}: Varium remonte les formules, même entre feuilles, et montre ce qui a bougé depuis l'ouverture — la valeur retapée, la cellule vidée, la formule réécrite — avec l'ancienne et la nouvelle valeur, encadrées dans la grille.",
         },
         Item {
+            titre: "Qui dépend de moi\u{a0}?",
+            texte: "Avant de toucher à un chiffre, Données → Qui dépend de moi\u{a0}: Varium montre toutes les formules qui l'utilisent, jusqu'aux totaux. Essayez une autre valeur et voyez l'effet sans rien modifier\u{a0}: «\u{a0}ce changement modifierait 3 cellules, dont Solde · Décembre\u{a0}: 1\u{a0}480\u{a0}€ → 1\u{a0}250\u{a0}€\u{a0}». Pendant la saisie, l'aperçu s'affiche déjà dans la barre d'état.",
+        },
+        Item {
             titre: "Le diaporama se relit",
             texte: "Avant de présenter, Diapositive → Relire le diaporama\u{a0}: diapositives vides, texte qui déborde, images introuvables, champs sans valeur, fautes d'orthographe et notes oubliées. Un clic mène à la diapositive.",
         },

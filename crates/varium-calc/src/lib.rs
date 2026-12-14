@@ -75,6 +75,7 @@ mod format;
 mod functions;
 mod gantt;
 mod i18n;
+mod impact;
 mod import;
 mod lexer;
 mod ods;
@@ -119,6 +120,7 @@ pub use format::{
 pub use functions::{FunctionCategory, FunctionInfo, function_info, functions};
 pub use gantt::{GanttColumns, GanttError, GanttTask};
 pub use i18n::{loc, message_in, month_name};
+pub use impact::{Dependant, Impact, MAX_DEPENDANTS};
 pub use parser::check_formula;
 pub use paste::{PasteOptions, PasteSource, PasteWhat, parse_table, smart_input};
 pub use pivot::{

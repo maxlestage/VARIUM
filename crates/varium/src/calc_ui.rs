@@ -20,7 +20,7 @@ use varium_calc::{
     PivotField, PivotFilter, PivotGroup, PivotTable, PivotValue, QuestionError, QuickFormat,
     QuickTotal, Range, Remarque, Value, Workbook,
 };
-use varium_calc::{Explication, NatureChangement, Repere, SourceChangee};
+use varium_calc::{Dependant, Explication, Impact, NatureChangement, Repere, SourceChangee};
 
 use crate::io::{Event, Io, OpenKind};
 
@@ -205,6 +205,8 @@ pub enum CalcAction {
     Pourquoi,
     /// Prendre les valeurs actuelles comme nouveau point de comparaison.
     NouveauRepere,
+    /// « Qui dépend de moi ? » pour la cellule active.
+    QuiDepend,
 }
 
 impl CalcAction {
@@ -327,6 +329,25 @@ pub struct CalcApp {
     repere: Repere,
     /// Fenêtre ouverte : l'explication et la génération du classeur expliquée.
     pourquoi: Option<(Explication, u64)>,
+    /// Fenêtre « Qui dépend de moi ? ».
+    qui_depend: Option<QuiDepend>,
+    /// Aperçu de la saisie en cours dans la barre d'état : (feuille, cellule,
+    /// saisie, génération) → impact simulé.
+    apercu_impact: Option<(CleApercu, Option<Impact>)>,
+}
+
+/// Ce pour quoi l'aperçu de saisie a été calculé : feuille, cellule, saisie, génération.
+type CleApercu = (usize, CellRef, String, u64);
+
+/// État de la fenêtre « Qui dépend de moi ? ».
+struct QuiDepend {
+    /// Valeur essayée (au départ, la saisie actuelle de la cellule).
+    essai: String,
+    /// Impact calculé et ce pour quoi il l'a été (saisie essayée, génération).
+    impact: Impact,
+    cle: (String, u64),
+    /// Donner le focus au champ d'essai à l'ouverture.
+    focus: bool,
 }
 
 impl CalcApp {
@@ -394,6 +415,8 @@ impl CalcApp {
             voir_cellule: false,
             repere: Repere::default(),
             pourquoi: None,
+            qui_depend: None,
+            apercu_impact: None,
         }
         .avec_repere()
     }
@@ -813,6 +836,7 @@ impl CalcApp {
         self.question_ui(&ctx);
         self.relecture_ui(&ctx);
         self.pourquoi_ui(&ctx);
+        self.qui_depend_ui(&ctx);
         self.templates_ui(&ctx);
         self.pivot_ui(&ctx);
         self.rules_ui(&ctx);
@@ -882,6 +906,7 @@ impl CalcApp {
         item(ui, tr("Trier par ordre décroissant"), A::SortDesc);
         item(ui, tr("Analyse rapide… (Ctrl+Q)"), A::QuickAnalysis);
         item(ui, tr("Pourquoi cette valeur a changé ?…"), A::Pourquoi);
+        item(ui, tr("Qui dépend de moi ?…"), A::QuiDepend);
         choisie
     }
 
@@ -1069,6 +1094,7 @@ impl CalcApp {
             self.entry(ui, tr("Poser une question… (Ctrl+Maj+Q)"), A::AskQuestion);
             self.entry(ui, tr("Relire le classeur…"), A::Relire);
             self.entry(ui, tr("Pourquoi cette valeur a changé ?…"), A::Pourquoi);
+            self.entry(ui, tr("Qui dépend de moi ?…"), A::QuiDepend);
             self.entry_if(
                 ui,
                 !self.questions.is_empty(),
@@ -1217,6 +1243,7 @@ impl CalcApp {
                 self.relecture = Some(self.wb.relire());
             }
             A::Pourquoi => self.ouvrir_pourquoi(),
+            A::QuiDepend => self.ouvrir_qui_depend(),
             A::NouveauRepere => self.nouveau_repere(ctx),
             A::QuickAnalysis => self.open_quick_analysis(ctx, None),
             A::FormatAsTable => {
@@ -1606,6 +1633,7 @@ impl CalcApp {
             }
             ui.label(trf!("Nombre : {filled}", filled));
             self.pastille_relecture(ui);
+            self.apercu_saisie(ui);
             // Cellule en erreur : l'explication en mots simples.
             if let Some(cause) = self.wb.error_cause(self.sheet, self.cur) {
                 ui.separator();
@@ -2025,6 +2053,65 @@ impl CalcApp {
                         None => {
                             let vert = Color32::from_rgb(40, 150, 70);
                             p.rect_stroke(r, 0.0, Stroke::new(2.5, vert), egui::StrokeKind::Inside);
+                        }
+                    }
+                }
+            }
+            // « Qui dépend de moi ? » : la cellule étudiée en violet, les totaux en
+            // vert, les étapes en pointillés bleus.
+            if let Some(q) = &self.qui_depend
+                && self.qa_preview.is_none()
+            {
+                let i = &q.impact;
+                for (feuille, at, total) in i
+                    .dependants
+                    .iter()
+                    .map(|d| (d.feuille, d.cellule, Some(d.total)))
+                    .chain(std::iter::once((i.feuille, i.cellule, None)))
+                {
+                    if feuille != self.sheet
+                        || at.row >= rows
+                        || at.col >= cols
+                        || hidden.contains(&at.row)
+                    {
+                        continue;
+                    }
+                    let cr = cell_rect(at.row, at.col);
+                    let zone = area_of(at).intersect(clip);
+                    if !zone.intersects(cr) {
+                        continue;
+                    }
+                    let p = painter.with_clip_rect(zone);
+                    let r = cr.shrink(1.5);
+                    match total {
+                        Some(true) => {
+                            let vert = Color32::from_rgb(40, 150, 70);
+                            p.rect_filled(r, 0.0, vert.gamma_multiply(0.12));
+                            p.rect_stroke(r, 0.0, Stroke::new(2.0, vert), egui::StrokeKind::Inside);
+                        }
+                        Some(false) => {
+                            let bleu = Color32::from_rgb(0x4A, 0x8A, 0xD8);
+                            p.extend(egui::Shape::dashed_line(
+                                &[
+                                    r.left_top(),
+                                    r.right_top(),
+                                    r.right_bottom(),
+                                    r.left_bottom(),
+                                    r.left_top(),
+                                ],
+                                Stroke::new(1.5, bleu),
+                                4.0,
+                                3.0,
+                            ));
+                        }
+                        None => {
+                            let violet = Color32::from_rgb(0x8A, 0x5C, 0xD0);
+                            p.rect_stroke(
+                                r,
+                                0.0,
+                                Stroke::new(2.5, violet),
+                                egui::StrokeKind::Inside,
+                            );
                         }
                     }
                 }
@@ -5628,6 +5715,335 @@ impl CalcApp {
     }
 }
 
+// ---------------------------------------------------------------- Qui dépend de moi ?
+
+/// Au-delà de ce nombre de cellules remplies, l'aperçu en direct pendant la saisie
+/// se tait (la simulation recalcule une copie du classeur) ; la fenêtre reste
+/// disponible à la demande.
+const APERCU_MAX_CELLULES: usize = 20_000;
+
+impl CalcApp {
+    /// Ouvre « Qui dépend de moi ? » pour la cellule active.
+    fn ouvrir_qui_depend(&mut self) {
+        // La saisie en cours devient la valeur essayée, sans être validée.
+        let essai = self
+            .edit
+            .take()
+            .unwrap_or_else(|| self.wb.input(self.sheet, self.cur).to_string());
+        let impact = self.wb.impact(self.sheet, self.cur, &essai);
+        self.qui_depend = Some(QuiDepend {
+            cle: (essai.clone(), self.wb.generation()),
+            essai,
+            impact,
+            focus: true,
+        });
+    }
+
+    /// Nom lisible d'un dépendant : « Solde · Décembre (C5) », ou l'adresse seule.
+    fn nom_dependant(&self, d: &Dependant) -> String {
+        let lieu = self.lieu(d.feuille, d.cellule);
+        match &d.libelle {
+            Some(l) => format!("{l} ({lieu})"),
+            None => lieu,
+        }
+    }
+
+    /// « 1 480 € → 1 250 € (−230 €) » pour un dépendant qui bouge, sa valeur sinon.
+    fn valeurs_dependant(&self, d: &Dependant) -> String {
+        let apres = self.valeur_lisible(d.feuille, d.cellule, &d.apres);
+        if d.change() {
+            let avant = self.valeur_lisible(d.feuille, d.cellule, &d.avant);
+            let ecart = self.ecart_lisible(d.feuille, d.cellule, d.ecart());
+            format!("{avant} → {apres}{ecart}")
+        } else {
+            apres
+        }
+    }
+
+    /// La phrase qui résume l'effet d'une modification simulée.
+    fn resume_impact(&self, i: &Impact) -> String {
+        let n = i.modifies();
+        if n == 0 {
+            return tr("Ce changement ne modifierait aucun résultat.").to_string();
+        }
+        match i.principal() {
+            Some(p) => {
+                let nom = self.nom_dependant(p);
+                let valeurs = self.valeurs_dependant(p);
+                if n == 1 {
+                    trf!(
+                        "Ce changement modifierait 1 cellule calculée : {nom} : {valeurs}",
+                        nom,
+                        valeurs
+                    )
+                } else {
+                    trf!(
+                        "Ce changement modifierait {n} cellules calculées, dont {nom} : {valeurs}",
+                        n,
+                        nom,
+                        valeurs
+                    )
+                }
+            }
+            None => trf!(
+                "Ce changement modifierait {n} étapes du calcul, mais aucun total.",
+                n
+            ),
+        }
+    }
+
+    /// Aperçu discret dans la barre d'état pendant la saisie d'une cellule utilisée
+    /// par des formules : « ↯ Ce changement modifierait 3 cellules calculées… ».
+    fn apercu_saisie(&mut self, ui: &mut egui::Ui) {
+        let Some(texte) = self.edit.clone() else {
+            self.apercu_impact = None;
+            return;
+        };
+        if texte == self.wb.input(self.sheet, self.cur) {
+            return;
+        }
+        let cle = (self.sheet, self.cur, texte, self.wb.generation());
+        if self.apercu_impact.as_ref().is_none_or(|(k, _)| *k != cle) {
+            let remplies: usize = self.wb.sheets.iter().map(|f| f.cells().count()).sum();
+            let impact = (remplies <= APERCU_MAX_CELLULES)
+                .then(|| self.wb.impact(cle.0, cle.1, &cle.2))
+                .filter(|i| !i.dependants.is_empty());
+            self.apercu_impact = Some((cle, impact));
+        }
+        let Some((_, Some(impact))) = &self.apercu_impact else {
+            return;
+        };
+        let resume = self.resume_impact(impact);
+        ui.separator();
+        if ui
+            .add(
+                egui::Button::new(
+                    RichText::new(format!("↯ {resume}")).color(Color32::from_rgb(0x8A, 0x5C, 0xD0)),
+                )
+                .small()
+                .frame(false),
+            )
+            .on_hover_text(tr(
+                "Aperçu de ce que la saisie en cours ferait bouger. Cliquez pour le détail (Données → Qui dépend de moi ?…).",
+            ))
+            .clicked()
+        {
+            self.ouvrir_qui_depend();
+        }
+    }
+
+    /// Une ligne de la liste : lien vers la cellule, libellé, valeurs.
+    fn ligne_dependant(&self, ui: &mut egui::Ui, d: &Dependant, simule: bool) -> bool {
+        let mut clic = false;
+        ui.horizontal_wrapped(|ui| {
+            let (icone, couleur) = if d.total {
+                ("Σ", Color32::from_rgb(40, 150, 70))
+            } else {
+                ("↻", Color32::from_rgb(0x4A, 0x8A, 0xD8))
+            };
+            ui.label(RichText::new(icone).color(couleur));
+            clic = ui
+                .link(self.nom_dependant(d))
+                .on_hover_text(tr("Aller à la cellule"))
+                .clicked();
+            let valeurs = RichText::new(self.valeurs_dependant(d));
+            ui.label(if simule && d.change() {
+                valeurs.color(Color32::from_rgb(0xE0, 0x8A, 0x10))
+            } else if simule {
+                valeurs.weak()
+            } else {
+                valeurs
+            });
+        });
+        clic
+    }
+
+    fn qui_depend_ui(&mut self, ctx: &egui::Context) {
+        let Some(mut q) = self.qui_depend.take() else {
+            return;
+        };
+        let (feuille, cellule) = (q.impact.feuille, q.impact.cellule);
+        if feuille >= self.wb.sheets.len() {
+            return;
+        }
+        // L'essai ou le classeur a changé : l'impact est refait.
+        let cle = (q.essai.clone(), self.wb.generation());
+        if cle != q.cle {
+            q.impact = self.wb.impact(feuille, cellule, &q.essai);
+            q.cle = cle;
+        }
+        let mut open = true;
+        let mut aller: Option<(usize, CellRef)> = None;
+        let mut appliquer = false;
+        let mut analyser = false;
+        crate::tactile::fenetre(egui::Window::new(tr("Qui dépend de moi ?")), ctx)
+            .id(egui::Id::unique("calc-qui-depend"))
+            .open(&mut open)
+            .default_width(480.0)
+            .pivot(Align2::RIGHT_TOP)
+            .default_pos(ctx.content_rect().right_top() + Vec2::new(-16.0, 130.0))
+            .resizable(true)
+            .show(ctx, |ui| {
+                let i = &q.impact;
+                let lieu = self.lieu(feuille, cellule);
+                let titre = match self.wb.libelle(feuille, cellule) {
+                    Some(l) => format!("{l} ({lieu})"),
+                    None => lieu,
+                };
+                ui.label(RichText::new(titre).strong().size(16.0));
+                if i.dependants.is_empty() {
+                    ui.label(
+                        RichText::new(tr(
+                            "✔ Aucune formule n'utilise cette cellule : la modifier ne fera rien bouger ailleurs.",
+                        ))
+                        .color(Color32::from_rgb(40, 150, 70)),
+                    );
+                } else {
+                    let totaux = i.totaux().count();
+                    ui.label(trf!(
+                        "Utilisée par {n} formules, dont {totaux} au bout de la chaîne (les totaux).",
+                        n = i.dependants.len(),
+                        totaux
+                    ));
+                }
+                ui.separator();
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(tr("Essayer une autre valeur :"));
+                    let champ = ui.add(
+                        egui::TextEdit::singleline(&mut q.essai)
+                            .desired_width(160.0)
+                            .hint_text(tr("(vide)")),
+                    );
+                    if q.focus {
+                        champ.request_focus();
+                        q.focus = false;
+                    }
+                    if ui
+                        .button(tr("Effacer"))
+                        .on_hover_text(tr("Voir ce que deviendraient les totaux si la cellule était vidée."))
+                        .clicked()
+                    {
+                        q.essai.clear();
+                    }
+                    if ui
+                        .button(tr("Valeur actuelle"))
+                        .on_hover_text(tr("Revenir à la saisie actuelle de la cellule."))
+                        .clicked()
+                    {
+                        q.essai = self.wb.input(feuille, cellule).to_string();
+                    }
+                });
+                ui.label(
+                    RichText::new(tr(
+                        "Rien n'est modifié tant que vous ne cliquez pas sur « Appliquer ».",
+                    ))
+                    .weak()
+                    .small(),
+                );
+                let simule = i.simule();
+                if simule && !i.dependants.is_empty() {
+                    ui.add_space(4.0);
+                    ui.label(RichText::new(self.resume_impact(i)).strong());
+                }
+                if !i.dependants.is_empty() {
+                    ui.add_space(4.0);
+                    egui::ScrollArea::vertical()
+                        .id_salt("qui-depend-totaux")
+                        .max_height(240.0)
+                        .show(ui, |ui| {
+                            for d in i.totaux() {
+                                if self.ligne_dependant(ui, d, simule) {
+                                    aller = Some((d.feuille, d.cellule));
+                                }
+                            }
+                        });
+                    let etapes = i.dependants.len() - i.totaux().count();
+                    if etapes > 0 {
+                        egui::CollapsingHeader::new(trf!(
+                            "Étapes intermédiaires ({n})",
+                            n = etapes
+                        ))
+                        .id_salt("qui-depend-etapes")
+                        .show(ui, |ui| {
+                            egui::ScrollArea::vertical()
+                                .id_salt("qui-depend-etapes-liste")
+                                .max_height(160.0)
+                                .show(ui, |ui| {
+                                    for d in i.dependants.iter().filter(|d| !d.total) {
+                                        if self.ligne_dependant(ui, d, simule) {
+                                            aller = Some((d.feuille, d.cellule));
+                                        }
+                                    }
+                                });
+                        });
+                    }
+                    if i.tronque {
+                        ui.label(
+                            RichText::new(tr(
+                                "Classeur très grand : seule une partie des cellules a été examinée.",
+                            ))
+                            .weak(),
+                        );
+                    }
+                    ui.label(
+                        RichText::new(tr(
+                            "Dans la grille : la cellule étudiée est encadrée en violet, les totaux en vert, les étapes en pointillés bleus.",
+                        ))
+                        .weak()
+                        .small(),
+                    );
+                }
+                ui.add_space(6.0);
+                ui.horizontal_wrapped(|ui| {
+                    if simule
+                        && ui
+                            .button(tr("Appliquer cette valeur"))
+                            .on_hover_text(tr("Écrire la valeur essayée dans la cellule (annulable)."))
+                            .clicked()
+                    {
+                        appliquer = true;
+                    }
+                    if (self.sheet, self.cur) != (feuille, cellule)
+                        && ui
+                            .button(trf!(
+                                "Analyser {cellule}",
+                                cellule = self.lieu(self.sheet, self.cur)
+                            ))
+                            .on_hover_text(tr("Étudier la cellule sélectionnée dans la grille."))
+                            .clicked()
+                    {
+                        analyser = true;
+                    }
+                });
+            });
+        if appliquer {
+            self.edit = None;
+            self.snapshot();
+            self.wb.set_input(feuille, cellule, &q.essai);
+            q.essai = self.wb.input(feuille, cellule).to_string();
+            self.notify(
+                ctx,
+                tr("Valeur appliquée. Ctrl+Z pour revenir en arrière."),
+                false,
+            );
+        }
+        if let Some((f, c)) = aller
+            && f < self.wb.sheets.len()
+        {
+            self.commit();
+            self.sheet = f;
+            self.cur = c;
+            self.anchor = c;
+            self.voir_cellule = true;
+        }
+        if analyser {
+            self.ouvrir_qui_depend();
+        } else if open {
+            self.qui_depend = Some(q);
+        }
+    }
+}
+
 // ---------------------------------------------------------------- Mise en forme conditionnelle
 
 /// État de la boîte « Mise en forme conditionnelle ».
@@ -6945,6 +7361,8 @@ impl CalcApp {
         self.show_sheet_chart();
         self.repere = self.wb.repere();
         self.pourquoi = None;
+        self.qui_depend = None;
+        self.apercu_impact = None;
     }
 
     // ---------------- Modèles ----------------
@@ -7918,6 +8336,7 @@ pub fn native_menus(b: &mut crate::menubar::Builder) -> muda::Result<Vec<muda::S
             &b.item(tr("Questions fréquentes…"), A::RecentQuestions, None),
             &b.item(tr("Relire le classeur…"), A::Relire, None),
             &b.item(tr("Pourquoi cette valeur a changé ?…"), A::Pourquoi, None),
+            &b.item(tr("Qui dépend de moi ?…"), A::QuiDepend, None),
             &sep(),
             &b.item(tr("Tableau croisé dynamique…"), A::Pivot, None),
             &b.item(
@@ -8251,6 +8670,13 @@ impl CalcApp {
             (
                 A::Pourquoi,
                 n_("Pourquoi cette valeur a changé ?…"),
+                donnees,
+                None,
+                false,
+            ),
+            (
+                A::QuiDepend,
+                n_("Qui dépend de moi ?…"),
                 donnees,
                 None,
                 false,

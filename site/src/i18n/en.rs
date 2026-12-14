@@ -157,6 +157,10 @@ pub const TEXTES: Textes = Textes {
             texte: "Your total is different and you don't know why? Data → Why did this value change: Varium follows the formulas, even across sheets, and shows what moved since the workbook was opened — the retyped value, the emptied cell, the rewritten formula — with old and new values, framed in the grid.",
         },
         Item {
+            titre: "Who depends on me?",
+            texte: "Before touching a number, Data → Who depends on me: Varium shows every formula that uses it, all the way to the totals. Try another value and see the effect without changing anything: “this change would affect 3 cells, including Balance · December: €1,480 → €1,250”. While you type, the preview already appears in the status bar.",
+        },
+        Item {
             titre: "The slideshow proofreads itself",
             texte: "Before presenting, Slide → Review slideshow: empty slides, overflowing text, missing images, fields without a value, spelling mistakes and forgotten notes. One click takes you to the slide.",
         },
