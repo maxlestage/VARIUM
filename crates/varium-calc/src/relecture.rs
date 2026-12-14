@@ -5,12 +5,13 @@
 //! ne suivent pas leurs voisines (une recopie oubliée) ou valeur tapée à la main au
 //! milieu d'une colonne de formules, lignes en double, totaux qui oublient les
 //! dernières valeurs de leur liste, les premières (ligne insérée en tête) ou une
-//! ligne au milieu (`=B2+B3+B5`). Le contrôle ne modifie rien et
+//! ligne au milieu (`=B2+B3+B5`), totaux qui comptent la ligne d'à côté
+//! (`=SOMME(B7:D7)` en E8, entre des voisins qui comptent chacun la leur). Le contrôle ne modifie rien et
 //! ne bloque jamais : il donne la liste, l'utilisateur décide.
 //!
 //! « Corriger en un clic » : [`Workbook::corriger`] et [`Workbook::corriger_tout`]
 //! appliquent la correction évidente (nombre remis en nombre, formule recopiée,
-//! ligne en double supprimée, plage du total prolongée). Une correction n'est faite que si la remarque est
+//! ligne en double supprimée, plage du total prolongée, total ramené sur sa ligne). Une correction n'est faite que si la remarque est
 //! encore vraie, et une ligne en double n'est jamais supprimée si des formules s'y
 //! réfèrent (elles deviendraient `#REF!`). Les erreurs de calcul restent à la main.
 
@@ -83,6 +84,18 @@ pub enum Remarque {
         /// Où sont les valeurs oubliées (fin, tête ou milieu de la liste).
         place: PlaceOubli,
     },
+    /// Un total qui compte la ligne (ou la colonne) d'à côté au lieu de la sienne,
+    /// contrairement à ses voisins : `visee` est celle comptée aujourd'hui, `bonne`
+    /// celle des voisins (à partir de 0), `attendue` la formule corrigée (voir
+    /// [`crate::TotalDecale`]).
+    TotalDecale {
+        feuille: usize,
+        cellule: CellRef,
+        en_ligne: bool,
+        visee: u32,
+        bonne: u32,
+        attendue: String,
+    },
 }
 
 impl Remarque {
@@ -94,7 +107,8 @@ impl Remarque {
             | Remarque::FormuleIncoherente { feuille, .. }
             | Remarque::ValeurTapee { feuille, .. }
             | Remarque::LigneEnDouble { feuille, .. }
-            | Remarque::TotalIncomplet { feuille, .. } => *feuille,
+            | Remarque::TotalIncomplet { feuille, .. }
+            | Remarque::TotalDecale { feuille, .. } => *feuille,
         }
     }
 
@@ -105,7 +119,8 @@ impl Remarque {
             | Remarque::NombreEnTexte { cellule, .. }
             | Remarque::FormuleIncoherente { cellule, .. }
             | Remarque::ValeurTapee { cellule, .. }
-            | Remarque::TotalIncomplet { cellule, .. } => *cellule,
+            | Remarque::TotalIncomplet { cellule, .. }
+            | Remarque::TotalDecale { cellule, .. } => *cellule,
             Remarque::LigneEnDouble { ligne, .. } => CellRef::new(*ligne, 0),
         }
     }
@@ -229,6 +244,21 @@ impl Workbook {
                 }
                 _ => false,
             },
+            Remarque::TotalDecale {
+                feuille,
+                cellule,
+                attendue,
+                ..
+            } => {
+                let encore_vraie = self
+                    .totaux_decales(*feuille)
+                    .iter()
+                    .any(|t| t.cellule == *cellule && &t.attendue == attendue);
+                if encore_vraie {
+                    self.set_input(*feuille, *cellule, attendue);
+                }
+                encore_vraie
+            }
             _ => false,
         }
     }
@@ -423,7 +453,24 @@ impl Workbook {
             }
         }
 
-        // 3. Formules qui ne suivent pas leurs voisines, en colonne puis en ligne :
+        // 3. Totaux qui comptent la ligne (ou la colonne) d'à côté : remarque plus
+        // précise que « formule incohérente », qui ne la répète donc pas.
+        let decales = self.totaux_decales(feuille);
+        let deja_decales: BTreeSet<CellRef> = decales.iter().map(|t| t.cellule).collect();
+        for t in decales {
+            if vues.insert(t.cellule) {
+                trouvees.push(Remarque::TotalDecale {
+                    feuille,
+                    cellule: t.cellule,
+                    en_ligne: t.en_ligne,
+                    visee: t.visee,
+                    bonne: t.bonne,
+                    attendue: t.attendue,
+                });
+            }
+        }
+
+        // 4. Formules qui ne suivent pas leurs voisines, en colonne puis en ligne :
         // si les deux voisines, ramenées à cette cellule, donnent la même formule et
         // que la cellule est autre chose, c'est presque toujours une recopie oubliée.
         for sens in [(1, 0), (0, 1)] {
@@ -445,7 +492,7 @@ impl Workbook {
                     continue;
                 }
                 let saisie = self.input(feuille, at);
-                if saisie.is_empty() || saisie == depuis_avant {
+                if saisie.is_empty() || saisie == depuis_avant || deja_decales.contains(&at) {
                     continue;
                 }
                 vues.insert(at);
@@ -465,7 +512,7 @@ impl Workbook {
             }
         }
 
-        // 4. Lignes en double (au moins deux cellules remplies, formules comprises).
+        // 5. Lignes en double (au moins deux cellules remplies, formules comprises).
         let mut par_ligne: HashMap<u32, Vec<(u32, &str)>> = HashMap::new();
         for (at, cell) in f.cells() {
             if !cell.input.is_empty() {
@@ -496,7 +543,7 @@ impl Workbook {
             }
         }
 
-        // 5. Totaux dont la plage s'arrête avant la fin de la liste.
+        // 6. Totaux dont la plage s'arrête avant la fin de la liste.
         for t in self.totaux_incomplets(feuille) {
             if vues.insert(t.cellule) {
                 trouvees.push(Remarque::TotalIncomplet {
@@ -889,5 +936,50 @@ mod tests {
         // Déjà corrigée : rien à refaire.
         assert!(!wb.corriger(&r[0]));
         assert_eq!(wb.corriger_tout(&r), 0);
+    }
+
+    #[test]
+    fn total_qui_compte_la_ligne_d_a_cote_signale_et_corrige() {
+        let mut wb = classeur(&[
+            &["Janvier", "700", "300", "=SOMME(B1:C1)"],
+            &["Février", "700", "280", "=SOMME(B1:C1)"],
+            &["Mars", "700", "310", "=SOMME(B3:C3)"],
+        ]);
+        let r = wb.relire();
+        // Une seule remarque, la plus précise (pas aussi « formule incohérente »).
+        assert_eq!(
+            r,
+            vec![Remarque::TotalDecale {
+                feuille: 0,
+                cellule: CellRef::new(1, 3),
+                en_ligne: true,
+                visee: 0,
+                bonne: 1,
+                attendue: "=SOMME(B2:C2)".into()
+            }]
+        );
+        assert!(r[0].grave() && r[0].corrigeable());
+        assert_eq!(wb.value(0, CellRef::new(1, 3)), Value::Number(1000.0));
+        assert!(wb.corriger(&r[0]));
+        assert_eq!(wb.value(0, CellRef::new(1, 3)), Value::Number(980.0));
+        assert!(wb.relire().is_empty());
+        // Déjà corrigé : rien ne bouge.
+        assert!(!wb.corriger(&r[0]));
+    }
+
+    #[test]
+    fn total_decale_en_fin_de_liste_corrige_avec_tout() {
+        let mut wb = classeur(&[
+            &["1", "2", "=A1+B1"],
+            &["3", "4", "=A2+B2"],
+            &["5", "6", "=A3+B3"],
+            &["7", "8", "=A3+B3"],
+            &["'12", "", ""],
+        ]);
+        let r = wb.relire();
+        assert_eq!(r.len(), 2);
+        assert_eq!(wb.corriger_tout(&r), 2);
+        assert_eq!(wb.input(0, CellRef::new(3, 2)), "=A4+B4");
+        assert!(wb.relire().is_empty());
     }
 }

@@ -606,6 +606,14 @@ pub static T: &[(&str, &str)] = &[
         "Counts the words of the text (without common words)",
     ),
     ("Compter les lignes", "Count the lines"),
+    (
+        "Compter sa propre colonne : {formule}",
+        "Count its own column: {formule}",
+    ),
+    (
+        "Compter sa propre ligne : {formule}",
+        "Count its own row: {formule}",
+    ),
     ("Condition", "Condition"),
     ("Confiance", "Confidence"),
     ("Contenu", "Content"),
@@ -3160,6 +3168,14 @@ pub static T: &[(&str, &str)] = &[
     (
         "{lieu} : ce nombre est écrit comme du texte, les totaux l'ignoreraient.",
         "{lieu}: this number is written as text, totals would ignore it.",
+    ),
+    (
+        "{lieu} : ce total compte la colonne {visee} au lieu de la sienne (colonne {bonne}), contrairement à ses voisins.",
+        "{lieu}: this total counts column {visee} instead of its own (column {bonne}), unlike its neighbours.",
+    ),
+    (
+        "{lieu} : ce total compte la ligne {visee} au lieu de la sienne (ligne {bonne}), contrairement à ses voisins.",
+        "{lieu}: this total counts row {visee} instead of its own (row {bonne}), unlike its neighbours.",
     ),
     (
         "{lieu} : ce total ne compte pas les {n} dernières valeurs de sa liste ({cellules}).",

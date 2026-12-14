@@ -5489,6 +5489,31 @@ fn remarque_texte(wb: &Workbook, r: &Remarque) -> String {
             ligne = ligne + 1,
             premiere = premiere + 1
         ),
+        Remarque::TotalDecale {
+            feuille,
+            cellule,
+            en_ligne: true,
+            visee,
+            bonne,
+            ..
+        } => trf!(
+            "{lieu} : ce total compte la ligne {visee} au lieu de la sienne (ligne {bonne}), contrairement à ses voisins.",
+            lieu = lieu(*feuille, *cellule),
+            visee = visee + 1,
+            bonne = bonne + 1
+        ),
+        Remarque::TotalDecale {
+            feuille,
+            cellule,
+            visee,
+            bonne,
+            ..
+        } => trf!(
+            "{lieu} : ce total compte la colonne {visee} au lieu de la sienne (colonne {bonne}), contrairement à ses voisins.",
+            lieu = lieu(*feuille, *cellule),
+            visee = varium_calc::col_name(*visee),
+            bonne = varium_calc::col_name(*bonne)
+        ),
         Remarque::TotalIncomplet {
             feuille,
             cellule,
@@ -5564,6 +5589,14 @@ fn correction_texte(r: &Remarque) -> String {
         }
         Remarque::LigneEnDouble { .. } => {
             tr("Supprimer cette ligne (gardée si des formules l'utilisent).").to_string()
+        }
+        Remarque::TotalDecale {
+            attendue,
+            en_ligne: true,
+            ..
+        } => trf!("Compter sa propre ligne : {formule}", formule = attendue),
+        Remarque::TotalDecale { attendue, .. } => {
+            trf!("Compter sa propre colonne : {formule}", formule = attendue)
         }
     }
 }
