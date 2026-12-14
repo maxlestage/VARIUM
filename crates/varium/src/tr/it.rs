@@ -741,6 +741,7 @@ pub static T: &[(&str, &str)] = &[
         "Courrier avec objet, montant et mensualité calculée",
         "Lettera con oggetto, importo e rata mensile calcolata",
     ),
+    ("Courtois", "Cortese"),
     ("Coût réduit", "Costo ridotto"),
     ("Craie", "Gesso"),
     (
@@ -803,6 +804,7 @@ pub static T: &[(&str, &str)] = &[
         "Dalla diapositiva attuale",
     ),
     ("Depuis la première diapositive", "Dalla prima diapositiva"),
+    ("Dernier avis", "Ultimo avviso"),
     ("Dernier rang à", "Ultima fila a"),
     (
         "Dernière valeur prévue : {p} (de {lo} à {hi})",
@@ -837,6 +839,10 @@ pub static T: &[(&str, &str)] = &[
         "Disegna solo con la penna",
     ),
     ("Deux colonnes", "Due colonne"),
+    (
+        "Deuxième relance : Varium prépare un courriel plus ferme.",
+        "Secondo sollecito: Varium prepara un'e-mail più ferma.",
+    ),
     ("Devis", "Preventivo"),
     ("Diaporama", "Proiezione"),
     ("Diaporama web (.html)", "Presentazione web (.html)"),
@@ -1068,6 +1074,7 @@ pub static T: &[(&str, &str)] = &[
     ("Facile", "Facile"),
     ("Facture", "Fattura"),
     ("Fenêtre", "Finestra"),
+    ("Ferme", "Fermo"),
     ("Fermer", "Chiudi"),
     ("Fermer (Échap)", "Chiudi (Esc)"),
     ("Fermer l'accueil", "Chiudi la home"),
@@ -1354,6 +1361,10 @@ pub static T: &[(&str, &str)] = &[
         "Il foglio non contiene ancora dati da interrogare.",
     ),
     (
+        "La lettre « Mise en demeure de payer », déjà remplie avec les champs de la facture : à envoyer en recommandé avec accusé de réception",
+        "La lettera «Diffida ad adempiere», già compilata con i campi della fattura: da inviare con raccomandata con ricevuta di ritorno",
+    ),
+    (
         "La lettre « Relance de facture », déjà remplie avec les champs de la facture : vérifiez les réponses",
         "La lettera «Sollecito di pagamento», già compilata con i campi della fattura: verifichi le risposte",
     ),
@@ -1439,6 +1450,10 @@ pub static T: &[(&str, &str)] = &[
         "L'e-mail di sollecito si apre nel programma di posta; il prossimo promemoria viene rinviato",
     ),
     (
+        "Le dernier rappel avant la mise en demeure de payer",
+        "L'ultimo sollecito prima della diffida ad adempiere",
+    ),
+    (
         "Le diaporama en une image animée, avec ses transitions : pour un message, un site ou un réseau social.",
         "La presentazione in un'immagine animata, con le sue transizioni: per un messaggio, un sito o un social network.",
     ),
@@ -1474,6 +1489,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Le presse-papiers ne contient pas de texte",
         "Gli appunti non contengono testo",
+    ),
+    (
+        "Le projet est-il toujours d'actualité ? Avec l'offre d'adapter le devis",
+        "Il progetto è ancora attuale? Con la proposta di adattare il preventivo",
     ),
     (
         "Le publipostage produit une lettre par ligne d'un tableau CSV, sans rien recopier.",
@@ -1533,6 +1552,14 @@ pub static T: &[(&str, &str)] = &[
         "Le righe sopra e le colonne a sinistra della cella attiva restano visibili",
     ),
     ("Les notes de l'orateur", "Le note del relatore"),
+    (
+        "Les pénalités de retard et l'indemnité forfaitaire ne s'appliquent qu'entre professionnels : retirez la phrase si votre client est un particulier.",
+        "Gli interessi di mora e il risarcimento forfettario valgono solo tra imprese: togliete la frase se il cliente è un privato.",
+    ),
+    (
+        "Les relances sont restées sans effet : Varium prépare le dernier rappel avant la mise en demeure.",
+        "I solleciti non hanno avuto effetto: Varium prepara l'ultimo sollecito prima della diffida.",
+    ),
     (
         "Les remarques sont soulignées en rouge dans le texte. Les champs et les formules ne sont pas examinés.",
         "Le osservazioni sono sottolineate in rosso nel testo. I campi e le formule non vengono esaminati.",
@@ -1974,6 +2001,10 @@ pub static T: &[(&str, &str)] = &[
         "Pendant le diaporama, un clic, un appui ou la touche R révèle la bonne réponse",
         "Durante la presentazione, un clic, un tocco o il tasto R rivela la risposta corretta",
     ),
+    (
+        "Peut-être un simple oubli : un rappel poli",
+        "Forse una semplice dimenticanza: un promemoria cortese",
+    ),
     ("Phrases", "Frasi"),
     (
         "Phrases courtes et mots simples : compris de tous, dès l'école primaire.",
@@ -2313,6 +2344,10 @@ pub static T: &[(&str, &str)] = &[
         "Senza salvare, andranno perse.",
     ),
     ("Sans regroupement", "Nessun raggruppamento"),
+    (
+        "Sans réponse dans huit jours, le devis est classé sans suite",
+        "Senza risposta entro otto giorni, il preventivo viene chiuso",
+    ),
     ("Sans titre", "Senza titolo"),
     ("Saut de page", "Interruzione di pagina"),
     (
@@ -2523,6 +2558,7 @@ pub static T: &[(&str, &str)] = &[
         "Titres numérotés 1, 1.1, 1.1.1… ; les renvois {@sec:nom} suivent",
         "Titoli numerati 1, 1.1, 1.1.1…; i riferimenti {@sec:nome} seguono",
     ),
+    ("Ton :", "Tono:"),
     ("Total", "Totale"),
     ("Total\n{v}", "Totale\n{v}"),
     ("Totaux", "Totali"),
@@ -2530,6 +2566,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Touchez une remarque pour aller à la cellule.",
         "Tocca un'osservazione per andare alla cella.",
+    ),
+    (
+        "Toujours pas de réponse : Varium prépare un dernier message, poli, qui classe le devis sans suite.",
+        "Ancora nessuna risposta: Varium prepara un ultimo messaggio, cortese, che chiude il preventivo.",
     ),
     ("Toujours égal à…", "Sempre uguale a…"),
     (
@@ -2648,6 +2688,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Une barre par réponse, à remplir avec les votes",
         "Una barra per risposta, da compilare con i voti",
+    ),
+    (
+        "Une date limite à huit jours et le rappel des pénalités de retard",
+        "Una scadenza a otto giorni e il richiamo agli interessi di mora",
     ),
     (
         "Une diapositive par image, classées par date de prise de vue (sinon par nom).",
@@ -3827,6 +3871,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("📝 Lettre de relance…", "📝 Lettera di sollecito…"),
     ("📝 Remplir le formulaire", "📝 Compila il modulo"),
+    ("📮 Mise en demeure…", "📮 Diffida ad adempiere…"),
     ("🔊 Phrase {i} sur {n}", "🔊 Frase {i} di {n}"),
     (
         "🔍 Cliquez sur la zone à agrandir (Z ou Échap pour annuler)",

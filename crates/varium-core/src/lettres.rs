@@ -1,7 +1,7 @@
 //! Les lettres types fournies avec Varium, en six langues : résiliation, réclamation,
-//! relance de facture, attestation, demande de congés et lettre de motivation. Ce
-//! sont des modèles intelligents (voir `modele`) : Varium pose une question par champ,
-//! puis écrit la lettre.
+//! relance de facture, attestation, demande de congés, lettre de motivation et mise en
+//! demeure de payer. Ce sont des modèles intelligents (voir `modele`) : Varium pose une
+//! question par champ, puis écrit la lettre.
 //!
 //! Le texte des lettres désigne ses champs par une clé (`{{@nom}}`) ; chaque langue
 //! leur donne un nom (`{{nom}}`, `{{name}}`, `{{nombre}}`…), un type et une question.
@@ -805,6 +805,165 @@ Com os melhores cumprimentos,
 -> {{@entreprise}} ->"),
 ]);
 
+const MISE_EN_DEMEURE: Lettre = ("📮", [
+    ("Mise en demeure de payer", "Exiger le paiement d'une facture après plusieurs relances", "**{{@entreprise}}**
+{{@adresse}}
+
+{{@destinataire}}
+{{@adresse_dest}}
+
+-> {{@ville}}, le {{@date | date}} ->
+
+**Lettre recommandée avec accusé de réception**
+
+**Objet : mise en demeure de payer — facture n° {{@facture}}**
+
+Madame, Monsieur,
+
+Malgré nos relances, la facture n° {{@facture}} du {{@date_facture | date}}, d'un montant de {{@montant | money}}, reste à ce jour impayée.
+
+Par la présente, nous vous mettons en demeure de nous régler cette somme au plus tard le {{@echeance | date}}.
+
+Nous vous rappelons qu'entre professionnels, tout retard de paiement entraîne de plein droit des pénalités de retard ainsi qu'une indemnité forfaitaire de 40 € pour frais de recouvrement (article L441-10 du Code de commerce).
+
+À défaut de règlement dans ce délai, nous engagerons sans autre avis les démarches nécessaires au recouvrement de notre créance.
+
+Nous vous prions d'agréer, Madame, Monsieur, nos salutations distinguées.
+
+-> {{@nom}} ->
+-> {{@entreprise}} ->"),
+    ("Formal notice to pay", "Demand payment of an invoice after several reminders", "**{{@entreprise}}**
+{{@adresse}}
+
+{{@destinataire}}
+{{@adresse_dest}}
+
+-> {{@ville}}, {{@date | date}} ->
+
+**Sent by recorded delivery**
+
+**Subject: formal notice to pay — invoice no. {{@facture}}**
+
+Dear Sir or Madam,
+
+Despite our reminders, invoice no. {{@facture}} dated {{@date_facture | date}}, for {{@montant | money}}, remains unpaid.
+
+We hereby formally require you to pay this sum by {{@echeance | date}} at the latest.
+
+Please note that, between businesses, late payment entitles us to statutory interest and to a fixed sum in compensation for recovery costs.
+
+Failing payment within this period, we will take the necessary steps to recover the debt without further notice.
+
+Yours faithfully,
+
+-> {{@nom}} ->
+-> {{@entreprise}} ->"),
+    ("Requerimiento de pago", "Exigir el pago de una factura tras varios recordatorios", "**{{@entreprise}}**
+{{@adresse}}
+
+{{@destinataire}}
+{{@adresse_dest}}
+
+-> {{@ville}}, {{@date | date}} ->
+
+**Por burofax o carta certificada con acuse de recibo**
+
+**Asunto: requerimiento de pago — factura n.º {{@facture}}**
+
+Estimados señores:
+
+A pesar de nuestros recordatorios, la factura n.º {{@facture}} del {{@date_facture | date}}, por un importe de {{@montant | money}}, sigue pendiente de pago.
+
+Por medio de la presente, les requerimos formalmente para que nos abonen dicha cantidad a más tardar el {{@echeance | date}}.
+
+Les recordamos que, entre empresas, la demora en el pago genera de pleno derecho intereses de demora y una indemnización de 40 € por costes de cobro (Ley 3/2004).
+
+De no recibir el pago en dicho plazo, iniciaremos sin más aviso las acciones necesarias para el cobro de nuestro crédito.
+
+Atentamente,
+
+-> {{@nom}} ->
+-> {{@entreprise}} ->"),
+    ("Letzte Mahnung", "Die Zahlung einer Rechnung nach mehreren Erinnerungen einfordern", "**{{@entreprise}}**
+{{@adresse}}
+
+{{@destinataire}}
+{{@adresse_dest}}
+
+-> {{@ville}}, {{@date | date}} ->
+
+**Per Einschreiben mit Rückschein**
+
+**Letzte Mahnung zur Rechnung Nr. {{@facture}}**
+
+Sehr geehrte Damen und Herren,
+
+trotz unserer Erinnerungen ist die Rechnung Nr. {{@facture}} vom {{@date_facture | date}} über {{@montant | money}} bis heute nicht bezahlt.
+
+Wir fordern Sie hiermit auf, diesen Betrag spätestens bis zum {{@echeance | date}} zu begleichen.
+
+Wir weisen darauf hin, dass im Geschäftsverkehr bei Zahlungsverzug Verzugszinsen und eine Pauschale von 40 € anfallen (§ 288 BGB).
+
+Geht die Zahlung nicht fristgerecht ein, werden wir ohne weitere Ankündigung die erforderlichen Schritte zur Einziehung unserer Forderung einleiten.
+
+Mit freundlichen Grüßen
+
+-> {{@nom}} ->
+-> {{@entreprise}} ->"),
+    ("Diffida ad adempiere", "Esigere il pagamento di una fattura dopo vari solleciti", "**{{@entreprise}}**
+{{@adresse}}
+
+{{@destinataire}}
+{{@adresse_dest}}
+
+-> {{@ville}}, {{@date | date}} ->
+
+**Raccomandata con ricevuta di ritorno**
+
+**Oggetto: diffida ad adempiere — fattura n. {{@facture}}**
+
+Gentili Signori,
+
+nonostante i nostri solleciti, la fattura n. {{@facture}} del {{@date_facture | date}}, per un importo di {{@montant | money}}, risulta ancora non pagata.
+
+Con la presente vi diffidiamo formalmente a versarci tale somma entro e non oltre il {{@echeance | date}}.
+
+Vi ricordiamo che, tra imprese, il ritardo nel pagamento comporta di diritto gli interessi di mora e un risarcimento forfettario di 40 € per i costi di recupero (D.Lgs. 231/2002).
+
+In mancanza di pagamento entro tale termine, avvieremo senza ulteriore avviso le azioni necessarie al recupero del nostro credito.
+
+Distinti saluti,
+
+-> {{@nom}} ->
+-> {{@entreprise}} ->"),
+    ("Interpelação para pagamento", "Exigir o pagamento de uma fatura após vários lembretes", "**{{@entreprise}}**
+{{@adresse}}
+
+{{@destinataire}}
+{{@adresse_dest}}
+
+-> {{@ville}}, {{@date | date}} ->
+
+**Carta registada com aviso de receção**
+
+**Assunto: interpelação para pagamento — fatura n.º {{@facture}}**
+
+Exmos. Senhores,
+
+Apesar dos nossos lembretes, a fatura n.º {{@facture}} de {{@date_facture | date}}, no montante de {{@montant | money}}, continua por pagar.
+
+Pela presente, interpelamos V. Exas. para que procedam ao pagamento desta quantia até {{@echeance | date}}, o mais tardar.
+
+Recordamos que, entre empresas, o atraso no pagamento confere direito a juros de mora e a uma indemnização de 40 € pelos custos de cobrança (Decreto-Lei n.º 62/2013).
+
+Na falta de pagamento dentro deste prazo, iniciaremos sem mais aviso as diligências necessárias à cobrança do nosso crédito.
+
+Com os melhores cumprimentos,
+
+-> {{@nom}} ->
+-> {{@entreprise}} ->"),
+]);
+
 const ATTESTATION: Lettre = ("🎓", [
     ("Attestation d'emploi", "Certifier qu'une personne travaille dans l'entreprise", "**{{@entreprise}}**
 {{@adresse}}
@@ -1118,13 +1277,14 @@ Teria todo o gosto em expor com mais pormenor as minhas motivações numa entrev
 -> {{@nom}} ->"),
 ]);
 
-const LETTRES: [Lettre; 6] = [
+const LETTRES: [Lettre; 7] = [
     RESILIATION,
     RECLAMATION,
     RELANCE,
     ATTESTATION,
     CONGES,
     MOTIVATION,
+    MISE_EN_DEMEURE,
 ];
 
 /// Nombre de lettres types (dans chaque langue).
@@ -1132,6 +1292,10 @@ pub const NOMBRE: usize = LETTRES.len();
 
 /// La lettre « Relance de facture » (indice pour `lettre`).
 pub const RELANCE_FACTURE: usize = 2;
+
+/// La lettre « Mise en demeure de payer », après plusieurs relances restées sans
+/// effet (indice pour `lettre`).
+pub const MISE_EN_DEMEURE_DE_PAYER: usize = 6;
 
 /// Le nom, dans la langue `lang`, du champ des lettres désigné par la clé `cle`
 /// (`facture` → `numero_fattura` en italien…).
@@ -1222,7 +1386,7 @@ mod tests {
     fn six_lettres_en_six_langues() {
         for l in Lang::ALL {
             let ls = lettres(l);
-            assert_eq!(ls.len(), 6);
+            assert_eq!(ls.len(), 7);
             for m in &ls {
                 assert!(!m.projet.source.contains("{{@"), "{}", m.nom);
                 assert!(m.projet.values.is_empty());

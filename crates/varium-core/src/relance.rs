@@ -19,6 +19,40 @@ use crate::render::{Values, VarType};
 /// Délai, en jours, avant de proposer une relance.
 pub const DELAI: i64 = 15;
 
+/// Nombre de dates de relance retenues par envoi.
+const MAX_DATES_RELANCE: usize = 6;
+
+/// Délai, en jours, laissé au client dans un courriel ou une lettre de relance.
+pub const DELAI_REGLEMENT: i64 = 8;
+
+/// Le ton de la relance : la relance graduée monte d'un cran à chaque relance restée
+/// sans effet.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Ton {
+    /// Première relance : « peut-être un simple oubli ».
+    Courtois,
+    /// Deuxième relance : date limite et, pour une facture, rappel des pénalités de
+    /// retard et de l'indemnité forfaitaire de recouvrement.
+    Ferme,
+    /// Troisième relance et suivantes : dernier rappel avant mise en demeure (facture)
+    /// ou dernier message avant de classer le devis.
+    DernierAvis,
+}
+
+impl Ton {
+    pub const TOUS: [Ton; 3] = [Ton::Courtois, Ton::Ferme, Ton::DernierAvis];
+}
+
+/// Le ton proposé pour la prochaine relance de `e` : courtois, puis ferme, puis dernier
+/// avis.
+pub fn ton(e: &Envoi) -> Ton {
+    match e.relances {
+        0 => Ton::Courtois,
+        1 => Ton::Ferme,
+        _ => Ton::DernierAvis,
+    }
+}
+
 /// Nombre d'envois gardés au plus (les plus anciens déjà réglés partent d'abord).
 const MAX_ENVOIS: usize = 200;
 
@@ -123,6 +157,9 @@ pub struct Envoi {
     pub valeurs: BTreeMap<String, String>,
     /// Relances déjà faites.
     pub relances: u32,
+    /// Dates des relances faites (ISO), de la plus ancienne à la plus récente ; vide
+    /// pour un envoi suivi avant la relance graduée.
+    pub relances_le: Vec<String>,
     /// Réglée, acceptée ou abandonnée : plus de rappel.
     pub clos: bool,
 }
@@ -141,6 +178,10 @@ impl Envoi {
     /// La relance vient d'être faite : prochain rappel dans `DELAI` jours.
     pub fn relancee(&mut self, aujourdhui: Jour) {
         self.relances += 1;
+        self.relances_le.push(aujourdhui.iso());
+        if self.relances_le.len() > MAX_DATES_RELANCE {
+            self.relances_le.remove(0);
+        }
         self.rappel_le = aujourdhui.plus(DELAI).iso();
     }
 
@@ -703,6 +744,7 @@ pub fn suivre(
             .map(|(k, v)| (k.clone(), v.clone()))
             .collect(),
         relances: 0,
+        relances_le: Vec::new(),
         clos: false,
         a,
     })
@@ -727,9 +769,11 @@ fn reference(e: &Envoi) -> String {
     format!(" {p}{}", e.numero)
 }
 
-/// Le courriel de relance, dans la langue du document : objet, rappel poli du
-/// document (numéro, date d'envoi, montant), question simple, formule de politesse.
-pub fn courriel(e: &Envoi, signataire: &str) -> Courriel {
+/// Le courriel de relance, dans la langue du document et sur le ton `ton` : objet,
+/// rappel du document (numéro, date d'envoi, montant), puis selon le ton une question
+/// polie, une date limite (avec les pénalités de retard pour une facture) ou le dernier
+/// avis avant mise en demeure ; formule de politesse et signataire.
+pub fn courriel(e: &Envoi, ton: Ton, signataire: &str, aujourdhui: Jour) -> Courriel {
     let r = reference(e);
     let date = Jour::depuis_iso(&e.envoye_le)
         .map(|j| j.en_lettres(e.langue))
@@ -747,91 +791,26 @@ pub fn courriel(e: &Envoi, signataire: &str) -> Courriel {
             )
         })
     };
-    let (objet, corps) = match (e.langue, e.genre) {
-        (Lang::Fr, Genre::Facture) => (
-            format!("Relance : facture{r}"),
-            format!(
-                "Bonjour,\n\nSauf erreur de ma part, la facture{r} que je vous ai envoyée le {date}{m} reste à ce jour impayée. Il s'agit peut-être d'un simple oubli : pourriez-vous me confirmer la date de règlement prévue ?\n\nSi le paiement a été effectué entre-temps, merci de ne pas tenir compte de ce message.",
-                m = si(&montant, |m| format!(", d'un montant de {m},"))
-            ),
-        ),
-        (Lang::Fr, Genre::Devis) => (
-            format!("Suite à notre devis{r}"),
-            format!(
-                "Bonjour,\n\nJe me permets de revenir vers vous au sujet du devis{r} que je vous ai adressé le {date}{m}. Avez-vous pu l'étudier ? Je reste à votre disposition pour en parler ou l'ajuster à vos besoins.",
-                m = si(&montant, |m| format!(" ({m})"))
-            ),
-        ),
-        (Lang::En, Genre::Facture) => (
-            format!("Reminder: invoice{r}"),
-            format!(
-                "Hello,\n\nUnless I am mistaken, the invoice{r} I sent you on {date}{m} is still unpaid. It may simply have been overlooked: could you let me know when payment is planned?\n\nIf you have already paid, please disregard this message.",
-                m = si(&montant, |m| format!(", for {m},"))
-            ),
-        ),
-        (Lang::En, Genre::Devis) => (
-            format!("Following up on our quote{r}"),
-            format!(
-                "Hello,\n\nI am following up on the quote{r} I sent you on {date}{m}. Have you had a chance to look at it? I would be happy to discuss it or adjust it to your needs.",
-                m = si(&montant, |m| format!(" ({m})"))
-            ),
-        ),
-        (Lang::Es, Genre::Facture) => (
-            format!("Recordatorio: factura{r}"),
-            format!(
-                "Hola:\n\nSalvo error por mi parte, la factura{r} que le envié el {date}{m} sigue pendiente de pago. Quizás se trate de un simple olvido: ¿podría confirmarme la fecha de pago prevista?\n\nSi ya ha realizado el pago, no tenga en cuenta este mensaje.",
-                m = si(&montant, |m| format!(", por un importe de {m},"))
-            ),
-        ),
-        (Lang::Es, Genre::Devis) => (
-            format!("Seguimiento de nuestro presupuesto{r}"),
-            format!(
-                "Hola:\n\nMe pongo en contacto con usted en relación con el presupuesto{r} que le envié el {date}{m}. ¿Ha podido revisarlo? Quedo a su disposición para comentarlo o adaptarlo a sus necesidades.",
-                m = si(&montant, |m| format!(" ({m})"))
-            ),
-        ),
-        (Lang::De, Genre::Facture) => (
-            format!("Zahlungserinnerung: Rechnung{r}"),
-            format!(
-                "Guten Tag,\n\nsofern ich nichts übersehen habe, ist die Rechnung{r}, die ich Ihnen am {date} geschickt habe{m}, noch offen. Vielleicht ist sie nur untergegangen: Können Sie mir sagen, wann die Zahlung geplant ist?\n\nFalls Sie bereits bezahlt haben, betrachten Sie diese Nachricht bitte als gegenstandslos.",
-                m = si(&montant, |m| format!(" (über {m})"))
-            ),
-        ),
-        (Lang::De, Genre::Devis) => (
-            format!("Nachfrage zu unserem Angebot{r}"),
-            format!(
-                "Guten Tag,\n\nich komme auf das Angebot{r} zurück, das ich Ihnen am {date} geschickt habe{m}. Hatten Sie Gelegenheit, es zu prüfen? Gern bespreche ich es mit Ihnen oder passe es an Ihre Wünsche an.",
-                m = si(&montant, |m| format!(" ({m})"))
-            ),
-        ),
-        (Lang::It, Genre::Facture) => (
-            format!("Sollecito: fattura{r}"),
-            format!(
-                "Buongiorno,\n\nsalvo errori da parte mia, la fattura{r} che le ho inviato il {date}{m} risulta ancora da pagare. Forse si tratta di una semplice dimenticanza: potrebbe indicarmi la data di pagamento prevista?\n\nSe il pagamento è già stato effettuato, non tenga conto di questo messaggio.",
-                m = si(&montant, |m| format!(", per un importo di {m},"))
-            ),
-        ),
-        (Lang::It, Genre::Devis) => (
-            format!("In merito al nostro preventivo{r}"),
-            format!(
-                "Buongiorno,\n\nmi permetto di ricontattarla in merito al preventivo{r} che le ho inviato il {date}{m}. Ha avuto modo di esaminarlo? Resto a disposizione per parlarne o adattarlo alle sue esigenze.",
-                m = si(&montant, |m| format!(" ({m})"))
-            ),
-        ),
-        (Lang::Pt, Genre::Facture) => (
-            format!("Lembrete: fatura{r}"),
-            format!(
-                "Olá,\n\nSalvo erro da minha parte, a fatura{r} que lhe enviei a {date}{m} continua por pagar. Talvez se trate de um simples esquecimento: poderia confirmar-me a data prevista para o pagamento?\n\nCaso o pagamento já tenha sido efetuado, queira ignorar esta mensagem.",
-                m = si(&montant, |m| format!(", no montante de {m},"))
-            ),
-        ),
-        (Lang::Pt, Genre::Devis) => (
-            format!("Seguimento do nosso orçamento{r}"),
-            format!(
-                "Olá,\n\nVenho por este meio retomar o contacto a propósito do orçamento{r} que lhe enviei a {date}{m}. Já teve oportunidade de o analisar? Fico ao dispor para falarmos sobre ele ou adaptá-lo às suas necessidades.",
-                m = si(&montant, |m| format!(" ({m})"))
-            ),
-        ),
+    let echeance = aujourdhui.plus(DELAI_REGLEMENT).en_lettres(e.langue);
+    let dates: Vec<String> = e
+        .relances_le
+        .iter()
+        .filter_map(|d| Jour::depuis_iso(d))
+        .map(|j| j.en_lettres(e.langue))
+        .collect();
+    let t = Textes {
+        e,
+        r: &r,
+        date: &date,
+        montant: &montant,
+        echeance: &echeance,
+        derniere: dates.last().map(String::as_str).unwrap_or(""),
+        toutes: &dates.join(", "),
+    };
+    let (objet, corps) = match ton {
+        Ton::Ferme => t.ferme(),
+        Ton::DernierAvis => t.dernier_avis(),
+        Ton::Courtois => t.courtois(),
     };
     let salut = match e.langue {
         Lang::Fr => "Bien cordialement,",
@@ -851,6 +830,341 @@ pub fn courriel(e: &Envoi, signataire: &str) -> Courriel {
         a: e.a.clone(),
         objet,
         corps,
+    }
+}
+
+/// Les éléments communs aux courriels de relance, déjà mis en forme dans la langue du
+/// document.
+struct Textes<'a> {
+    e: &'a Envoi,
+    /// « n° 3 » (avec l'espace devant), vide sans numéro.
+    r: &'a str,
+    /// Date de l'envoi, en toutes lettres.
+    date: &'a str,
+    /// Montant mis en forme, vide sans montant.
+    montant: &'a str,
+    /// Date limite laissée au client, en toutes lettres.
+    echeance: &'a str,
+    /// Date de la dernière relance, vide si elle n'est pas connue.
+    derniere: &'a str,
+    /// Dates des relances précédentes, séparées par des virgules.
+    toutes: &'a str,
+}
+
+impl Textes<'_> {
+    /// Première relance : « peut-être un simple oubli ».
+    fn courtois(&self) -> (String, String) {
+        let (r, date, montant) = (self.r, self.date, self.montant);
+        match (self.e.langue, self.e.genre) {
+            (Lang::Fr, Genre::Facture) => (
+                format!("Relance : facture{r}"),
+                format!(
+                    "Bonjour,\n\nSauf erreur de ma part, la facture{r} que je vous ai envoyée le {date}{m} reste à ce jour impayée. Il s'agit peut-être d'un simple oubli : pourriez-vous me confirmer la date de règlement prévue ?\n\nSi le paiement a été effectué entre-temps, merci de ne pas tenir compte de ce message.",
+                    m = si(montant, |m| format!(", d'un montant de {m},"))
+                ),
+            ),
+            (Lang::Fr, Genre::Devis) => (
+                format!("Suite à notre devis{r}"),
+                format!(
+                    "Bonjour,\n\nJe me permets de revenir vers vous au sujet du devis{r} que je vous ai adressé le {date}{m}. Avez-vous pu l'étudier ? Je reste à votre disposition pour en parler ou l'ajuster à vos besoins.",
+                    m = si(montant, |m| format!(" ({m})"))
+                ),
+            ),
+            (Lang::En, Genre::Facture) => (
+                format!("Reminder: invoice{r}"),
+                format!(
+                    "Hello,\n\nUnless I am mistaken, the invoice{r} I sent you on {date}{m} is still unpaid. It may simply have been overlooked: could you let me know when payment is planned?\n\nIf you have already paid, please disregard this message.",
+                    m = si(montant, |m| format!(", for {m},"))
+                ),
+            ),
+            (Lang::En, Genre::Devis) => (
+                format!("Following up on our quote{r}"),
+                format!(
+                    "Hello,\n\nI am following up on the quote{r} I sent you on {date}{m}. Have you had a chance to look at it? I would be happy to discuss it or adjust it to your needs.",
+                    m = si(montant, |m| format!(" ({m})"))
+                ),
+            ),
+            (Lang::Es, Genre::Facture) => (
+                format!("Recordatorio: factura{r}"),
+                format!(
+                    "Hola:\n\nSalvo error por mi parte, la factura{r} que le envié el {date}{m} sigue pendiente de pago. Quizás se trate de un simple olvido: ¿podría confirmarme la fecha de pago prevista?\n\nSi ya ha realizado el pago, no tenga en cuenta este mensaje.",
+                    m = si(montant, |m| format!(", por un importe de {m},"))
+                ),
+            ),
+            (Lang::Es, Genre::Devis) => (
+                format!("Seguimiento de nuestro presupuesto{r}"),
+                format!(
+                    "Hola:\n\nMe pongo en contacto con usted en relación con el presupuesto{r} que le envié el {date}{m}. ¿Ha podido revisarlo? Quedo a su disposición para comentarlo o adaptarlo a sus necesidades.",
+                    m = si(montant, |m| format!(" ({m})"))
+                ),
+            ),
+            (Lang::De, Genre::Facture) => (
+                format!("Zahlungserinnerung: Rechnung{r}"),
+                format!(
+                    "Guten Tag,\n\nsofern ich nichts übersehen habe, ist die Rechnung{r}, die ich Ihnen am {date} geschickt habe{m}, noch offen. Vielleicht ist sie nur untergegangen: Können Sie mir sagen, wann die Zahlung geplant ist?\n\nFalls Sie bereits bezahlt haben, betrachten Sie diese Nachricht bitte als gegenstandslos.",
+                    m = si(montant, |m| format!(" (über {m})"))
+                ),
+            ),
+            (Lang::De, Genre::Devis) => (
+                format!("Nachfrage zu unserem Angebot{r}"),
+                format!(
+                    "Guten Tag,\n\nich komme auf das Angebot{r} zurück, das ich Ihnen am {date} geschickt habe{m}. Hatten Sie Gelegenheit, es zu prüfen? Gern bespreche ich es mit Ihnen oder passe es an Ihre Wünsche an.",
+                    m = si(montant, |m| format!(" ({m})"))
+                ),
+            ),
+            (Lang::It, Genre::Facture) => (
+                format!("Sollecito: fattura{r}"),
+                format!(
+                    "Buongiorno,\n\nsalvo errori da parte mia, la fattura{r} che le ho inviato il {date}{m} risulta ancora da pagare. Forse si tratta di una semplice dimenticanza: potrebbe indicarmi la data di pagamento prevista?\n\nSe il pagamento è già stato effettuato, non tenga conto di questo messaggio.",
+                    m = si(montant, |m| format!(", per un importo di {m},"))
+                ),
+            ),
+            (Lang::It, Genre::Devis) => (
+                format!("In merito al nostro preventivo{r}"),
+                format!(
+                    "Buongiorno,\n\nmi permetto di ricontattarla in merito al preventivo{r} che le ho inviato il {date}{m}. Ha avuto modo di esaminarlo? Resto a disposizione per parlarne o adattarlo alle sue esigenze.",
+                    m = si(montant, |m| format!(" ({m})"))
+                ),
+            ),
+            (Lang::Pt, Genre::Facture) => (
+                format!("Lembrete: fatura{r}"),
+                format!(
+                    "Olá,\n\nSalvo erro da minha parte, a fatura{r} que lhe enviei a {date}{m} continua por pagar. Talvez se trate de um simples esquecimento: poderia confirmar-me a data prevista para o pagamento?\n\nCaso o pagamento já tenha sido efetuado, queira ignorar esta mensagem.",
+                    m = si(montant, |m| format!(", no montante de {m},"))
+                ),
+            ),
+            (Lang::Pt, Genre::Devis) => (
+                format!("Seguimento do nosso orçamento{r}"),
+                format!(
+                    "Olá,\n\nVenho por este meio retomar o contacto a propósito do orçamento{r} que lhe enviei a {date}{m}. Já teve oportunidade de o analisar? Fico ao dispor para falarmos sobre ele ou adaptá-lo às suas necessidades.",
+                    m = si(montant, |m| format!(" ({m})"))
+                ),
+            ),
+        }
+    }
+
+    /// Deuxième relance : date limite, et pour une facture les pénalités de retard.
+    fn ferme(&self) -> (String, String) {
+        let (r, date, montant) = (self.r, self.date, self.montant);
+        match (self.e.langue, self.e.genre) {
+            (Lang::Fr, Genre::Facture) => (
+                format!("Deuxième relance : facture{r}"),
+                format!(
+                    "Bonjour,\n\nJe reviens vers vous au sujet de la facture{r} envoyée le {date}{m}, qui reste impayée malgré ma précédente relance{rl}. Je vous remercie de bien vouloir la régler avant le {ech}.\n\n{loi}\n\nSi le paiement a été effectué entre-temps, merci de ne pas tenir compte de ce message.",
+                    m = si(montant, |m| format!(", d'un montant de {m}")),
+                    rl = si(self.derniere, |d| format!(" du {d}")),
+                    loi = "Pour rappel, entre professionnels, tout retard de paiement entraîne de plein droit des pénalités de retard et une indemnité forfaitaire de 40 € pour frais de recouvrement (article L441-10 du Code de commerce).",
+                    ech = self.echeance,
+                ),
+            ),
+            (Lang::En, Genre::Facture) => (
+                format!("Second reminder: invoice{r}"),
+                format!(
+                    "Hello,\n\nI am writing again about the invoice{r} sent on {date}{m}, which remains unpaid despite my previous reminder{rl}. Please settle it by {ech}.\n\n{loi}\n\nIf you have already paid, please disregard this message.",
+                    m = si(montant, |m| format!(", for {m}")),
+                    rl = si(self.derniere, |d| format!(" of {d}")),
+                    loi = "Please note that, between businesses, late payment entitles the creditor to statutory interest and to a fixed sum in compensation for recovery costs.",
+                    ech = self.echeance,
+                ),
+            ),
+            (Lang::Es, Genre::Facture) => (
+                format!("Segundo recordatorio: factura{r}"),
+                format!(
+                    "Hola:\n\nVuelvo a ponerme en contacto con usted en relación con la factura{r} enviada el {date}{m}, que sigue pendiente de pago a pesar de mi recordatorio anterior{rl}. Le ruego que proceda a su pago antes del {ech}.\n\n{loi}\n\nSi ya ha realizado el pago, no tenga en cuenta este mensaje.",
+                    m = si(montant, |m| format!(", por un importe de {m}")),
+                    rl = si(self.derniere, |d| format!(" del {d}")),
+                    loi = "Le recuerdo que, entre empresas, la demora en el pago genera de pleno derecho intereses de demora y una indemnización de 40 € por costes de cobro (Ley 3/2004).",
+                    ech = self.echeance,
+                ),
+            ),
+            (Lang::De, Genre::Facture) => (
+                format!("Zweite Zahlungserinnerung: Rechnung{r}"),
+                format!(
+                    "Guten Tag,\n\nich komme erneut auf die Rechnung{r} zurück, die ich Ihnen am {date} geschickt habe{m} und die trotz meiner Erinnerung{rl} noch offen ist. Bitte begleichen Sie sie bis zum {ech}.\n\n{loi}\n\nFalls Sie bereits bezahlt haben, betrachten Sie diese Nachricht bitte als gegenstandslos.",
+                    m = si(montant, |m| format!(" (über {m})")),
+                    rl = si(self.derniere, |d| format!(" vom {d}")),
+                    loi = "Ich weise darauf hin, dass im Geschäftsverkehr bei Zahlungsverzug Verzugszinsen und eine Pauschale von 40 € anfallen (§ 288 BGB).",
+                    ech = self.echeance,
+                ),
+            ),
+            (Lang::It, Genre::Facture) => (
+                format!("Secondo sollecito: fattura{r}"),
+                format!(
+                    "Buongiorno,\n\ntorno a scriverle in merito alla fattura{r} inviata il {date}{m}, che risulta ancora da pagare nonostante il mio precedente sollecito{rl}. La prego di provvedere al pagamento entro il {ech}.\n\n{loi}\n\nSe il pagamento è già stato effettuato, non tenga conto di questo messaggio.",
+                    m = si(montant, |m| format!(", per un importo di {m}")),
+                    rl = si(self.derniere, |d| format!(" del {d}")),
+                    loi = "Le ricordo che, tra imprese, il ritardo nel pagamento comporta di diritto gli interessi di mora e un risarcimento forfettario di 40 € per i costi di recupero (D.Lgs. 231/2002).",
+                    ech = self.echeance,
+                ),
+            ),
+            (Lang::Pt, Genre::Facture) => (
+                format!("Segundo lembrete: fatura{r}"),
+                format!(
+                    "Olá,\n\nVolto a contactá-lo a propósito da fatura{r} enviada a {date}{m}, que continua por pagar apesar do meu lembrete anterior{rl}. Agradeço que proceda ao pagamento até {ech}.\n\n{loi}\n\nCaso o pagamento já tenha sido efetuado, queira ignorar esta mensagem.",
+                    m = si(montant, |m| format!(", no montante de {m}")),
+                    rl = si(self.derniere, |d| format!(" de {d}")),
+                    loi = "Recordo que, entre empresas, o atraso no pagamento confere direito a juros de mora e a uma indemnização de 40 € pelos custos de cobrança (Decreto-Lei n.º 62/2013).",
+                    ech = self.echeance,
+                ),
+            ),
+            (Lang::Fr, Genre::Devis) => (
+                format!("Votre projet est-il toujours d'actualité ? Devis{r}"),
+                format!(
+                    "Bonjour,\n\nJe me permets de vous relancer au sujet du devis{r} envoyé le {date}{m}. Votre projet est-il toujours d'actualité ? Si ce devis ne correspond pas tout à fait à vos attentes, dites-moi ce qui ne convient pas : je peux l'adapter (contenu, délais ou prix).",
+                    m = si(montant, |m| format!(" ({m})")),
+                ),
+            ),
+            (Lang::En, Genre::Devis) => (
+                format!("Is your project still going ahead? Quote{r}"),
+                format!(
+                    "Hello,\n\nI am following up again on the quote{r} sent on {date}{m}. Is your project still going ahead? If the quote does not quite meet your expectations, let me know what does not suit you: I can adjust it (scope, timing or price).",
+                    m = si(montant, |m| format!(" ({m})")),
+                ),
+            ),
+            (Lang::Es, Genre::Devis) => (
+                format!("¿Sigue adelante su proyecto? Presupuesto{r}"),
+                format!(
+                    "Hola:\n\nVuelvo a escribirle sobre el presupuesto{r} enviado el {date}{m}. ¿Sigue adelante su proyecto? Si el presupuesto no se ajusta del todo a lo que busca, dígame qué no le convence: puedo adaptarlo (contenido, plazos o precio).",
+                    m = si(montant, |m| format!(" ({m})")),
+                ),
+            ),
+            (Lang::De, Genre::Devis) => (
+                format!("Ist Ihr Vorhaben noch aktuell? Angebot{r}"),
+                format!(
+                    "Guten Tag,\n\nich melde mich noch einmal wegen des Angebots{r}, das ich Ihnen am {date} geschickt habe{m}. Ist Ihr Vorhaben noch aktuell? Falls das Angebot nicht ganz Ihren Vorstellungen entspricht, sagen Sie mir, was nicht passt: Ich kann es anpassen (Umfang, Termine oder Preis).",
+                    m = si(montant, |m| format!(" ({m})")),
+                ),
+            ),
+            (Lang::It, Genre::Devis) => (
+                format!("Il suo progetto è ancora attuale? Preventivo{r}"),
+                format!(
+                    "Buongiorno,\n\ntorno a scriverle in merito al preventivo{r} inviato il {date}{m}. Il suo progetto è ancora attuale? Se il preventivo non corrisponde del tutto alle sue aspettative, mi dica cosa non va: posso adattarlo (contenuto, tempi o prezzo).",
+                    m = si(montant, |m| format!(" ({m})")),
+                ),
+            ),
+            (Lang::Pt, Genre::Devis) => (
+                format!("O seu projeto continua de pé? Orçamento{r}"),
+                format!(
+                    "Olá,\n\nVolto a contactá-lo a propósito do orçamento{r} enviado a {date}{m}. O seu projeto continua de pé? Se o orçamento não corresponder totalmente ao que pretende, diga-me o que não lhe convém: posso adaptá-lo (conteúdo, prazos ou preço).",
+                    m = si(montant, |m| format!(" ({m})")),
+                ),
+            ),
+        }
+    }
+
+    /// Troisième relance : dernier rappel avant mise en demeure, ou devis classé.
+    fn dernier_avis(&self) -> (String, String) {
+        let (r, date, montant) = (self.r, self.date, self.montant);
+        match (self.e.langue, self.e.genre) {
+            (Lang::Fr, Genre::Facture) => (
+                format!("Dernier rappel avant mise en demeure : facture{r}"),
+                format!(
+                    "Bonjour,\n\nMalgré mes relances précédentes{rl}, la facture{r} envoyée le {date}{m} reste impayée. Sans règlement avant le {ech}, je devrai vous adresser une mise en demeure de payer, puis engager les démarches de recouvrement.\n\n{loi}\n\nSi vous rencontrez une difficulté, une solution reste possible, par exemple un paiement échelonné : contactez-moi rapidement.",
+                    m = si(montant, |m| format!(", d'un montant de {m},")),
+                    rl = si(self.toutes, |d| format!(" ({d})")),
+                    loi = "Pour rappel, entre professionnels, tout retard de paiement entraîne de plein droit des pénalités de retard et une indemnité forfaitaire de 40 € pour frais de recouvrement (article L441-10 du Code de commerce).",
+                    ech = self.echeance,
+                ),
+            ),
+            (Lang::En, Genre::Facture) => (
+                format!("Final reminder before formal notice: invoice{r}"),
+                format!(
+                    "Hello,\n\nDespite my previous reminders{rl}, the invoice{r} sent on {date}{m} remains unpaid. If payment is not received by {ech}, I will have to send you a formal notice to pay and then take steps to recover the debt.\n\n{loi}\n\nIf you are having difficulties, a solution is still possible, such as payment in instalments: please contact me quickly.",
+                    m = si(montant, |m| format!(", for {m},")),
+                    rl = si(self.toutes, |d| format!(" ({d})")),
+                    loi = "Please note that, between businesses, late payment entitles the creditor to statutory interest and to a fixed sum in compensation for recovery costs.",
+                    ech = self.echeance,
+                ),
+            ),
+            (Lang::Es, Genre::Facture) => (
+                format!("Último aviso antes del requerimiento de pago: factura{r}"),
+                format!(
+                    "Hola:\n\nA pesar de mis recordatorios anteriores{rl}, la factura{r} enviada el {date}{m} sigue pendiente de pago. Si no recibo el pago antes del {ech}, tendré que enviarle un requerimiento formal de pago e iniciar los trámites de cobro.\n\n{loi}\n\nSi tiene alguna dificultad, todavía es posible encontrar una solución, por ejemplo un pago fraccionado: póngase en contacto conmigo cuanto antes.",
+                    m = si(montant, |m| format!(", por un importe de {m},")),
+                    rl = si(self.toutes, |d| format!(" ({d})")),
+                    loi = "Le recuerdo que, entre empresas, la demora en el pago genera de pleno derecho intereses de demora y una indemnización de 40 € por costes de cobro (Ley 3/2004).",
+                    ech = self.echeance,
+                ),
+            ),
+            (Lang::De, Genre::Facture) => (
+                format!("Letzte Mahnung: Rechnung{r}"),
+                format!(
+                    "Guten Tag,\n\ntrotz meiner bisherigen Erinnerungen{rl} ist die Rechnung{r}, die ich Ihnen am {date} geschickt habe{m}, weiterhin offen. Geht die Zahlung nicht bis zum {ech} ein, muss ich ohne weitere Ankündigung Schritte zur Einziehung der Forderung einleiten.\n\n{loi}\n\nFalls Sie Schwierigkeiten haben, ist eine Lösung weiterhin möglich, etwa eine Ratenzahlung: Bitte melden Sie sich rasch bei mir.",
+                    m = si(montant, |m| format!(" (über {m})")),
+                    rl = si(self.toutes, |d| format!(" ({d})")),
+                    loi = "Ich weise darauf hin, dass im Geschäftsverkehr bei Zahlungsverzug Verzugszinsen und eine Pauschale von 40 € anfallen (§ 288 BGB).",
+                    ech = self.echeance,
+                ),
+            ),
+            (Lang::It, Genre::Facture) => (
+                format!("Ultimo sollecito prima della diffida: fattura{r}"),
+                format!(
+                    "Buongiorno,\n\nnonostante i miei precedenti solleciti{rl}, la fattura{r} inviata il {date}{m} risulta ancora da pagare. Senza il pagamento entro il {ech}, dovrò inviarle una diffida ad adempiere e avviare le procedure di recupero del credito.\n\n{loi}\n\nIn caso di difficoltà, una soluzione è ancora possibile, ad esempio un pagamento rateale: mi contatti al più presto.",
+                    m = si(montant, |m| format!(", per un importo di {m},")),
+                    rl = si(self.toutes, |d| format!(" ({d})")),
+                    loi = "Le ricordo che, tra imprese, il ritardo nel pagamento comporta di diritto gli interessi di mora e un risarcimento forfettario di 40 € per i costi di recupero (D.Lgs. 231/2002).",
+                    ech = self.echeance,
+                ),
+            ),
+            (Lang::Pt, Genre::Facture) => (
+                format!("Último lembrete antes da interpelação: fatura{r}"),
+                format!(
+                    "Olá,\n\nApesar dos meus lembretes anteriores{rl}, a fatura{r} enviada a {date}{m} continua por pagar. Sem o pagamento até {ech}, terei de lhe enviar uma interpelação formal para pagamento e iniciar as diligências de cobrança.\n\n{loi}\n\nSe estiver com dificuldades, ainda é possível encontrar uma solução, por exemplo um pagamento em prestações: contacte-me com a maior brevidade.",
+                    m = si(montant, |m| format!(", no montante de {m},")),
+                    rl = si(self.toutes, |d| format!(" ({d})")),
+                    loi = "Recordo que, entre empresas, o atraso no pagamento confere direito a juros de mora e a uma indemnização de 40 € pelos custos de cobrança (Decreto-Lei n.º 62/2013).",
+                    ech = self.echeance,
+                ),
+            ),
+            (Lang::Fr, Genre::Devis) => (
+                format!("Dernière relance : devis{r}"),
+                format!(
+                    "Bonjour,\n\nSans nouvelles de votre part au sujet du devis{r} envoyé le {date}{m}, je suppose que votre projet a évolué. Sauf réponse avant le {ech}, je considérerai ce devis comme sans suite, sans aucun engagement de votre part.\n\nJe reste bien sûr à votre disposition si le projet redevient d'actualité.",
+                    m = si(montant, |m| format!(" ({m})")),
+                    ech = self.echeance,
+                ),
+            ),
+            (Lang::En, Genre::Devis) => (
+                format!("Last follow-up: quote{r}"),
+                format!(
+                    "Hello,\n\nAs I have not heard back about the quote{r} sent on {date}{m}, I assume your plans have changed. Unless I hear from you by {ech}, I will consider the quote closed, with no commitment on your part.\n\nI remain at your disposal should the project come back on the table.",
+                    m = si(montant, |m| format!(" ({m})")),
+                    ech = self.echeance,
+                ),
+            ),
+            (Lang::Es, Genre::Devis) => (
+                format!("Último seguimiento: presupuesto{r}"),
+                format!(
+                    "Hola:\n\nAl no tener noticias suyas sobre el presupuesto{r} enviado el {date}{m}, supongo que su proyecto ha cambiado. Salvo respuesta antes del {ech}, daré este presupuesto por cerrado, sin ningún compromiso por su parte.\n\nQuedo, por supuesto, a su disposición si el proyecto vuelve a estar de actualidad.",
+                    m = si(montant, |m| format!(" ({m})")),
+                    ech = self.echeance,
+                ),
+            ),
+            (Lang::De, Genre::Devis) => (
+                format!("Letzte Nachfrage: Angebot{r}"),
+                format!(
+                    "Guten Tag,\n\nda ich zu dem Angebot{r}, das ich Ihnen am {date} geschickt habe{m}, nichts von Ihnen gehört habe, nehme ich an, dass sich Ihr Vorhaben geändert hat. Sofern ich bis zum {ech} keine Antwort erhalte, betrachte ich das Angebot als erledigt, selbstverständlich ohne jede Verpflichtung für Sie.\n\nWenn das Vorhaben wieder aktuell wird, bin ich gern für Sie da.",
+                    m = si(montant, |m| format!(" ({m})")),
+                    ech = self.echeance,
+                ),
+            ),
+            (Lang::It, Genre::Devis) => (
+                format!("Ultimo sollecito: preventivo{r}"),
+                format!(
+                    "Buongiorno,\n\nnon avendo ricevuto notizie in merito al preventivo{r} inviato il {date}{m}, suppongo che il suo progetto sia cambiato. Salvo risposta entro il {ech}, considererò il preventivo come chiuso, senza alcun impegno da parte sua.\n\nResto naturalmente a disposizione se il progetto dovesse tornare d'attualità.",
+                    m = si(montant, |m| format!(" ({m})")),
+                    ech = self.echeance,
+                ),
+            ),
+            (Lang::Pt, Genre::Devis) => (
+                format!("Último contacto: orçamento{r}"),
+                format!(
+                    "Olá,\n\nNão tendo tido notícias suas sobre o orçamento{r} enviado a {date}{m}, presumo que o seu projeto tenha mudado. Salvo resposta até {ech}, darei este orçamento por encerrado, sem qualquer compromisso da sua parte.\n\nFico, naturalmente, ao dispor caso o projeto volte a ser atual.",
+                    m = si(montant, |m| format!(" ({m})")),
+                    ech = self.echeance,
+                ),
+            ),
+        }
     }
 }
 
@@ -922,18 +1236,24 @@ const SYNONYMES: &[(&str, &[&str])] = &[
     ),
 ];
 
-/// La lettre « Relance de facture » dans la langue du document, et ses réponses déjà
-/// remplies : numéro, date et montant de la facture, client, échéance à huit jours,
-/// et ce que le document d'origine sait de l'expéditeur (entreprise, adresse,
-/// ville, nom). `None` pour un devis.
+/// La lettre « Relance de facture » (ou, au ton « dernier avis », la « Mise en demeure
+/// de payer ») dans la langue du document, et ses réponses déjà remplies : numéro,
+/// date et montant de la facture, client, échéance à huit jours, et ce que le document
+/// d'origine sait de l'expéditeur (entreprise, adresse, ville, nom). `None` pour un
+/// devis.
 pub fn lettre(
     e: &Envoi,
+    ton: Ton,
     aujourdhui: Jour,
 ) -> Option<(crate::modele::Modele, BTreeMap<String, String>)> {
     if e.genre != Genre::Facture {
         return None;
     }
-    let m = crate::lettres::lettre(crate::lettres::RELANCE_FACTURE, e.langue)?;
+    let n = match ton {
+        Ton::DernierAvis => crate::lettres::MISE_EN_DEMEURE_DE_PAYER,
+        Ton::Courtois | Ton::Ferme => crate::lettres::RELANCE_FACTURE,
+    };
+    let m = crate::lettres::lettre(n, e.langue)?;
     let mut r = BTreeMap::new();
     let mut mettre = |cle: &str, v: String| {
         if let Some(nom) = crate::lettres::champ(cle, e.langue)
@@ -947,7 +1267,7 @@ pub fn lettre(
     mettre("montant", e.montant.clone());
     mettre("destinataire", e.client.clone());
     mettre("date", aujourdhui.iso());
-    mettre("echeance", aujourdhui.plus(8).iso());
+    mettre("echeance", aujourdhui.plus(DELAI_REGLEMENT).iso());
     for (cle, synonymes) in SYNONYMES {
         // Le nom exact dans la langue de la lettre d'abord, puis les synonymes.
         let exact = crate::lettres::champ(cle, e.langue);
@@ -1208,7 +1528,7 @@ mod tests {
                     langue: l,
                     ..Envoi::default()
                 };
-                let c = courriel(&e, "Marie Martin");
+                let c = courriel(&e, Ton::Courtois, "Marie Martin", jour("2026-12-14"));
                 assert_eq!(c.a, "marc@x.fr");
                 assert!(c.objet.ends_with('3'), "{}", c.objet);
                 assert!(
@@ -1225,7 +1545,7 @@ mod tests {
                     montant: String::new(),
                     ..e
                 };
-                let c = courriel(&e, "");
+                let c = courriel(&e, Ton::Courtois, "", jour("2026-12-14"));
                 assert!(!c.objet.ends_with(' ') && !c.objet.contains("  "));
                 assert!(
                     !c.corps.contains("  ") && !c.corps.contains(" ,"),
@@ -1241,7 +1561,7 @@ mod tests {
             montant: "1200".into(),
             ..Envoi::default()
         };
-        let c = courriel(&e, "");
+        let c = courriel(&e, Ton::Courtois, "", jour("2026-12-14"));
         assert_eq!(c.objet, "Relance : facture n°\u{a0}F-9");
         assert!(
             c.corps
@@ -1271,7 +1591,7 @@ mod tests {
                 .collect(),
                 ..Envoi::default()
             };
-            let (m, r) = lettre(&e, jour("2026-12-14")).unwrap();
+            let (m, r) = lettre(&e, Ton::Courtois, jour("2026-12-14")).unwrap();
             let champ = |c: &str| r.get(crate::lettres::champ(c, l).unwrap()).cloned();
             assert_eq!(champ("facture").as_deref(), Some("F-9"));
             assert_eq!(champ("montant").as_deref(), Some("1200"));
@@ -1291,7 +1611,127 @@ mod tests {
             genre: Genre::Devis,
             ..Envoi::default()
         };
-        assert!(lettre(&devis, Jour(0)).is_none());
+        assert!(lettre(&devis, Ton::DernierAvis, Jour(0)).is_none());
+    }
+
+    #[test]
+    fn relance_graduee() {
+        let mut e = Envoi {
+            genre: Genre::Facture,
+            numero: "F-9".into(),
+            a: "marc@x.fr".into(),
+            montant: "1200".into(),
+            envoye_le: "2026-11-01".into(),
+            rappel_le: "2026-11-16".into(),
+            ..Envoi::default()
+        };
+        // Le ton monte d'un cran à chaque relance restée sans effet.
+        assert_eq!(ton(&e), Ton::Courtois);
+        e.relancee(jour("2026-11-16"));
+        assert_eq!(e.relances_le, vec!["2026-11-16"]);
+        assert_eq!(ton(&e), Ton::Ferme);
+        let c = courriel(&e, ton(&e), "", jour("2026-12-01"));
+        assert_eq!(c.objet, "Deuxième relance : facture n°\u{a0}F-9");
+        assert!(
+            c.corps
+                .contains("malgré ma précédente relance du 16 novembre 2026")
+        );
+        assert!(c.corps.contains("avant le 9 décembre 2026"), "{}", c.corps);
+        assert!(c.corps.contains("40 €") && c.corps.contains("L441-10"));
+        e.relancee(jour("2026-12-01"));
+        assert_eq!(ton(&e), Ton::DernierAvis);
+        let c = courriel(&e, ton(&e), "", jour("2026-12-16"));
+        assert!(c.objet.starts_with("Dernier rappel avant mise en demeure"));
+        assert!(
+            c.corps
+                .contains("relances précédentes (16 novembre 2026, 1er décembre 2026)"),
+            "{}",
+            c.corps
+        );
+        assert!(c.corps.contains("mise en demeure"));
+        // Au-delà, le ton reste au dernier avis et la liste des dates reste bornée.
+        for _ in 0..10 {
+            e.relancee(jour("2026-12-20"));
+        }
+        assert_eq!(ton(&e), Ton::DernierAvis);
+        assert_eq!(e.relances_le.len(), MAX_DATES_RELANCE);
+        // Un devis n'est jamais menacé : il est classé sans suite.
+        let devis = Envoi {
+            genre: Genre::Devis,
+            ..e.clone()
+        };
+        let c = courriel(&devis, Ton::DernierAvis, "", jour("2026-12-16"));
+        assert!(c.corps.contains("sans suite") && !c.corps.contains("demeure"));
+        assert!(
+            !courriel(&devis, Ton::Ferme, "", jour("2026-12-16"))
+                .corps
+                .contains("40 €")
+        );
+        // La lettre devient la mise en demeure au dernier avis.
+        let (m, r) = lettre(&e, Ton::DernierAvis, jour("2026-12-16")).unwrap();
+        assert_eq!(m.icone, "📮");
+        assert_eq!(r.get("échéance").map(String::as_str), Some("2026-12-24"));
+        let (m, _) = lettre(&e, Ton::Ferme, jour("2026-12-16")).unwrap();
+        assert_eq!(m.icone, "🔔");
+    }
+
+    #[test]
+    fn courriels_gradues_dans_six_langues() {
+        for l in Lang::ALL {
+            for g in [Genre::Facture, Genre::Devis] {
+                for t in Ton::TOUS {
+                    for (numero, montant, dates) in [
+                        (
+                            "3",
+                            "1200",
+                            vec!["2026-11-16".to_string(), "2026-12-01".into()],
+                        ),
+                        ("", "", vec![]),
+                    ] {
+                        let e = Envoi {
+                            genre: g,
+                            numero: numero.into(),
+                            a: "marc@x.fr".into(),
+                            montant: montant.into(),
+                            envoye_le: "2026-11-01".into(),
+                            relances_le: dates,
+                            langue: l,
+                            ..Envoi::default()
+                        };
+                        let c = courriel(&e, t, "Marie Martin", jour("2026-12-14"));
+                        let ou = format!("{l:?} {g:?} {t:?}");
+                        assert!(
+                            !c.objet.trim().is_empty() && !c.objet.contains("  "),
+                            "{ou}"
+                        );
+                        if !numero.is_empty() {
+                            assert!(c.objet.ends_with('3'), "{ou} : {}", c.objet);
+                            assert!(c.corps.contains("200"), "{ou} : {}", c.corps);
+                        }
+                        // L'échéance (22 décembre) : à partir de la deuxième relance
+                        // d'une facture, au dernier message pour un devis.
+                        assert_eq!(
+                            c.corps.contains("22"),
+                            t == Ton::DernierAvis || (t == Ton::Ferme && g == Genre::Facture),
+                            "{ou} : {}",
+                            c.corps
+                        );
+                        assert!(c.corps.contains("2026"), "{ou}");
+                        assert!(c.corps.trim_end().ends_with("Marie Martin"), "{ou}");
+                        for faute in ["  ", " ,", ",,", "()", "{", "}", " .", "( "] {
+                            assert!(!c.corps.contains(faute), "{ou} « {faute} » : {}", c.corps);
+                        }
+                        // Pénalités de retard : seulement pour une facture, pas au
+                        // premier courriel.
+                        assert_eq!(
+                            c.corps.contains("40 €"),
+                            g == Genre::Facture && t != Ton::Courtois && l != Lang::En,
+                            "{ou}"
+                        );
+                    }
+                }
+            }
+        }
     }
 
     #[test]
@@ -1304,6 +1744,19 @@ mod tests {
         assert_eq!(e.genre, Genre::Devis);
         assert_eq!(e.langue, Lang::Fr);
         assert!(e.a_relancer(jour("2026-12-01")));
+        // Sans les dates des relances (suivi d'avant la relance graduée), le ton se
+        // déduit du nombre et le courriel reste correct.
+        let e2: Envoi = serde_json::from_str(
+            r#"{"genre":"facture","numero":"3","relances":2,"envoye_le":"2026-11-01"}"#,
+        )
+        .unwrap();
+        assert!(e2.relances_le.is_empty());
+        assert_eq!(ton(&e2), Ton::DernierAvis);
+        let c = courriel(&e2, ton(&e2), "", jour("2026-12-14"));
+        assert!(
+            c.corps
+                .contains("Malgré mes relances précédentes, la facture")
+        );
         let l: Vec<Envoi> = serde_json::from_str("[]").unwrap();
         assert!(l.is_empty());
         let rond: Envoi = serde_json::from_str(&serde_json::to_string(&e).unwrap()).unwrap();

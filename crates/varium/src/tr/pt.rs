@@ -726,6 +726,7 @@ pub static T: &[(&str, &str)] = &[
         "Courrier avec objet, montant et mensualité calculée",
         "Carta com assunto, montante e prestação mensal calculada",
     ),
+    ("Courtois", "Cortês"),
     ("Coût réduit", "Custo reduzido"),
     ("Craie", "Giz"),
     (
@@ -788,6 +789,7 @@ pub static T: &[(&str, &str)] = &[
         "Depuis la première diapositive",
         "A partir do primeiro diapositivo",
     ),
+    ("Dernier avis", "Último aviso"),
     ("Dernier rang à", "Última fila a"),
     (
         "Dernière valeur prévue : {p} (de {lo} à {hi})",
@@ -825,6 +827,10 @@ pub static T: &[(&str, &str)] = &[
         "Desenhar apenas com a caneta",
     ),
     ("Deux colonnes", "Duas colunas"),
+    (
+        "Deuxième relance : Varium prépare un courriel plus ferme.",
+        "Segundo lembrete: o Varium prepara um e-mail mais firme.",
+    ),
     ("Devis", "Orçamento"),
     ("Diaporama", "Projeção"),
     ("Diaporama web (.html)", "Apresentação web (.html)"),
@@ -1053,6 +1059,7 @@ pub static T: &[(&str, &str)] = &[
     ("Facile", "Fácil"),
     ("Facture", "Fatura"),
     ("Fenêtre", "Janela"),
+    ("Ferme", "Firme"),
     ("Fermer", "Fechar"),
     ("Fermer (Échap)", "Fechar (Esc)"),
     ("Fermer l'accueil", "Fechar o início"),
@@ -1345,6 +1352,10 @@ pub static T: &[(&str, &str)] = &[
         "A folha ainda não contém dados para consultar.",
     ),
     (
+        "La lettre « Mise en demeure de payer », déjà remplie avec les champs de la facture : à envoyer en recommandé avec accusé de réception",
+        "A carta «Interpelação para pagamento», já preenchida com os campos da fatura: envie-a por carta registada com aviso de receção",
+    ),
+    (
         "La lettre « Relance de facture », déjà remplie avec les champs de la facture : vérifiez les réponses",
         "A carta «Lembrete de fatura», já preenchida com os campos da fatura: verifique as respostas",
     ),
@@ -1430,6 +1441,10 @@ pub static T: &[(&str, &str)] = &[
         "O e-mail de lembrete abre-se no seu programa de correio; o próximo aviso é adiado",
     ),
     (
+        "Le dernier rappel avant la mise en demeure de payer",
+        "O último lembrete antes da interpelação para pagamento",
+    ),
+    (
         "Le diaporama en une image animée, avec ses transitions : pour un message, un site ou un réseau social.",
         "A apresentação numa imagem animada, com as suas transições: para uma mensagem, um site ou uma rede social.",
     ),
@@ -1465,6 +1480,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Le presse-papiers ne contient pas de texte",
         "A área de transferência não contém texto",
+    ),
+    (
+        "Le projet est-il toujours d'actualité ? Avec l'offre d'adapter le devis",
+        "O projeto continua de pé? Com a oferta de adaptar o orçamento",
     ),
     (
         "Le publipostage produit une lettre par ligne d'un tableau CSV, sans rien recopier.",
@@ -1524,6 +1543,14 @@ pub static T: &[(&str, &str)] = &[
         "As linhas acima e as colunas à esquerda da célula ativa permanecem visíveis",
     ),
     ("Les notes de l'orateur", "As notas do orador"),
+    (
+        "Les pénalités de retard et l'indemnité forfaitaire ne s'appliquent qu'entre professionnels : retirez la phrase si votre client est un particulier.",
+        "Os juros de mora e a indemnização fixa só se aplicam entre empresas: retire a frase se o seu cliente for um particular.",
+    ),
+    (
+        "Les relances sont restées sans effet : Varium prépare le dernier rappel avant la mise en demeure.",
+        "Os lembretes não tiveram efeito: o Varium prepara o último lembrete antes da interpelação.",
+    ),
     (
         "Les remarques sont soulignées en rouge dans le texte. Les champs et les formules ne sont pas examinés.",
         "As observações são sublinhadas a vermelho no texto. Os campos e as fórmulas não são analisados.",
@@ -1965,6 +1992,10 @@ pub static T: &[(&str, &str)] = &[
         "Pendant le diaporama, un clic, un appui ou la touche R révèle la bonne réponse",
         "Durante a apresentação, um clique, um toque ou a tecla R revela a resposta certa",
     ),
+    (
+        "Peut-être un simple oubli : un rappel poli",
+        "Talvez um simples esquecimento: um lembrete cortês",
+    ),
     ("Phrases", "Frases"),
     (
         "Phrases courtes et mots simples : compris de tous, dès l'école primaire.",
@@ -2298,6 +2329,10 @@ pub static T: &[(&str, &str)] = &[
         "Sem guardar, perder-se-ão.",
     ),
     ("Sans regroupement", "Sem agrupamento"),
+    (
+        "Sans réponse dans huit jours, le devis est classé sans suite",
+        "Sem resposta em oito dias, o orçamento é dado por encerrado",
+    ),
     ("Sans titre", "Sem título"),
     ("Saut de page", "Quebra de página"),
     (
@@ -2508,6 +2543,7 @@ pub static T: &[(&str, &str)] = &[
         "Titres numérotés 1, 1.1, 1.1.1… ; les renvois {@sec:nom} suivent",
         "Títulos numerados 1, 1.1, 1.1.1…; as referências {@sec:nome} acompanham",
     ),
+    ("Ton :", "Tom:"),
     ("Total", "Total"),
     ("Total\n{v}", "Total\n{v}"),
     ("Totaux", "Totais"),
@@ -2515,6 +2551,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Touchez une remarque pour aller à la cellule.",
         "Toque numa observação para ir para a célula.",
+    ),
+    (
+        "Toujours pas de réponse : Varium prépare un dernier message, poli, qui classe le devis sans suite.",
+        "Continua sem resposta: o Varium prepara uma última mensagem, cortês, que dá o orçamento por encerrado.",
     ),
     ("Toujours égal à…", "Sempre igual a…"),
     (
@@ -2633,6 +2673,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Une barre par réponse, à remplir avec les votes",
         "Uma barra por resposta, a preencher com os votos",
+    ),
+    (
+        "Une date limite à huit jours et le rappel des pénalités de retard",
+        "Um prazo de oito dias e a menção aos juros de mora",
     ),
     (
         "Une diapositive par image, classées par date de prise de vue (sinon par nom).",
@@ -3809,6 +3853,7 @@ pub static T: &[(&str, &str)] = &[
     ("📊 Insérer avec un graphique", "📊 Inserir com um gráfico"),
     ("📝 Lettre de relance…", "📝 Carta de lembrete…"),
     ("📝 Remplir le formulaire", "📝 Preencher o formulário"),
+    ("📮 Mise en demeure…", "📮 Interpelação para pagamento…"),
     ("🔊 Phrase {i} sur {n}", "🔊 Frase {i} de {n}"),
     (
         "🔍 Cliquez sur la zone à agrandir (Z ou Échap pour annuler)",

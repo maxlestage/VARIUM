@@ -3,12 +3,14 @@
 //! « Relancer Marc pour le devis n° 3 ? ». Le dialogue « Relances » prépare le
 //! courriel de relance (ou, pour une facture, la lettre « Relance de facture » déjà
 //! remplie), permet de marquer l'affaire comme réglée ou de reporter le rappel.
+//! La relance est graduée : courtoise, puis ferme (date limite, pénalités de retard),
+//! puis dernier avis avant la « Mise en demeure de payer » ; le ton reste modifiable.
 //!
 //! Sous-module de `app` : il prolonge `VariumApp`.
 
 use egui::{Color32, RichText};
 use varium_core::envoi::Courriel;
-use varium_core::relance::{self, Envoi, Genre, Jour};
+use varium_core::relance::{self, Envoi, Genre, Jour, Ton};
 
 use super::{Dialog, Pending, VariumApp};
 use crate::tr::tr;
@@ -18,6 +20,36 @@ pub(super) struct Suivi {
     pub choisi: Option<usize>,
     pub courriel: Option<Courriel>,
     pub montrer_clos: bool,
+    /// Le ton du courriel préparé (celui que propose la relance graduée au départ).
+    pub ton: Ton,
+}
+
+/// Le nom d'un ton de relance.
+fn nom_ton(t: Ton) -> &'static str {
+    match t {
+        Ton::Courtois => tr("Courtois"),
+        Ton::Ferme => tr("Ferme"),
+        Ton::DernierAvis => tr("Dernier avis"),
+    }
+}
+
+/// Ce que dit le courriel sur ce ton.
+fn aide_ton(t: Ton, g: Genre) -> &'static str {
+    match (t, g) {
+        (Ton::Courtois, _) => tr("Peut-être un simple oubli : un rappel poli"),
+        (Ton::Ferme, Genre::Facture) => {
+            tr("Une date limite à huit jours et le rappel des pénalités de retard")
+        }
+        (Ton::Ferme, Genre::Devis) => {
+            tr("Le projet est-il toujours d'actualité ? Avec l'offre d'adapter le devis")
+        }
+        (Ton::DernierAvis, Genre::Facture) => {
+            tr("Le dernier rappel avant la mise en demeure de payer")
+        }
+        (Ton::DernierAvis, Genre::Devis) => {
+            tr("Sans réponse dans huit jours, le devis est classé sans suite")
+        }
+    }
 }
 
 /// « la facture n° 3 », « le devis » : le document suivi, dans la langue de
@@ -82,16 +114,23 @@ impl VariumApp {
                     .first()
                     .copied()
             });
-        let courriel = choisi.map(|i| self.courriel_de_relance(i));
+        let ton = choisi.map_or(Ton::Courtois, |i| relance::ton(&self.prefs.relances[i]));
+        let courriel = choisi.map(|i| self.courriel_de_relance(i, ton));
         self.dialog = Some(Dialog::Relances(Box::new(Suivi {
             choisi,
             courriel,
             montrer_clos: false,
+            ton,
         })));
     }
 
-    fn courriel_de_relance(&self, i: usize) -> Courriel {
-        relance::courriel(&self.prefs.relances[i], &self.auteur())
+    fn courriel_de_relance(&self, i: usize, ton: Ton) -> Courriel {
+        relance::courriel(
+            &self.prefs.relances[i],
+            ton,
+            &self.auteur(),
+            Jour::aujourdhui(),
+        )
     }
 
     /// L'envoi à suivre si le courriel préparé accompagne une facture ou un devis
@@ -202,7 +241,8 @@ impl VariumApp {
             });
         if let Some(i) = choix {
             s.choisi = Some(i);
-            s.courriel = Some(self.courriel_de_relance(i));
+            s.ton = relance::ton(&self.prefs.relances[i]);
+            s.courriel = Some(self.courriel_de_relance(i, s.ton));
         }
         if self.prefs.relances.iter().any(|e| e.clos) {
             ui.checkbox(&mut s.montrer_clos, tr("Montrer les affaires réglées"));
@@ -220,9 +260,51 @@ impl VariumApp {
         let e = self.prefs.relances[i].clone();
         ui.label(RichText::new(question(&e)).size(17.0).strong());
         ui.label(RichText::new(details(&e, aujourdhui)).weak());
+        // La relance graduée : le ton proposé, modifiable.
+        let propose = relance::ton(&e);
+        if !e.clos && propose != Ton::Courtois {
+            let message = match (propose, e.genre) {
+                (Ton::DernierAvis, Genre::Facture) => tr(
+                    "Les relances sont restées sans effet : Varium prépare le dernier rappel avant la mise en demeure.",
+                ),
+                (Ton::DernierAvis, Genre::Devis) => tr(
+                    "Toujours pas de réponse : Varium prépare un dernier message, poli, qui classe le devis sans suite.",
+                ),
+                _ => tr("Deuxième relance : Varium prépare un courriel plus ferme."),
+            };
+            ui.label(RichText::new(message).color(Color32::from_rgb(200, 120, 20)));
+        }
+        ui.horizontal_wrapped(|ui| {
+            ui.label(tr("Ton :"));
+            for t in Ton::TOUS {
+                let mut nom = nom_ton(t).to_string();
+                if t == propose && !e.clos {
+                    nom.push_str(" ✓");
+                }
+                if ui
+                    .selectable_label(s.ton == t, nom)
+                    .on_hover_text(aide_ton(t, e.genre))
+                    .clicked()
+                    && s.ton != t
+                {
+                    s.ton = t;
+                    s.courriel = Some(self.courriel_de_relance(i, t));
+                }
+            }
+        });
+        if e.genre == Genre::Facture && s.ton != Ton::Courtois {
+            ui.label(
+                RichText::new(tr(
+                    "Les pénalités de retard et l'indemnité forfaitaire ne s'appliquent qu'entre professionnels : retirez la phrase si votre client est un particulier.",
+                ))
+                .small()
+                .weak(),
+            );
+        }
+        let ton = s.ton;
         let c = s
             .courriel
-            .get_or_insert_with(|| self.courriel_de_relance(i));
+            .get_or_insert_with(|| self.courriel_de_relance(i, ton));
         ui.add_space(4.0);
         egui::Grid::new("relance_courriel")
             .num_columns(2)
@@ -264,14 +346,20 @@ impl VariumApp {
                 self.prefs.relances[i].relancee(aujourdhui);
                 self.notify(ui.ctx(), tr("Message copié").to_string(), false);
             }
+            let (bouton, aide) = if ton == Ton::DernierAvis {
+                (
+                    tr("📮 Mise en demeure…"),
+                    tr("La lettre « Mise en demeure de payer », déjà remplie avec les champs de la facture : à envoyer en recommandé avec accusé de réception"),
+                )
+            } else {
+                (
+                    tr("📝 Lettre de relance…"),
+                    tr("La lettre « Relance de facture », déjà remplie avec les champs de la facture : vérifiez les réponses"),
+                )
+            };
             if e.genre == Genre::Facture
-                && ui
-                    .button(tr("📝 Lettre de relance…"))
-                    .on_hover_text(tr(
-                        "La lettre « Relance de facture », déjà remplie avec les champs de la facture : vérifiez les réponses",
-                    ))
-                    .clicked()
-                && let Some((m, reponses)) = relance::lettre(&e, aujourdhui)
+                && ui.button(bouton).on_hover_text(aide).clicked()
+                && let Some((m, reponses)) = relance::lettre(&e, ton, aujourdhui)
             {
                 self.prefs.relances[i].relancee(aujourdhui);
                 self.dialog = Some(Dialog::Assistant(Box::new(
