@@ -33,7 +33,7 @@ pub const TEXTES: Textes = Textes {
                 "Headings, lists, tables and real A4, A5 or Letter pages",
                 "Global, calculated and conditional {{…}} fields, mail merge, automatic field detection",
                 "A Writer-style toolbar and a Pages-style inspector",
-                "Export to PDF, DOCX, ODT, RTF, EPUB, HTML and LaTeX, a “Ready to send” check before the PDF, then the email already written and a follow-up offered at the right time (fifteen days, or the client's usual delay learned from past payments), firmer each time up to a formal notice to pay, and each client's statement of account in one click",
+                "Export to PDF, DOCX, ODT, RTF, EPUB, HTML and LaTeX, a “Ready to send” check before the PDF, then the email already written and a follow-up offered at the right time (fifteen days, or the client's usual delay learned from past payments), firmer each time up to a formal notice to pay, and each client's statement of account in one click, attached to the reminder by itself when several invoices are outstanding",
                 "Spell checking in six languages, with real Hunspell dictionaries",
             ],
         },

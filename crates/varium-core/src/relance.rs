@@ -993,14 +993,7 @@ pub fn courriel(e: &Envoi, ton: Ton, signataire: &str, aujourdhui: Jour) -> Cour
         Ton::DernierAvis => t.dernier_avis(),
         Ton::Courtois => t.courtois(),
     };
-    let salut = match e.langue {
-        Lang::Fr => "Bien cordialement,",
-        Lang::En => "Best regards,",
-        Lang::Es => "Un cordial saludo,",
-        Lang::De => "Mit freundlichen Grüßen",
-        Lang::It => "Cordiali saluti,",
-        Lang::Pt => "Com os melhores cumprimentos,",
-    };
+    let salut = salut(e.langue);
     let mut corps = format!("{corps}\n\n{salut}\n");
     let signataire = signataire.trim();
     if !signataire.is_empty() {
@@ -1011,6 +1004,18 @@ pub fn courriel(e: &Envoi, ton: Ton, signataire: &str, aujourdhui: Jour) -> Cour
         a: e.a.clone(),
         objet,
         corps,
+    }
+}
+
+/// La formule de politesse des courriels de relance, dans la langue du document.
+pub(crate) fn salut(l: Lang) -> &'static str {
+    match l {
+        Lang::Fr => "Bien cordialement,",
+        Lang::En => "Best regards,",
+        Lang::Es => "Un cordial saludo,",
+        Lang::De => "Mit freundlichen Grüßen",
+        Lang::It => "Cordiali saluti,",
+        Lang::Pt => "Com os melhores cumprimentos,",
     }
 }
 

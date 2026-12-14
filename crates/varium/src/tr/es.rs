@@ -464,6 +464,10 @@ pub static T: &[(&str, &str)] = &[
         "Este cambio no modificaría ningún resultado.",
     ),
     (
+        "Ce client n'a plus plusieurs factures en attente.",
+        "Este cliente ya no tiene varias facturas pendientes.",
+    ),
+    (
         "Ce document n'a pas de champ à remplir. Écrivez {{nom}} dans le texte pour créer une question.",
         "Este documento no tiene campos que rellenar. Escriba {{nombre}} en el texto para crear una pregunta.",
     ),
@@ -734,6 +738,14 @@ pub static T: &[(&str, &str)] = &[
     ("Courbes", "Líneas"),
     ("Courriel", "Correo"),
     ("Courriel de relance prêt", "Correo de recordatorio listo"),
+    (
+        "Courriel de relance prêt : glissez le relevé de compte du dossier ouvert dans le message",
+        "Correo de recordatorio listo: arrastre el extracto de cuenta de la carpeta abierta al mensaje",
+    ),
+    (
+        "Courriel de relance prêt, avec le relevé de compte en pièce jointe",
+        "Correo de recordatorio listo, con el extracto de cuenta adjunto",
+    ),
     (
         "Courriel prêt : glissez le PDF du dossier ouvert dans le message",
         "Correo listo: arrastre el PDF de la carpeta abierta al mensaje",
@@ -1301,6 +1313,14 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Importer…", "Importar…"),
     (
+        "Impossible d'enregistrer le relevé de compte {f} : {e}",
+        "No se pudo guardar el extracto de cuenta {f}: {e}",
+    ),
+    (
+        "Impossible d'ouvrir la messagerie ({e}) : le message est copié et le relevé enregistré dans {f}",
+        "No se pudo abrir el correo ({e}): el mensaje está copiado y el extracto guardado en {f}",
+    ),
+    (
         "Impossible d'ouvrir la messagerie ({e}) : le message est copié, collez-le dans votre courriel",
         "No se pudo abrir el correo ({e}): el mensaje se ha copiado, péguelo en su correo",
     ),
@@ -1757,6 +1777,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Message copié : collez-le dans votre courriel.",
         "Mensaje copiado: péguelo en su correo.",
+    ),
+    (
+        "Message copié ; relevé de compte enregistré dans {f}, à joindre au courriel",
+        "Mensaje copiado; extracto de cuenta guardado en {f}, para adjuntar al correo",
     ),
     ("Mesurer à nouveau", "Medir de nuevo"),
     ("Mettre sous forme de tableau", "Dar formato como tabla"),
@@ -3511,6 +3535,10 @@ pub static T: &[(&str, &str)] = &[
         "{client} suele responder en {n} días ({m} presupuestos)",
     ),
     (
+        "{client} voit d'un coup tout ce qu'il doit et peut tout régler en une seule fois : le relevé est enregistré en PDF à côté de la facture et joint au courriel",
+        "{client} ve de un vistazo todo lo que debe y puede pagarlo todo de una vez: el extracto se guarda en PDF junto a la factura y se adjunta al correo",
+    ),
+    (
         "{code} : l'erreur vient de la cellule {cell}",
         "{code}: el error viene de la celda {cell}",
     ),
@@ -4135,6 +4163,10 @@ pub static T: &[(&str, &str)] = &[
     ("📊 Graphique", "📊 Gráfico"),
     ("📊 Insérer avec un graphique", "📊 Insertar con un gráfico"),
     ("📋 Copier le message", "📋 Copiar el mensaje"),
+    (
+        "📎 Joindre le relevé de compte ({n} factures en attente",
+        "📎 Adjuntar el extracto de cuenta ({n} facturas pendientes",
+    ),
     ("📝 Lettre de relance…", "📝 Carta de recordatorio…"),
     ("📝 Remplir le formulaire", "📝 Rellenar el formulario"),
     ("📮 Mise en demeure…", "📮 Requerimiento de pago…"),

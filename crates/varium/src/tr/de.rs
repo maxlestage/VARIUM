@@ -452,6 +452,10 @@ pub static T: &[(&str, &str)] = &[
         "Diese Änderung würde kein Ergebnis verändern.",
     ),
     (
+        "Ce client n'a plus plusieurs factures en attente.",
+        "Dieser Kunde hat nicht mehr mehrere offene Rechnungen.",
+    ),
+    (
         "Ce document n'a pas de champ à remplir. Écrivez {{nom}} dans le texte pour créer une question.",
         "Dieses Dokument hat kein auszufüllendes Feld. Schreiben Sie {{name}} in den Text, um eine Frage anzulegen.",
     ),
@@ -719,6 +723,14 @@ pub static T: &[(&str, &str)] = &[
     ("Courbes", "Linien"),
     ("Courriel", "E-Mail"),
     ("Courriel de relance prêt", "Erinnerungs-E-Mail bereit"),
+    (
+        "Courriel de relance prêt : glissez le relevé de compte du dossier ouvert dans le message",
+        "Erinnerungs-E-Mail bereit: Ziehen Sie den Kontoauszug aus dem geöffneten Ordner in die Nachricht",
+    ),
+    (
+        "Courriel de relance prêt, avec le relevé de compte en pièce jointe",
+        "Erinnerungs-E-Mail bereit, mit dem Kontoauszug im Anhang",
+    ),
     (
         "Courriel prêt : glissez le PDF du dossier ouvert dans le message",
         "E-Mail bereit: Ziehen Sie das PDF aus dem geöffneten Ordner in die Nachricht",
@@ -1259,6 +1271,14 @@ pub static T: &[(&str, &str)] = &[
     ("Importer un relevé bancaire…", "Kontoauszug importieren…"),
     ("Importer…", "Importieren…"),
     (
+        "Impossible d'enregistrer le relevé de compte {f} : {e}",
+        "Der Kontoauszug {f} konnte nicht gespeichert werden: {e}",
+    ),
+    (
+        "Impossible d'ouvrir la messagerie ({e}) : le message est copié et le relevé enregistré dans {f}",
+        "Das E-Mail-Programm konnte nicht geöffnet werden ({e}): Die Nachricht ist kopiert und der Auszug in {f} gespeichert",
+    ),
+    (
         "Impossible d'ouvrir la messagerie ({e}) : le message est copié, collez-le dans votre courriel",
         "Das E-Mail-Programm ließ sich nicht öffnen ({e}): Die Nachricht wurde kopiert, fügen Sie sie in Ihre E-Mail ein",
     ),
@@ -1721,6 +1741,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Message copié : collez-le dans votre courriel.",
         "Nachricht kopiert: Fügen Sie sie in Ihre E-Mail ein.",
+    ),
+    (
+        "Message copié ; relevé de compte enregistré dans {f}, à joindre au courriel",
+        "Nachricht kopiert; Kontoauszug in {f} gespeichert, zum Anhängen an die E-Mail",
     ),
     ("Mesurer à nouveau", "Erneut messen"),
     ("Mettre sous forme de tableau", "Als Tabelle formatieren"),
@@ -3472,6 +3496,10 @@ pub static T: &[(&str, &str)] = &[
         "{client} antwortet normalerweise innerhalb von {n} Tagen ({m} Angebote)",
     ),
     (
+        "{client} voit d'un coup tout ce qu'il doit et peut tout régler en une seule fois : le relevé est enregistré en PDF à côté de la facture et joint au courriel",
+        "{client} sieht auf einen Blick alles Offene und kann alles mit einer Zahlung begleichen: Der Auszug wird als PDF neben der Rechnung gespeichert und an die E-Mail angehängt",
+    ),
+    (
         "{code} : l'erreur vient de la cellule {cell}",
         "{code}: Der Fehler stammt aus Zelle {cell}",
     ),
@@ -4090,6 +4118,10 @@ pub static T: &[(&str, &str)] = &[
     ("📊 Graphique", "📊 Diagramm"),
     ("📊 Insérer avec un graphique", "📊 Mit Diagramm einfügen"),
     ("📋 Copier le message", "📋 Nachricht kopieren"),
+    (
+        "📎 Joindre le relevé de compte ({n} factures en attente",
+        "📎 Kontoauszug anhängen ({n} offene Rechnungen",
+    ),
     ("📝 Lettre de relance…", "📝 Erinnerungsbrief…"),
     ("📝 Remplir le formulaire", "📝 Formular ausfüllen"),
     ("📮 Mise en demeure…", "📮 Letzte Mahnung…"),

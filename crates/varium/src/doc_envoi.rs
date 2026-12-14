@@ -267,7 +267,7 @@ fn texte_a_copier(c: &Courriel) -> String {
 /// automatiquement ; `Ok(false)` : le dossier du PDF est ouvert à côté pour le
 /// glisser dans le message.
 #[cfg(not(target_os = "ios"))]
-fn ouvrir_messagerie(c: &Courriel, pdf: &std::path::Path) -> std::io::Result<bool> {
+pub(super) fn ouvrir_messagerie(c: &Courriel, pdf: &std::path::Path) -> std::io::Result<bool> {
     use std::process::Command;
     // Linux et BSD : xdg-email sait joindre le fichier (Thunderbird, Evolution…).
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
@@ -316,6 +316,6 @@ fn ouvrir_messagerie(c: &Courriel, pdf: &std::path::Path) -> std::io::Result<boo
 
 /// iPadOS : l'export passe par la feuille de partage, qui propose déjà Mail.
 #[cfg(target_os = "ios")]
-fn ouvrir_messagerie(_c: &Courriel, _pdf: &std::path::Path) -> std::io::Result<bool> {
+pub(super) fn ouvrir_messagerie(_c: &Courriel, _pdf: &std::path::Path) -> std::io::Result<bool> {
     Ok(true)
 }

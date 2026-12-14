@@ -362,6 +362,101 @@ impl Releve {
     }
 }
 
+/// « Relevé qui part tout seul » : le relevé à joindre à la relance de `e` quand son
+/// client a au moins deux factures en attente (il voit d'un coup tout ce qu'il doit et
+/// règle en une seule fois) ; `None` pour un devis, une affaire close ou une seule
+/// facture en attente.
+pub fn a_joindre(envois: &[Envoi], e: &Envoi, aujourdhui: Jour) -> Option<Releve> {
+    if e.genre != Genre::Facture || e.clos {
+        return None;
+    }
+    releve(envois, e, aujourdhui).filter(|r| r.en_attente() >= 2)
+}
+
+impl Releve {
+    /// La phrase qui annonce le relevé joint, dans la langue `l` du courriel :
+    /// « Vous trouverez également ci-joint le relevé de votre compte : 3 factures
+    /// restent en attente, pour 1 730,10 € au total. Vous pouvez ainsi tout régler en
+    /// une seule fois. »
+    pub fn phrase_jointe(&self, l: Lang) -> String {
+        let n = self.en_attente();
+        let du = self.du();
+        let montant = (du > 0.0)
+            .then(|| crate::lang::with_lang(l, || crate::filters::format_money(du, "EUR")));
+        match (l, montant) {
+            (Lang::Fr, Some(m)) => format!(
+                "Vous trouverez également ci-joint le relevé de votre compte : {n} factures restent en attente, pour {m} au total. Vous pouvez ainsi tout régler en une seule fois."
+            ),
+            (Lang::Fr, None) => format!(
+                "Vous trouverez également ci-joint le relevé de votre compte : {n} factures restent en attente. Vous pouvez ainsi tout régler en une seule fois."
+            ),
+            (Lang::En, Some(m)) => format!(
+                "Please also find attached a statement of your account: {n} invoices are still outstanding, for a total of {m}, so that you can settle everything in a single payment."
+            ),
+            (Lang::En, None) => format!(
+                "Please also find attached a statement of your account: {n} invoices are still outstanding, so that you can settle everything in a single payment."
+            ),
+            (Lang::Es, Some(m)) => format!(
+                "Adjuntamos también el extracto de su cuenta: {n} facturas siguen pendientes, por un total de {m}. Así podrá abonarlo todo en un solo pago."
+            ),
+            (Lang::Es, None) => format!(
+                "Adjuntamos también el extracto de su cuenta: {n} facturas siguen pendientes. Así podrá abonarlo todo en un solo pago."
+            ),
+            (Lang::De, Some(m)) => format!(
+                "Anbei erhalten Sie außerdem einen Auszug Ihres Kontos: {n} Rechnungen sind noch offen, insgesamt {m}. So können Sie alles mit einer einzigen Zahlung begleichen."
+            ),
+            (Lang::De, None) => format!(
+                "Anbei erhalten Sie außerdem einen Auszug Ihres Kontos: {n} Rechnungen sind noch offen. So können Sie alles mit einer einzigen Zahlung begleichen."
+            ),
+            (Lang::It, Some(m)) => format!(
+                "In allegato trovate anche l'estratto del vostro conto: {n} fatture risultano ancora in sospeso, per un totale di {m}. Potrete così saldare tutto con un unico pagamento."
+            ),
+            (Lang::It, None) => format!(
+                "In allegato trovate anche l'estratto del vostro conto: {n} fatture risultano ancora in sospeso. Potrete così saldare tutto con un unico pagamento."
+            ),
+            (Lang::Pt, Some(m)) => format!(
+                "Junto enviamos também o extrato da sua conta: {n} faturas continuam pendentes, num total de {m}. Assim, pode regularizar tudo num único pagamento."
+            ),
+            (Lang::Pt, None) => format!(
+                "Junto enviamos também o extrato da sua conta: {n} faturas continuam pendentes. Assim, pode regularizar tudo num único pagamento."
+            ),
+        }
+    }
+
+    /// Ajoute au courriel de relance la phrase qui annonce le relevé joint, juste avant
+    /// la formule de politesse (à la fin si elle a été retirée) ; sans effet si la
+    /// phrase y est déjà.
+    pub fn annoncer(&self, c: &mut crate::envoi::Courriel, l: Lang) {
+        let phrase = self.phrase_jointe(l);
+        if c.corps.contains(&phrase) {
+            return;
+        }
+        let salut = format!("\n\n{}", crate::relance::salut(l));
+        match c.corps.rfind(&salut) {
+            Some(i) => c.corps.insert_str(i, &format!("\n\n{phrase}")),
+            None => {
+                let fin = c.corps.trim_end().len();
+                c.corps.truncate(fin);
+                c.corps.push_str(&format!("\n\n{phrase}\n"));
+            }
+        }
+    }
+
+    /// Le nom du PDF joint, sans accents ni espaces :
+    /// « Releve-de-compte-Marc-2026-12-14.pdf ».
+    pub fn nom_de_fichier(&self, aujourdhui: Jour) -> String {
+        crate::envoi::nom_de_fichier(
+            &format!(
+                "{} {} {}",
+                mots(self.langue).titre,
+                self.client.trim(),
+                aujourdhui.iso()
+            ),
+            "pdf",
+        )
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -528,5 +623,91 @@ mod tests {
         let r = releve(&v, &v[0], jour("2026-12-14")).unwrap();
         assert_eq!(r.facture, 1.0);
         assert_eq!(r.du(), 1.0);
+    }
+
+    #[test]
+    fn releve_joint_seulement_avec_deux_factures_en_attente() {
+        let v = exemple();
+        let j = jour("2026-12-14");
+        let r = a_joindre(&v, &v[0], j).expect("Marc a deux factures en attente");
+        assert_eq!(r.en_attente(), 2);
+        // Une seule facture en attente, un devis, une facture réglée : rien à joindre.
+        assert!(a_joindre(&v, &v[2], j).is_none(), "Léa n'a qu'une facture");
+        assert!(a_joindre(&v, &v[4], j).is_none(), "un devis");
+        assert!(a_joindre(&v, &v[1], j).is_none(), "une facture réglée");
+        let mut v2 = v.clone();
+        v2[3].regler(j);
+        assert!(
+            a_joindre(&v2, &v2[0], j).is_none(),
+            "plus qu'une en attente"
+        );
+    }
+
+    #[test]
+    fn phrase_jointe_dans_les_six_langues() {
+        let v = exemple();
+        let r = a_joindre(&v, &v[0], jour("2026-12-14")).unwrap();
+        let fr = r.phrase_jointe(Lang::Fr);
+        assert!(fr.contains("ci-joint le relevé"), "{fr}");
+        assert!(fr.contains("2 factures restent en attente"), "{fr}");
+        assert!(fr.contains("530,10"), "{fr}");
+        assert!(fr.contains("en une seule fois"), "{fr}");
+        for (l, mot) in [
+            (Lang::En, "statement"),
+            (Lang::Es, "extracto"),
+            (Lang::De, "Auszug"),
+            (Lang::It, "estratto"),
+            (Lang::Pt, "extrato"),
+        ] {
+            let p = r.phrase_jointe(l);
+            assert!(p.contains(mot) && p.contains(" 2 "), "{l:?} : {p}");
+            assert!(p.contains("530"), "{l:?} : {p}");
+        }
+        // Montants inconnus : la phrase se passe du total.
+        let mut sans = r.clone();
+        for l in &mut sans.lignes {
+            l.montant = None;
+        }
+        sans.facture = 0.0;
+        sans.regle = 0.0;
+        let p = sans.phrase_jointe(Lang::Fr);
+        assert!(!p.contains("au total") && p.contains("2 factures"), "{p}");
+    }
+
+    #[test]
+    fn annonce_avant_la_formule_de_politesse() {
+        let v = exemple();
+        let j = jour("2026-12-14");
+        let r = a_joindre(&v, &v[0], j).unwrap();
+        let mut c = crate::relance::courriel(&v[0], crate::relance::Ton::Ferme, "Max", j);
+        r.annoncer(&mut c, Lang::Fr);
+        let phrase = r.phrase_jointe(Lang::Fr);
+        let i = c.corps.find(&phrase).expect("phrase ajoutée");
+        let k = c.corps.find("Bien cordialement,").unwrap();
+        assert!(i < k, "{}", c.corps);
+        assert!(c.corps.trim_end().ends_with("Max"), "{}", c.corps);
+        // Deux fois de suite : une seule annonce.
+        r.annoncer(&mut c, Lang::Fr);
+        assert_eq!(c.corps.matches(&phrase).count(), 1);
+        // Formule de politesse retirée par l'utilisateur : la phrase va à la fin.
+        let mut c2 = crate::envoi::Courriel {
+            a: String::new(),
+            objet: "Relance".into(),
+            corps: "Bonjour,\n\nMerci.\n\n".into(),
+        };
+        r.annoncer(&mut c2, Lang::Fr);
+        assert!(
+            c2.corps.ends_with(&format!("Merci.\n\n{phrase}\n")),
+            "{}",
+            c2.corps
+        );
+    }
+
+    #[test]
+    fn nom_du_pdf_joint() {
+        let v = exemple();
+        let j = jour("2026-12-14");
+        let r = a_joindre(&v, &v[0], j).unwrap();
+        assert_eq!(r.nom_de_fichier(j), "Releve-de-compte-Marc-2026-12-14.pdf");
     }
 }
