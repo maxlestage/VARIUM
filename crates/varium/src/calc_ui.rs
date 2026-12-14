@@ -1705,7 +1705,6 @@ impl CalcApp {
             self.pastille_relecture(ui);
             self.pastille_gardes(ui);
             self.apercu_saisie(ui);
-            self.alerte_saisie(ui);
             // Cellule en erreur : l'explication en mots simples.
             if let Some(cause) = self.wb.error_cause(self.sheet, self.cur) {
                 ui.separator();
@@ -2073,9 +2072,7 @@ impl CalcApp {
             }
             // « Garde-fou des totaux » : un coin bleu sur les cellules gardées, rouge
             // quand le garde-fou est franchi.
-            if self.qa_preview.is_none()
-                && self.wb.sheets[self.sheet].gardes.iter().next().is_some()
-            {
+            if self.qa_preview.is_none() && !self.wb.sheets[self.sheet].gardes.is_empty() {
                 let feuille = self.sheet;
                 let franchis: Vec<CellRef> = self
                     .gardes_franchis()
@@ -5941,6 +5938,11 @@ impl CalcApp {
                 .unwrap_or_default();
             let impact = impact.filter(|i| !i.dependants.is_empty());
             self.apercu_impact = Some((cle, impact));
+        }
+        // Un garde-fou menacé passe avant l'aperçu (la barre d'état est étroite).
+        if !self.apercu_gardes.is_empty() {
+            self.alerte_saisie(ui);
+            return;
         }
         let Some((_, Some(impact))) = &self.apercu_impact else {
             return;
