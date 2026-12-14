@@ -90,6 +90,11 @@ pub static T: &[(&str, &str)] = &[
     ("-> centré <-", "-> zentriert <-"),
     ("-> à droite ->", "-> rechts ->"),
     ("1 garde-fou franchi", "1 Schutzregel verletzt"),
+    ("1 garde-fou suggéré", "1 vorgeschlagene Schutzregel"),
+    (
+        "1 garde-fou épinglé (Ctrl+Z pour annuler)",
+        "1 Schutzregel festgelegt (Strg+Z zum Rückgängigmachen)",
+    ),
     ("1 mot inconnu", "1 unbekanntes Wort"),
     ("1 point à vérifier", "1 Punkt zu prüfen"),
     ("1 remarque", "1 Hinweis"),
@@ -281,6 +286,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Aucun fichier récent : les fichiers que vous ouvrez ou enregistrez apparaîtront ici.",
         "Keine zuletzt verwendeten Dateien: Dateien, die Sie öffnen oder speichern, erscheinen hier.",
+    ),
+    (
+        "Aucun garde-fou évident à proposer : pas de solde, de parts à 100 % ni de plafond reconnus.",
+        "Keine naheliegende Schutzregel vorzuschlagen: kein Saldo, keine Anteile zu 100 % und keine Obergrenze erkannt.",
     ),
     (
         "Aucun minutage : lancez d'abord « Répéter le minutage »",
@@ -1082,6 +1091,7 @@ pub static T: &[(&str, &str)] = &[
         "Garde-fou épinglé sur {lieu} : {regle_txt}",
         "Schutzregel für {lieu} festgelegt: {regle_txt}",
     ),
+    ("Garde-fous suggérés…", "Vorgeschlagene Schutzregeln…"),
     ("Garder avec la feuille", "Mit der Tabelle speichern"),
     (
         "Garder l'état actuel sous un nom (jamais effacé)",
@@ -1644,6 +1654,11 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Ne garder que les résultats", "Nur Treffer behalten"),
     ("Ne pas enregistrer", "Nicht speichern"),
+    (
+        "Ne plus afficher la suggestion dans la barre d'état pour ce classeur.",
+        "Den Vorschlag für diese Arbeitsmappe nicht mehr in der Statusleiste anzeigen.",
+    ),
+    ("Ne plus proposer", "Nicht mehr vorschlagen"),
     (
         "Ne plus signaler ce mot dans ce document",
         "Dieses Wort in diesem Dokument nicht mehr melden",
@@ -2381,6 +2396,7 @@ pub static T: &[(&str, &str)] = &[
     ("Tout refuser", "Alle ablehnen"),
     ("Tout remplacer", "Alle ersetzen"),
     ("Tout sélectionner", "Alles auswählen"),
+    ("Tout épingler ({n})", "Alle festlegen ({n})"),
     (
         "Toute la présentation en texte : une ligne par diapositive, Tab pour les puces",
         "Die ganze Präsentation als Text: eine Zeile pro Folie, Tab für Aufzählungspunkte",
@@ -2551,6 +2567,14 @@ pub static T: &[(&str, &str)] = &[
         "Nicht eingeschränkte Variablen als nicht negativ festlegen",
     ),
     (
+        "Varium a repéré ces cellules à surveiller. Chaque règle est respectée en ce moment.",
+        "Varium hat diese Zellen zum Überwachen gefunden. Jede Regel ist im Moment erfüllt.",
+    ),
+    (
+        "Varium a repéré des soldes, des parts ou des plafonds à surveiller. Cliquez pour les voir et les épingler d'un clic.",
+        "Varium hat Salden, Anteile oder Obergrenzen gefunden, die man überwachen sollte. Klicken Sie, um sie zu sehen und mit einem Klick festzulegen.",
+    ),
+    (
         "Varium a repéré des valeurs qui peuvent devenir des champs {{…}} : on les remplit ensuite une seule fois, ou depuis un tableur, pour tous les documents du même type.",
         "Varium hat Werte gefunden, die zu {{…}}-Feldern werden können: Sie werden danach nur einmal oder aus einer Tabelle für alle gleichartigen Dokumente ausgefüllt.",
     ),
@@ -2657,6 +2681,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("date du jour, automatique", "heutiges Datum, automatisch"),
     ("degré", "Grad"),
+    (
+        "des parts doivent toujours faire 100 %",
+        "Anteile müssen immer 100 % ergeben",
+    ),
     ("différent de", "ungleich"),
     ("différente de (≠)", "ungleich (≠)"),
     ("dossier de Varium", "Varium-Ordner"),
@@ -2859,6 +2887,10 @@ pub static T: &[(&str, &str)] = &[
         "pas de titre : le public ne saura pas de quoi elle parle.",
         "kein Titel: das Publikum weiß nicht, worum es geht.",
     ),
+    (
+        "plafond indiqué en {lieu}",
+        "Obergrenze in {lieu} angegeben",
+    ),
     ("plage invalide", "ungültiger Bereich"),
     ("plus grande valeur de {all}", "größter Wert von {all}"),
     ("plus petite valeur de {all}", "kleinster Wert von {all}"),
@@ -2970,6 +3002,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "un montant : 12 500,00 € (money:usd…)",
         "ein Betrag: 12.500,00 € (money:usd…)",
+    ),
+    (
+        "un solde ne devrait pas passer sous zéro",
+        "ein Saldo sollte nicht unter null fallen",
     ),
     (
         "une date : lundi 3 novembre 2026 (date, date:short)",
@@ -3174,6 +3210,11 @@ pub static T: &[(&str, &str)] = &[
     (
         "{n} garde-fous franchis, dont {texte} (Ctrl+Z pour annuler)",
         "{n} Schutzregeln verletzt, darunter {texte} (Strg+Z zum Rückgängigmachen)",
+    ),
+    ("{n} garde-fous suggérés", "{n} vorgeschlagene Schutzregeln"),
+    (
+        "{n} garde-fous épinglés (Ctrl+Z pour annuler)",
+        "{n} Schutzregeln festgelegt (Strg+Z zum Rückgängigmachen)",
     ),
     (
         "{n} image(s) dans « {dossier} »",
@@ -3435,6 +3476,8 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Édition", "Bearbeiten"),
     ("Élégant", "Elegant"),
+    ("Épingler", "Festlegen"),
+    ("Épingler ce garde-fou", "Diese Schutzregel festlegen"),
     ("Épingler le garde-fou", "Schutzregel festlegen"),
     ("Équation", "Gleichung"),
     (
@@ -3555,6 +3598,10 @@ pub static T: &[(&str, &str)] = &[
     ("⤓ Saut de page", "⤓ Seitenumbruch"),
     ("⤓ Télécharger", "⤓ Herunterladen"),
     ("⬟ Forme", "⬟ Form"),
+    (
+        "💡 Garde-fous suggérés ({n})",
+        "💡 Vorgeschlagene Schutzregeln ({n})",
+    ),
     ("💬 Commenter la sélection", "💬 Auswahl kommentieren"),
     ("📂 Choisir un fichier CSV…", "📂 CSV-Datei wählen…"),
     ("📅 Aujourd'hui", "📅 Heute"),

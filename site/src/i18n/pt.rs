@@ -162,7 +162,7 @@ pub const TEXTES: Textes = Textes {
         },
         Item {
             titre: "Salvaguardas para os totais",
-            texte: "Fixe uma regra numa célula — «este saldo nunca pode ser negativo», «este total tem de ficar em 100\u{a0}%». Depois, enquanto escreve em qualquer ponto da pasta, o Varium avisa antes mesmo de validar: «Saldo passaria a −200\u{a0}€». As células vigiadas têm um pequeno canto azul, vermelho quando o limite é ultrapassado.",
+            texte: "Fixe uma regra numa célula — «este saldo nunca pode ser negativo», «este total tem de ficar em 100\u{a0}%». Depois, enquanto escreve em qualquer ponto da pasta, o Varium avisa antes mesmo de validar: «Saldo passaria a −200\u{a0}€». As células vigiadas têm um pequeno canto azul, vermelho quando o limite é ultrapassado. Sem vontade de procurar? O Varium adivinha sozinho os saldos, as partes a 100\u{a0}% e os tetos a vigiar, e fixa-os todos com um clique.",
         },
         Item {
             titre: "O total acompanha a lista",

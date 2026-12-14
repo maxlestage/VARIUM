@@ -216,6 +216,8 @@ pub enum CalcAction {
     QuiDepend,
     /// « Garde-fou sur la cellule… » pour la cellule active.
     GardeFou,
+    /// « Garde-fous suggérés… » : ceux que Varium devine.
+    GardesDevines,
 }
 
 impl CalcAction {
@@ -352,6 +354,8 @@ pub struct CalcApp {
     garde_dlg: Option<garde::GardeDlg>,
     /// Garde-fous franchis en ce moment (cache).
     franchis: garde::GardesFranchis,
+    /// Garde-fous que Varium propose d'épingler (cache), et « ne plus proposer ».
+    devines: garde::GardesDevines,
 }
 
 /// Ce pour quoi l'aperçu de saisie a été calculé : feuille, cellule, saisie, génération.
@@ -441,6 +445,7 @@ impl CalcApp {
             apercu_gardes: Vec::new(),
             garde_dlg: None,
             franchis: garde::GardesFranchis::default(),
+            devines: garde::GardesDevines::default(),
         }
         .avec_repere()
     }
@@ -1163,6 +1168,7 @@ impl CalcApp {
             self.entry(ui, tr("Pourquoi cette valeur a changé ?…"), A::Pourquoi);
             self.entry(ui, tr("Qui dépend de moi ?…"), A::QuiDepend);
             self.entry(ui, tr("Garde-fou sur la cellule…"), A::GardeFou);
+            self.entry(ui, tr("Garde-fous suggérés…"), A::GardesDevines);
             self.entry_if(
                 ui,
                 !self.questions.is_empty(),
@@ -1313,6 +1319,7 @@ impl CalcApp {
             A::Pourquoi => self.ouvrir_pourquoi(),
             A::QuiDepend => self.ouvrir_qui_depend(),
             A::GardeFou => self.ouvrir_garde(),
+            A::GardesDevines => self.ouvrir_devines(),
             A::NouveauRepere => self.nouveau_repere(ctx),
             A::QuickAnalysis => self.open_quick_analysis(ctx, None),
             A::FormatAsTable => {
@@ -1704,6 +1711,7 @@ impl CalcApp {
             ui.label(trf!("Nombre : {filled}", filled));
             self.pastille_relecture(ui);
             self.pastille_gardes(ui);
+            self.pastille_devines(ui);
             self.apercu_saisie(ui);
             // Cellule en erreur : l'explication en mots simples.
             if let Some(cause) = self.wb.error_cause(self.sheet, self.cur) {
@@ -7499,6 +7507,7 @@ impl CalcApp {
         self.apercu_impact = None;
         self.apercu_gardes.clear();
         self.garde_dlg = None;
+        self.devines = garde::GardesDevines::default();
     }
 
     // ---------------- Modèles ----------------
@@ -8475,6 +8484,7 @@ pub fn native_menus(b: &mut crate::menubar::Builder) -> muda::Result<Vec<muda::S
             &b.item(tr("Pourquoi cette valeur a changé ?…"), A::Pourquoi, None),
             &b.item(tr("Qui dépend de moi ?…"), A::QuiDepend, None),
             &b.item(tr("Garde-fou sur la cellule…"), A::GardeFou, None),
+            &b.item(tr("Garde-fous suggérés…"), A::GardesDevines, None),
             &sep(),
             &b.item(tr("Tableau croisé dynamique…"), A::Pivot, None),
             &b.item(
@@ -8829,6 +8839,13 @@ impl CalcApp {
             (
                 A::GardeFou,
                 n_("Garde-fou sur la cellule…"),
+                donnees,
+                None,
+                false,
+            ),
+            (
+                A::GardesDevines,
+                n_("Garde-fous suggérés…"),
                 donnees,
                 None,
                 false,

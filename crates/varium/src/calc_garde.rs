@@ -10,7 +10,9 @@
 //! Sous-module de `calc_ui` : il prolonge `CalcApp`.
 
 use egui::{Align2, Color32, RichText, Vec2};
-use varium_calc::{AlerteGarde, CellRef, GardeFou, Impact, RegleGarde, Value};
+use varium_calc::{
+    AlerteGarde, CellRef, GardeFou, GardeSuggere, Impact, RaisonGarde, RegleGarde, Value,
+};
 
 use super::{CalcApp, number_text};
 use crate::tr::tr;
@@ -39,6 +41,17 @@ pub(super) struct GardeDlg {
     b: String,
     note: String,
     erreur: Option<String>,
+    /// La liste des garde-fous suggérés s'ouvre d'elle-même (« Garde-fous suggérés… »).
+    devines_ouverts: bool,
+}
+
+/// Cache des garde-fous suggérés (« Garde-fou deviné »), refait quand le classeur
+/// change, et le choix « Ne plus proposer » pour le classeur ouvert.
+#[derive(Default)]
+pub(super) struct GardesDevines {
+    generation: Option<u64>,
+    suggestions: Vec<GardeSuggere>,
+    pub(super) masques: bool,
 }
 
 /// Cache des garde-fous franchis, refait quand le classeur change.
@@ -91,7 +104,173 @@ impl CalcApp {
             b,
             note,
             erreur: None,
+            devines_ouverts: false,
         });
+    }
+
+    /// « Garde-fous suggérés… » : la fenêtre « Garde-fou », liste des suggestions
+    /// ouverte, sur la première cellule suggérée (ou la cellule active).
+    pub(super) fn ouvrir_devines(&mut self) {
+        self.commit();
+        self.devines.masques = false;
+        if let Some(g) = self.gardes_devines().first() {
+            let (s, c) = (g.feuille, g.garde.cellule);
+            self.aller_a(s, c);
+        }
+        self.ouvrir_garde();
+        if let Some(d) = &mut self.garde_dlg {
+            d.devines_ouverts = true;
+        }
+        if self.gardes_devines().is_empty() {
+            self.toast = Some((
+                tr("Aucun garde-fou évident à proposer : pas de solde, de parts à 100 % ni de plafond reconnus.").into(),
+                self.now,
+                false,
+            ));
+        }
+    }
+
+    /// Les garde-fous que Varium devine (refaits quand le classeur change).
+    pub(super) fn gardes_devines(&mut self) -> &[GardeSuggere] {
+        let g = self.wb.generation();
+        if self.devines.generation != Some(g) {
+            self.devines.suggestions = self.wb.gardes_devines();
+            self.devines.generation = Some(g);
+        }
+        &self.devines.suggestions
+    }
+
+    /// Pourquoi Varium propose ce garde-fou, en clair (aussi gardé comme note).
+    fn raison_texte(&self, g: &GardeSuggere) -> String {
+        match g.raison {
+            RaisonGarde::Solde => tr("un solde ne devrait pas passer sous zéro").to_string(),
+            RaisonGarde::Parts => tr("des parts doivent toujours faire 100 %").to_string(),
+            RaisonGarde::Plafond { plafond } => {
+                let lieu = self.lieu(g.feuille, plafond);
+                trf!("plafond indiqué en {lieu}", lieu)
+            }
+        }
+    }
+
+    /// Épingle des garde-fous suggérés (une seule étape d'annulation) ; rend le
+    /// nombre de garde-fous épinglés.
+    fn epingler_devines(&mut self, choix: &[GardeSuggere]) -> usize {
+        if choix.is_empty() {
+            return 0;
+        }
+        self.snapshot();
+        let mut n = 0;
+        for g in choix {
+            let mut garde = g.garde.clone();
+            garde.note = self.raison_texte(g);
+            if self.wb.poser_garde(g.feuille, garde) {
+                n += 1;
+            }
+        }
+        if n == 0 {
+            self.undo.pop();
+        }
+        n
+    }
+
+    /// Pastille discrète de la barre d'état : « 💡 3 garde-fous suggérés », tant que
+    /// le classeur n'a aucun garde-fou et qu'on ne l'a pas écartée.
+    pub(super) fn pastille_devines(&mut self, ui: &mut egui::Ui) {
+        if self.edit.is_some()
+            || self.devines.masques
+            || self.garde_dlg.is_some()
+            || self.wb.gardes().next().is_some()
+        {
+            return;
+        }
+        let n = self.gardes_devines().len();
+        if n == 0 {
+            return;
+        }
+        let texte = if n == 1 {
+            tr("1 garde-fou suggéré").to_string()
+        } else {
+            trf!("{n} garde-fous suggérés", n)
+        };
+        ui.separator();
+        if ui
+            .add(egui::Button::new(RichText::new(format!("💡 {texte}")).color(BLEU_GARDE)).small())
+            .on_hover_text(tr(
+                "Varium a repéré des soldes, des parts ou des plafonds à surveiller. Cliquez pour les voir et les épingler d'un clic.",
+            ))
+            .clicked()
+        {
+            self.ouvrir_devines();
+        }
+    }
+
+    /// La liste des garde-fous suggérés, dans la fenêtre « Garde-fou ». Rend les
+    /// suggestions choisies et l'éventuelle cellule où aller.
+    fn liste_devines(
+        &self,
+        ui: &mut egui::Ui,
+        devines: &[GardeSuggere],
+        ouverte: bool,
+        masquer: &mut bool,
+    ) -> (Vec<GardeSuggere>, Option<(usize, CellRef)>) {
+        let mut choix = Vec::new();
+        let mut aller = None;
+        egui::CollapsingHeader::new(trf!("💡 Garde-fous suggérés ({n})", n = devines.len()))
+            .id_salt("calc-gardes-devines")
+            .default_open(ouverte)
+            .open(ouverte.then_some(true))
+            .show(ui, |ui| {
+                ui.label(
+                    RichText::new(tr(
+                        "Varium a repéré ces cellules à surveiller. Chaque règle est respectée en ce moment.",
+                    ))
+                    .weak(),
+                );
+                egui::ScrollArea::vertical()
+                    .id_salt("calc-gardes-devines-liste")
+                    .max_height(200.0)
+                    .show(ui, |ui| {
+                        for g in devines {
+                            ui.horizontal_wrapped(|ui| {
+                                if ui
+                                    .small_button(tr("Épingler"))
+                                    .on_hover_text(tr("Épingler ce garde-fou"))
+                                    .clicked()
+                                {
+                                    choix.push(g.clone());
+                                }
+                                let lieu = self.lieu(g.feuille, g.garde.cellule);
+                                let nom = match &g.libelle {
+                                    Some(l) => format!("{l} ({lieu})"),
+                                    None => lieu,
+                                };
+                                if ui.link(nom).on_hover_text(tr("Aller à la cellule")).clicked() {
+                                    aller = Some((g.feuille, g.garde.cellule));
+                                }
+                                ui.label(
+                                    self.regle_texte(g.feuille, g.garde.cellule, &g.garde.regle),
+                                );
+                                ui.label(RichText::new(format!("— {}", self.raison_texte(g))).weak());
+                            });
+                        }
+                    });
+                ui.horizontal(|ui| {
+                    if ui
+                        .button(trf!("Tout épingler ({n})", n = devines.len()))
+                        .clicked()
+                    {
+                        choix = devines.to_vec();
+                    }
+                    if ui
+                        .button(tr("Ne plus proposer"))
+                        .on_hover_text(tr("Ne plus afficher la suggestion dans la barre d'état pour ce classeur."))
+                        .clicked()
+                    {
+                        *masquer = true;
+                    }
+                });
+            });
+        (choix, aller)
     }
 
     /// Une borne écrite pour être retapée : « 100 % » pour une cellule en
@@ -348,6 +527,9 @@ impl CalcApp {
             .iter()
             .map(|a| (a.feuille, a.garde.cellule))
             .collect();
+        let devines = self.gardes_devines().to_vec();
+        let mut choix_devines: Vec<GardeSuggere> = Vec::new();
+        let mut masquer = false;
         crate::tactile::fenetre(egui::Window::new(tr("Garde-fou")), ctx)
             .id(egui::Id::unique("calc-garde-fou"))
             .open(&mut open)
@@ -445,6 +627,15 @@ impl CalcApp {
                         fermer = true;
                     }
                 });
+                if !devines.is_empty() {
+                    ui.separator();
+                    let (choix, ou) =
+                        self.liste_devines(ui, &devines, d.devines_ouverts, &mut masquer);
+                    choix_devines = choix;
+                    if ou.is_some() {
+                        aller = ou;
+                    }
+                }
                 if !tous.is_empty() {
                     ui.separator();
                     egui::CollapsingHeader::new(trf!(
@@ -486,6 +677,24 @@ impl CalcApp {
                     });
                 }
             });
+        // Une fois affichée, la liste n'est plus forcée ouverte : on peut la replier.
+        d.devines_ouverts = false;
+        if masquer {
+            self.devines.masques = true;
+        }
+        if !choix_devines.is_empty() {
+            let n = self.epingler_devines(&choix_devines);
+            let msg = if n == 1 {
+                tr("1 garde-fou épinglé (Ctrl+Z pour annuler)").to_string()
+            } else {
+                trf!("{n} garde-fous épinglés (Ctrl+Z pour annuler)", n)
+            };
+            self.toast = Some((msg, self.now, false));
+            // La fenêtre suit la cellule active, dont le garde-fou vient peut-être d'arriver.
+            self.garde_dlg = None;
+            self.ouvrir_garde();
+            return;
+        }
         if epingler && let Some(regle) = regle {
             self.snapshot();
             let garde = GardeFou {

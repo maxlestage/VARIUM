@@ -162,7 +162,7 @@ pub const TEXTES: Textes = Textes {
         },
         Item {
             titre: "Guard rails for totals",
-            texte: "Pin a rule on a cell — “this balance must never be negative”, “this total must stay at 100%”. Then, while you type anywhere in the workbook, Varium warns you before you even confirm: “Balance would become −200 €”. Guarded cells get a small blue corner, red when the limit is crossed.",
+            texte: "Pin a rule on a cell — “this balance must never be negative”, “this total must stay at 100%”. Then, while you type anywhere in the workbook, Varium warns you before you even confirm: “Balance would become −200 €”. Guarded cells get a small blue corner, red when the limit is crossed. Don't feel like looking? Varium guesses the balances, 100% shares and ceilings worth watching on its own, and pins them all in one click.",
         },
         Item {
             titre: "Totals follow the list",

@@ -162,7 +162,7 @@ pub const TEXTES: Textes = Textes {
         },
         Item {
             titre: "Garde-fou des totaux",
-            texte: "Épinglez une règle sur une cellule — «\u{a0}ce solde ne doit jamais être négatif\u{a0}», «\u{a0}ce total doit rester 100\u{a0}%\u{a0}». Ensuite, pendant que vous tapez n'importe où dans le classeur, Varium prévient avant même de valider\u{a0}: «\u{a0}Solde passerait à −200\u{a0}€\u{a0}». Les cellules gardées portent un petit coin bleu, rouge quand la limite est franchie.",
+            texte: "Épinglez une règle sur une cellule — «\u{a0}ce solde ne doit jamais être négatif\u{a0}», «\u{a0}ce total doit rester 100\u{a0}%\u{a0}». Ensuite, pendant que vous tapez n'importe où dans le classeur, Varium prévient avant même de valider\u{a0}: «\u{a0}Solde passerait à −200\u{a0}€\u{a0}». Les cellules gardées portent un petit coin bleu, rouge quand la limite est franchie. Pas envie de chercher\u{a0}? Varium devine lui-même les soldes, les parts à 100\u{a0}% et les plafonds à surveiller, et les épingle tous d'un clic.",
         },
         Item {
             titre: "Le total suit la liste",
