@@ -162,7 +162,7 @@ pub const TEXTES: Textes = Textes {
         },
         Item {
             titre: "Salvaguardas para los totales",
-            texte: "Fije una regla en una celda: «este saldo nunca debe ser negativo», «este total debe seguir en 100\u{a0}%». Después, mientras escribe en cualquier parte del libro, Varium le avisa antes incluso de validar: «Saldo pasaría a −200\u{a0}€». Las celdas protegidas llevan una pequeña esquina azul, roja cuando se supera el límite.",
+            texte: "Fije una regla en una celda: «este saldo nunca debe ser negativo», «este total debe seguir en 100\u{a0}%». Después, mientras escribe en cualquier parte del libro, Varium le avisa antes incluso de validar: «Saldo pasaría a −200\u{a0}€». Las celdas protegidas llevan una pequeña esquina azul, roja cuando se supera el límite. ¿Sin ganas de buscar? Varium adivina por sí solo los saldos, los repartos al 100\u{a0}% y los topes que vigilar, y los fija todos con un clic.",
         },
         Item {
             titre: "El total sigue a la lista",

@@ -87,6 +87,11 @@ pub static T: &[(&str, &str)] = &[
     ("-> centré <-", "-> centred <-"),
     ("-> à droite ->", "-> right ->"),
     ("1 garde-fou franchi", "1 guard rail crossed"),
+    ("1 garde-fou suggéré", "1 suggested guard rail"),
+    (
+        "1 garde-fou épinglé (Ctrl+Z pour annuler)",
+        "1 guard rail pinned (Ctrl+Z to undo)",
+    ),
     ("1 mot inconnu", "1 unknown word"),
     ("1 point à vérifier", "1 thing to check"),
     ("1 remarque", "1 issue"),
@@ -269,6 +274,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Aucun fichier récent : les fichiers que vous ouvrez ou enregistrez apparaîtront ici.",
         "No recent files: files you open or save will appear here.",
+    ),
+    (
+        "Aucun garde-fou évident à proposer : pas de solde, de parts à 100 % ni de plafond reconnus.",
+        "No obvious guard rail to suggest: no balance, 100 % shares or ceiling recognised.",
     ),
     (
         "Aucun minutage : lancez d'abord « Répéter le minutage »",
@@ -1055,6 +1064,7 @@ pub static T: &[(&str, &str)] = &[
         "Garde-fou épinglé sur {lieu} : {regle_txt}",
         "Guard rail pinned on {lieu}: {regle_txt}",
     ),
+    ("Garde-fous suggérés…", "Suggested guard rails…"),
     ("Garder avec la feuille", "Keep with the sheet"),
     (
         "Garder l'état actuel sous un nom (jamais effacé)",
@@ -1599,6 +1609,11 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Ne garder que les résultats", "Keep only the results"),
     ("Ne pas enregistrer", "Don't Save"),
+    (
+        "Ne plus afficher la suggestion dans la barre d'état pour ce classeur.",
+        "Stop showing the suggestion in the status bar for this workbook.",
+    ),
+    ("Ne plus proposer", "Stop suggesting"),
     (
         "Ne plus signaler ce mot dans ce document",
         "Don't flag this word again in this document",
@@ -2312,6 +2327,7 @@ pub static T: &[(&str, &str)] = &[
     ("Tout refuser", "Reject all"),
     ("Tout remplacer", "Replace All"),
     ("Tout sélectionner", "Select All"),
+    ("Tout épingler ({n})", "Pin all ({n})"),
     (
         "Toute la présentation en texte : une ligne par diapositive, Tab pour les puces",
         "The whole presentation as text: one line per slide, Tab for bullets",
@@ -2473,6 +2489,14 @@ pub static T: &[(&str, &str)] = &[
         "Make unconstrained variables non-negative",
     ),
     (
+        "Varium a repéré ces cellules à surveiller. Chaque règle est respectée en ce moment.",
+        "Varium spotted these cells worth watching. Each rule is met right now.",
+    ),
+    (
+        "Varium a repéré des soldes, des parts ou des plafonds à surveiller. Cliquez pour les voir et les épingler d'un clic.",
+        "Varium spotted balances, shares or ceilings worth watching. Click to see them and pin them in one click.",
+    ),
+    (
         "Varium a repéré des valeurs qui peuvent devenir des champs {{…}} : on les remplit ensuite une seule fois, ou depuis un tableur, pour tous les documents du même type.",
         "Varium found values that can become {{…}} fields: you then fill them in once, or from a spreadsheet, for every document of the same kind.",
     ),
@@ -2576,6 +2600,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("date du jour, automatique", "today's date, automatic"),
     ("degré", "degree"),
+    (
+        "des parts doivent toujours faire 100 %",
+        "shares must always add up to 100 %",
+    ),
     ("différent de", "not equal to"),
     ("différente de (≠)", "not equal to (≠)"),
     ("dossier de Varium", "Varium folder"),
@@ -2775,6 +2803,7 @@ pub static T: &[(&str, &str)] = &[
         "pas de titre : le public ne saura pas de quoi elle parle.",
         "no title: the audience will not know what it is about.",
     ),
+    ("plafond indiqué en {lieu}", "ceiling given in {lieu}"),
     ("plage invalide", "invalid range"),
     ("plus grande valeur de {all}", "largest value of {all}"),
     ("plus petite valeur de {all}", "smallest value of {all}"),
@@ -2886,6 +2915,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "un montant : 12 500,00 € (money:usd…)",
         "an amount: €12,500.00 (money:usd…)",
+    ),
+    (
+        "un solde ne devrait pas passer sous zéro",
+        "a balance should not go below zero",
     ),
     (
         "une date : lundi 3 novembre 2026 (date, date:short)",
@@ -3081,6 +3114,11 @@ pub static T: &[(&str, &str)] = &[
     (
         "{n} garde-fous franchis, dont {texte} (Ctrl+Z pour annuler)",
         "{n} guard rails crossed, including {texte} (Ctrl+Z to undo)",
+    ),
+    ("{n} garde-fous suggérés", "{n} suggested guard rails"),
+    (
+        "{n} garde-fous épinglés (Ctrl+Z pour annuler)",
+        "{n} guard rails pinned (Ctrl+Z to undo)",
     ),
     (
         "{n} image(s) dans « {dossier} »",
@@ -3342,6 +3380,8 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Édition", "Edit"),
     ("Élégant", "Elegant"),
+    ("Épingler", "Pin"),
+    ("Épingler ce garde-fou", "Pin this guard rail"),
     ("Épingler le garde-fou", "Pin the guard rail"),
     ("Équation", "Equation"),
     (
@@ -3456,6 +3496,10 @@ pub static T: &[(&str, &str)] = &[
     ("⤓ Saut de page", "⤓ Page Break"),
     ("⤓ Télécharger", "⤓ Download"),
     ("⬟ Forme", "⬟ Shape"),
+    (
+        "💡 Garde-fous suggérés ({n})",
+        "💡 Suggested guard rails ({n})",
+    ),
     ("💬 Commenter la sélection", "💬 Comment on selection"),
     ("📂 Choisir un fichier CSV…", "📂 Choose a CSV File…"),
     ("📅 Aujourd'hui", "📅 Today"),

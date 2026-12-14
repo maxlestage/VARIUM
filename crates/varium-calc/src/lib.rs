@@ -66,6 +66,7 @@ mod bank;
 mod cond;
 mod convert;
 mod csv;
+mod deviner;
 mod eval;
 mod explain;
 mod feuille_prevision;
@@ -109,6 +110,7 @@ pub use bank::{
 };
 pub use cond::{CompareOp, CondFormat, CondFormatter, CondPaint, CondRule, CondStyle};
 pub use convert::{ECB_DAILY_URL, Quantity, RatesTable, convert, parse_ecb_xml, unit_quantity};
+pub use deviner::{GardeSuggere, MAX_DEVINES, RaisonGarde};
 pub use explain::{BinOp, ErrorCause, FormulaNode};
 pub use feuille_prevision::{
     ForecastError, ForecastOptions, ForecastReport, ForecastRow, MAX_FORECAST_HORIZON,

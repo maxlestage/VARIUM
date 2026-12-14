@@ -162,7 +162,7 @@ pub const TEXTES: Textes = Textes {
         },
         Item {
             titre: "Schutzregeln für Summen",
-            texte: "Legen Sie eine Regel für eine Zelle fest – „dieser Saldo darf nie negativ sein“, „diese Summe muss 100\u{a0}% bleiben“. Während Sie dann irgendwo in der Arbeitsmappe tippen, warnt Varium noch vor dem Bestätigen: „Saldo würde −200\u{a0}€“. Überwachte Zellen tragen eine kleine blaue Ecke, rot, wenn die Grenze überschritten ist.",
+            texte: "Legen Sie eine Regel für eine Zelle fest – „dieser Saldo darf nie negativ sein“, „diese Summe muss 100\u{a0}% bleiben“. Während Sie dann irgendwo in der Arbeitsmappe tippen, warnt Varium noch vor dem Bestätigen: „Saldo würde −200\u{a0}€“. Überwachte Zellen tragen eine kleine blaue Ecke, rot, wenn die Grenze überschritten ist. Keine Lust zu suchen? Varium errät selbst Salden, Anteile zu 100\u{a0}% und Obergrenzen, die man überwachen sollte, und legt sie alle mit einem Klick fest.",
         },
         Item {
             titre: "Die Summe folgt der Liste",
