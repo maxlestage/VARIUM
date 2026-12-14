@@ -178,6 +178,11 @@ pub struct SlidesApp {
     repetition_graves: bool,
     /// Diapositive d'où lancer la répétition à l'image suivante.
     repetition_depart: Option<usize>,
+    /// « Conclure » : diapositives sautées pendant le diaporama en cours.
+    sautees: Vec<usize>,
+    /// Après un diaporama conclu en avance : les diapositives sautées, à
+    /// envoyer en PDF au public.
+    recap: Option<Vec<usize>>,
     /// Fenêtre « Lisible du fond de la salle ? » ouverte.
     salle: Option<FenetreSalle>,
     /// Dernière salle décrite (mémorisée d'une session à l'autre).
@@ -468,6 +473,8 @@ enum Nav {
     Stop,
     /// Aller à la diapositive (position à partir de 0).
     Goto(usize),
+    /// « Conclure » (C) : sauter à la diapositive de conclusion.
+    Conclude,
     /// Montrer ou cacher la bonne réponse du quiz (touche R).
     Reveal,
 }
@@ -582,6 +589,8 @@ impl SlidesApp {
             repetition: None,
             repetition_graves: false,
             repetition_depart: None,
+            sautees: Vec::new(),
+            recap: None,
             salle: None,
             salle_reglages: storage
                 .and_then(|s| eframe::get_value::<ReglagesSalle>(s, SALLE_KEY))
@@ -883,6 +892,7 @@ impl SlidesApp {
         self.black = false;
         self.drag = None;
         self.tools = ShowTools::default();
+        self.sautees.clear();
         ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(true));
     }
 
@@ -897,6 +907,7 @@ impl SlidesApp {
             paused_total: 0.0,
             notes_size: 20.0,
         });
+        self.sautees.clear();
         self.black = false;
         self.drag = None;
     }
@@ -913,6 +924,12 @@ impl SlidesApp {
         self.kiosk = None;
         if let Some((i, _)) = self.presenting.take() {
             self.current = i;
+        }
+        if !self.sautees.is_empty() {
+            let mut s = std::mem::take(&mut self.sautees);
+            s.sort_unstable();
+            s.dedup();
+            self.recap = Some(s);
         }
         if self.presenter.take().is_none() {
             ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(false));
@@ -2446,6 +2463,9 @@ impl SlidesApp {
             if inp.key_pressed(Key::R) {
                 v.push(Nav::Reveal);
             }
+            if inp.key_pressed(Key::C) && !inp.modifiers.command {
+                v.push(Nav::Conclude);
+            }
             if inp.key_pressed(Key::Escape) {
                 v.push(Nav::Stop);
             }
@@ -2501,6 +2521,16 @@ impl SlidesApp {
             Nav::Goto(t) => {
                 self.tools.grid = false;
                 t.min(n - 1)
+            }
+            Nav::Conclude => {
+                let ecoule = self.presenter.as_ref().map_or(0.0, |p| p.elapsed(now));
+                match self.deck.conclure(i, ecoule) {
+                    Some(c) => {
+                        self.sautees.extend(c.sautees);
+                        c.cible
+                    }
+                    None => return true,
+                }
             }
         };
         if target != i {
@@ -2836,6 +2866,27 @@ impl SlidesApp {
                     if ui.button(tr("Suivante ▶")).clicked() {
                         self.apply_nav(&ctx, Nav::Next, false);
                     }
+                    let elapsed = self.presenter.as_ref().map_or(0.0, |p| p.elapsed(now));
+                    if let Some(c) = self.deck.conclure(i, elapsed) {
+                        let texte = RichText::new(tr("⏭ Conclure (C)"));
+                        let bouton = if c.moment {
+                            egui::Button::new(texte.strong().color(Color32::WHITE))
+                                .fill(Color32::from_rgb(0xD9, 0x7A, 0x1E))
+                        } else {
+                            egui::Button::new(texte)
+                        };
+                        if ui
+                            .add(bouton)
+                            .on_hover_text(trf!(
+                                "Aller directement à la conclusion (diapositive {n}) en sautant {k} diapositive(s) : elles vous seront proposées en PDF à la fin, pour les envoyer au public.",
+                                n = c.cible + 1,
+                                k = c.sautees.len()
+                            ))
+                            .clicked()
+                        {
+                            self.apply_nav(&ctx, Nav::Conclude, false);
+                        }
+                    }
                     if ui.button(tr("◀ Précédente")).clicked() {
                         self.apply_nav(&ctx, Nav::Prev, false);
                     }
@@ -2844,6 +2895,17 @@ impl SlidesApp {
             if let Some((i, since)) = self.presenting {
                 let elapsed = self.presenter.as_ref().map_or(0.0, |p| p.elapsed(now));
                 fil_rouge_ui(ui, &self.deck, i, elapsed, now - since);
+                if let Some(c) = self.deck.conclure(i, elapsed).filter(|c| c.moment) {
+                    ui.label(
+                        RichText::new(trf!(
+                            "⌚ Le temps prévu touche à sa fin : « Conclure » (C) passe à la diapositive {n} et garde les {k} diapositives sautées pour les envoyer en PDF.",
+                            n = c.cible + 1,
+                            k = c.sautees.len()
+                        ))
+                        .color(Color32::from_rgb(0xD9, 0x7A, 0x1E))
+                        .size(15.0),
+                    );
+                }
             }
             ui.add_space(4.0);
         });
@@ -3433,6 +3495,7 @@ impl SlidesApp {
         self.relecture_window(ctx);
         self.repetition_window(ctx);
         self.salle_window(ctx);
+        self.recap_window(ctx);
     }
 
     /// Après une répétition : garder le minutage ? Avec « Le trac en moins » :
@@ -6932,6 +6995,91 @@ impl SlidesApp {
     }
 
     /// Fenêtre « Lisible du fond de la salle ? ».
+    /// « La montre au poignet du public » : après un diaporama conclu en
+    /// avance, les diapositives sautées en PDF et un message prêt à envoyer.
+    fn recap_window(&mut self, ctx: &egui::Context) {
+        let Some(sautees) = self.recap.clone() else {
+            return;
+        };
+        let mut ouvert = true;
+        let mut fermer = false;
+        let sautees: Vec<usize> = sautees
+            .into_iter()
+            .filter(|&k| k < self.deck.slides.len())
+            .collect();
+        let titre_de = |k: usize| {
+            let t = self.deck.slides[k].label();
+            if t.is_empty() {
+                trf!("Diapositive {n}", n = k + 1)
+            } else {
+                format!("{}. {t}", k + 1)
+            }
+        };
+        let liste: Vec<String> = sautees.iter().map(|&k| titre_de(k)).collect();
+        crate::tactile::fenetre(egui::Window::new(tr("⌚ Diapositives sautées")), ctx)
+            .open(&mut ouvert)
+            .collapsible(false)
+            .resizable(false)
+            .anchor(Align2::CENTER_CENTER, [0.0, 0.0])
+            .show(ctx, |ui| {
+                ui.label(trf!(
+                    "Vous avez conclu en sautant {n} diapositive(s). Envoyez-les à votre public pour qu'il ne manque rien :",
+                    n = sautees.len()
+                ));
+                ui.add_space(4.0);
+                egui::ScrollArea::vertical()
+                    .max_height(200.0)
+                    .show(ui, |ui| {
+                        for l in &liste {
+                            ui.label(format!("• {l}"));
+                        }
+                    });
+                ui.add_space(8.0);
+                ui.horizontal_wrapped(|ui| {
+                    if ui
+                        .button(tr("📄 Enregistrer le PDF des diapositives sautées…"))
+                        .clicked()
+                    {
+                        let pdf = self.deck.recapitulatif(&sautees).to_pdf();
+                        let nom = trf!("{stem} - complément.pdf", stem = self.stem());
+                        self.io.save(ctx, nom, "application/pdf", pdf, false);
+                    }
+                    if ui
+                        .button(tr("📋 Copier le message"))
+                        .on_hover_text(tr("Un court message à coller dans votre courriel, avec la liste des diapositives du PDF joint."))
+                        .clicked()
+                    {
+                        let titre = if self.deck.title.trim().is_empty() {
+                            self.deck
+                                .slides
+                                .first()
+                                .map(|s| s.label())
+                                .unwrap_or_default()
+                        } else {
+                            self.deck.title.trim().to_owned()
+                        };
+                        let message = trf!(
+                            "Bonjour,\n\nFaute de temps, je n'ai pas pu présenter toutes les diapositives de « {titre} ». Vous les trouverez dans le PDF joint :\n\n{liste}\n\nBonne lecture !",
+                            titre,
+                            liste = liste
+                                .iter()
+                                .map(|l| format!("- {l}"))
+                                .collect::<Vec<_>>()
+                                .join("\n")
+                        );
+                        ctx.copy_text(message);
+                        self.notify(ctx, tr("Message copié : collez-le dans votre courriel."), false);
+                    }
+                    if ui.button(tr("Fermer")).clicked() {
+                        fermer = true;
+                    }
+                });
+            });
+        if !ouvert || fermer {
+            self.recap = None;
+        }
+    }
+
     fn salle_window(&mut self, ctx: &egui::Context) {
         let Some(mut fen) = self.salle.take() else {
             return;

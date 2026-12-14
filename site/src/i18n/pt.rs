@@ -194,7 +194,7 @@ pub const TEXTES: Textes = Textes {
         },
         Item {
             titre: "Modo apresentador",
-            texte: "O público no projetor e, para si, as notas, o diapositivo seguinte, o cronómetro, o ponteiro laser, a caneta e o zoom. O fio condutor compara o seu ritmo com os tempos ensaiados: «50 s atrasado: o diapositivo 5 pode ser passado rapidamente», e a hora de fim estimada.",
+            texte: "O público no projetor e, para si, as notas, o diapositivo seguinte, o cronómetro, o ponteiro laser, a caneta e o zoom. O fio condutor compara o seu ritmo com os tempos ensaiados: «50 s atrasado: o diapositivo 5 pode ser passado rapidamente», e a hora de fim estimada. O tempo está a acabar? «Concluir» salta para a conclusão e depois entrega-lhe os diapositivos saltados em PDF, com uma mensagem pronta a enviar.",
         },
         Item {
             titre: "Ensaio geral",

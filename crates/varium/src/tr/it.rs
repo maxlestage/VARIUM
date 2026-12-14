@@ -199,6 +199,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Aller au mot", "Vai alla parola"),
     ("Aller au texte", "Vai al testo"),
+    (
+        "Aller directement à la conclusion (diapositive {n}) en sautant {k} diapositive(s) : elles vous seront proposées en PDF à la fin, pour les envoyer au public.",
+        "Andare direttamente alla conclusione (diapositiva {n}) saltando {k} diapositiva/e: le verranno proposte in PDF alla fine, da inviare al pubblico.",
+    ),
     ("Aller à ce titre", "Vai a questo titolo"),
     ("Aller à la cellule", "Vai alla cella"),
     ("Aller à la diapositive n", "Vai alla diapositiva n"),
@@ -437,6 +441,10 @@ pub static T: &[(&str, &str)] = &[
     ("Bienvenue dans Varium", "Benvenuti in Varium"),
     ("Blanc", "Bianco"),
     ("Bleu", "Blu"),
+    (
+        "Bonjour,\n\nFaute de temps, je n'ai pas pu présenter toutes les diapositives de « {titre} ». Vous les trouverez dans le PDF joint :\n\n{liste}\n\nBonne lecture !",
+        "Buongiorno,\n\nper mancanza di tempo non ho potuto presentare tutte le diapositive di «{titre}». Le troverà nel PDF allegato:\n\n{liste}\n\nBuona lettura!",
+    ),
     ("Bonne réponse", "Risposta corretta"),
     (
         "Budget avec formules, formats et graphique",
@@ -1732,6 +1740,10 @@ pub static T: &[(&str, &str)] = &[
     ("Merci !", "Grazie!"),
     ("Message clé", "Messaggio chiave"),
     ("Message copié", "Messaggio copiato"),
+    (
+        "Message copié : collez-le dans votre courriel.",
+        "Messaggio copiato: lo incolli nella sua e-mail.",
+    ),
     ("Mesurer à nouveau", "Misura di nuovo"),
     ("Mettre sous forme de tableau", "Formatta come tabella"),
     ("Mettre à jour", "Aggiorna"),
@@ -2748,6 +2760,10 @@ pub static T: &[(&str, &str)] = &[
         "Un codice QR che si legge con la fotocamera di un telefono: indirizzo di un sito, testo, numero… Viene stampato in tutte le esportazioni (PDF, Word, LibreOffice, pagina web).",
     ),
     (
+        "Un court message à coller dans votre courriel, avec la liste des diapositives du PDF joint.",
+        "Un breve messaggio da incollare nella sua e-mail, con l'elenco delle diapositive del PDF allegato.",
+    ),
+    (
         "Un dictionnaire Hunspell (.aff et .dic) ou une extension LibreOffice (.oxt), copié dans {own_dir}",
         "Un dizionario Hunspell (.aff e .dic) o un'estensione di LibreOffice (.oxt), copiato in {own_dir}",
     ),
@@ -2927,6 +2943,10 @@ pub static T: &[(&str, &str)] = &[
     ("Votre question ?", "La tua domanda?"),
     ("Votre remarque…", "La tua osservazione…"),
     ("Votre réponse…", "La tua risposta…"),
+    (
+        "Vous avez conclu en sautant {n} diapositive(s). Envoyez-les à votre public pour qu'il ne manque rien :",
+        "Ha concluso saltando {n} diapositiva/e. Le invii al suo pubblico perché non perda nulla:",
+    ),
     (
         "Vérifier pendant la frappe",
         "Controlla durante la digitazione",
@@ -3695,6 +3715,7 @@ pub static T: &[(&str, &str)] = &[
         "{rows} lignes × {cols} colonnes, collées à partir de {cell}",
         "{rows} righe × {cols} colonne, incollate a partire da {cell}",
     ),
+    ("{stem} - complément.pdf", "{stem} - complemento.pdf"),
     ("{texte} (+{n} autres)", "{texte} (+{n} altre)"),
     ("{v} Mo", "{v} MB"),
     (
@@ -3933,6 +3954,12 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("→, Espace, Entrée", "→, Spazio, Invio"),
     ("↺ Remettre à zéro", "↺ Azzera"),
+    ("⌚ Diapositives sautées", "⌚ Diapositive saltate"),
+    (
+        "⌚ Le temps prévu touche à sa fin : « Conclure » (C) passe à la diapositive {n} et garde les {k} diapositives sautées pour les envoyer en PDF.",
+        "⌚ Il tempo previsto sta per finire: «Concludere» (C) passa alla diapositiva {n} e conserva le {k} diapositive saltate per inviarle in PDF.",
+    ),
+    ("⏭ Conclure (C)", "⏭ Concludere (C)"),
     ("⏰ Rappeler dans 7 jours", "⏰ Ricordamelo tra 7 giorni"),
     (
         "⏱ Diapositive : {diapo}   Total : {total}   (Échap pour terminer)",
@@ -4047,6 +4074,10 @@ pub static T: &[(&str, &str)] = &[
     ("💬 Commenter la sélection", "💬 Commenta la selezione"),
     ("📂 Choisir un fichier CSV…", "📂 Scegli un file CSV…"),
     ("📂 Ouvrir le document", "📂 Apri il documento"),
+    (
+        "📄 Enregistrer le PDF des diapositives sautées…",
+        "📄 Salva il PDF delle diapositive saltate…",
+    ),
     ("📄 Relevé de compte", "📄 Estratto conto"),
     ("📅 Aujourd'hui", "📅 Oggi"),
     ("📅 Date du jour", "📅 Data di oggi"),
@@ -4055,6 +4086,7 @@ pub static T: &[(&str, &str)] = &[
         "📊 Insérer avec un graphique",
         "📊 Inserisci con un grafico",
     ),
+    ("📋 Copier le message", "📋 Copia il messaggio"),
     ("📝 Lettre de relance…", "📝 Lettera di sollecito…"),
     ("📝 Remplir le formulaire", "📝 Compila il modulo"),
     ("📮 Mise en demeure…", "📮 Diffida ad adempiere…"),

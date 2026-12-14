@@ -68,6 +68,7 @@ macro_rules! identifiants {
 
 mod album;
 mod anime;
+mod conclure;
 mod depuis_document;
 mod depuis_texte;
 mod embellir;
@@ -97,6 +98,7 @@ pub use album::{
     natural_key,
 };
 pub use anime::{AnimationError, AnimationOptions, Frames, GifOptions, MAX_FRAMES};
+pub use conclure::{Conclure, titre_de_fin};
 pub use depuis_document::deck_from_document;
 pub use depuis_texte::{Closing, deck_from_text};
 pub use embellir::{Design, MAX_SUGGESTIONS, Suggestion, design_suggestions, suggestions};
