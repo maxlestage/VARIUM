@@ -1521,6 +1521,10 @@ pub static T: &[(&str, &str)] = &[
         "El documento recupera este texto (el estado actual se guarda en el historial; Ctrl+Z para volver)",
     ),
     (
+        "Le fil rouge : la barre colorée est le temps écoulé, le trait l'endroit où vous en seriez selon le minutage répété.",
+        "El hilo conductor: la barra de color es el tiempo transcurrido y la línea, donde estaría según el ensayo cronometrado.",
+    ),
+    (
         "Le graphique est enregistré dans le classeur et réapparaît avec la feuille",
         "El gráfico se guarda en el libro y reaparece con la hoja",
     ),
@@ -2173,6 +2177,10 @@ pub static T: &[(&str, &str)] = &[
     ("Présenter à partir d'ici", "Proyectar desde aquí"),
     ("Prévision", "Previsión"),
     ("Prévoir", "Prever"),
+    (
+        "Prévu : {total} · fin estimée à {fin}",
+        "Previsto: {total} · fin estimada a las {fin}",
+    ),
     ("Prêt à envoyer ?", "¿Listo para enviar?"),
     ("Prêt à envoyer…", "Listo para enviar…"),
     ("Publipostage", "Combinar correspondencia"),
@@ -3436,6 +3444,19 @@ pub static T: &[(&str, &str)] = &[
         "{c} caracteres de {a}, a partir de la posición {b}",
     ),
     (
+        "{d} d'avance : prenez votre temps",
+        "{d} de adelanto: tómese su tiempo",
+    ),
+    ("{d} de retard", "{d} de retraso"),
+    (
+        "{d} de retard : la diapositive {n} peut être survolée",
+        "{d} de retraso: la diapositiva {n} puede pasarse rápido",
+    ),
+    (
+        "{d} de retard : les diapositives {a} et {b} peuvent être survolées",
+        "{d} de retraso: las diapositivas {a} y {b} pueden pasarse rápido",
+    ),
+    (
         "{filled} / {vars} renseignés",
         "{filled} / {vars} rellenados",
     ),
@@ -3779,6 +3800,7 @@ pub static T: &[(&str, &str)] = &[
     ("À côté de chaque diapositive", "Junto a cada diapositiva"),
     ("À droite", "A la derecha"),
     ("À gauche", "A la izquierda"),
+    ("À l'heure", "A tiempo"),
     ("À propos de Varium", "Acerca de Varium"),
     ("À relancer", "Por recordar"),
     ("À voix haute", "En voz alta"),

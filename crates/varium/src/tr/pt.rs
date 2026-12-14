@@ -1503,6 +1503,10 @@ pub static T: &[(&str, &str)] = &[
         "O documento retoma este texto (o estado atual fica no histórico; Ctrl+Z para voltar)",
     ),
     (
+        "Le fil rouge : la barre colorée est le temps écoulé, le trait l'endroit où vous en seriez selon le minutage répété.",
+        "O fio condutor: a barra colorida é o tempo decorrido, o traço onde estaria segundo os tempos ensaiados.",
+    ),
+    (
         "Le graphique est enregistré dans le classeur et réapparaît avec la feuille",
         "O gráfico é guardado no livro e reaparece com a folha",
     ),
@@ -2140,6 +2144,10 @@ pub static T: &[(&str, &str)] = &[
     ("Présenter à partir d'ici", "Projetar a partir daqui"),
     ("Prévision", "Previsão"),
     ("Prévoir", "Prever"),
+    (
+        "Prévu : {total} · fin estimée à {fin}",
+        "Previsto: {total} · fim estimado às {fin}",
+    ),
     ("Prêt à envoyer ?", "Pronto para enviar?"),
     ("Prêt à envoyer…", "Pronto para enviar…"),
     ("Publipostage", "Impressão em série"),
@@ -3400,6 +3408,19 @@ pub static T: &[(&str, &str)] = &[
         "{c} caracteres de {a}, a partir da posição {b}",
     ),
     (
+        "{d} d'avance : prenez votre temps",
+        "{d} adiantado: vá com calma",
+    ),
+    ("{d} de retard", "{d} atrasado"),
+    (
+        "{d} de retard : la diapositive {n} peut être survolée",
+        "{d} atrasado: o diapositivo {n} pode ser passado rapidamente",
+    ),
+    (
+        "{d} de retard : les diapositives {a} et {b} peuvent être survolées",
+        "{d} atrasado: os diapositivos {a} e {b} podem ser passados rapidamente",
+    ),
+    (
         "{filled} / {vars} renseignés",
         "{filled} / {vars} preenchidos",
     ),
@@ -3743,6 +3764,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("À droite", "À direita"),
     ("À gauche", "À esquerda"),
+    ("À l'heure", "No horário"),
     ("À propos de Varium", "Acerca do Varium"),
     ("À relancer", "Por lembrar"),
     ("À voix haute", "Em voz alta"),

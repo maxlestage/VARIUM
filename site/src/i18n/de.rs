@@ -194,7 +194,7 @@ pub const TEXTES: Textes = Textes {
         },
         Item {
             titre: "Referentenansicht",
-            texte: "Das Publikum auf dem Beamer, für Sie Notizen, nächste Folie, Stoppuhr, Laserpointer, Stift und Zoom.",
+            texte: "Das Publikum auf dem Beamer, für Sie Notizen, nächste Folie, Stoppuhr, Laserpointer, Stift und Zoom. Der rote Faden vergleicht Ihr Tempo mit dem geprobten Zeitplan: „50 s im Verzug: Folie 5 kann kurz gehalten werden“, samt voraussichtlichem Ende.",
         },
         Item {
             titre: "Generalprobe",

@@ -18,9 +18,9 @@ use egui::text::LayoutJob;
 use egui::{Align2, Color32, CursorIcon, FontId, Key, Pos2, Rect, RichText, Sense, Stroke, Vec2};
 use varium_core::{DocFont, Para, Run, Values};
 use varium_slides::{
-    AlbumImage, AlbumOptions, Aspect, Closing, Deck, Design, Frame, HandoutNotes, HandoutOptions,
-    HandoutPaper, Layout, Object, ObjectKind, RasterFonts, Slide, Suggestion, Theme, Transition,
-    arrow_head, format_duration,
+    AlbumImage, AlbumOptions, Allure, Aspect, Closing, Deck, Design, Frame, HandoutNotes,
+    HandoutOptions, HandoutPaper, Layout, Object, ObjectKind, RasterFonts, Slide, Suggestion,
+    Theme, Transition, arrow_head, format_duration,
 };
 use varium_slides::{Endroit, RemarqueSalle, Salle, SalleType};
 
@@ -329,6 +329,113 @@ impl Presenter {
     fn elapsed(&self, now: f64) -> f64 {
         (self.paused.unwrap_or(now) - self.started - self.paused_total).max(0.0)
     }
+}
+
+/// Un écart de temps dit simplement : « 45 s », « 2 min ».
+fn duree_douce(secs: f64) -> String {
+    let s = if secs.is_finite() { secs.abs() } else { 0.0 };
+    if s < 60.0 {
+        let n = (s / 5.0).round() as u64 * 5;
+        trf!("{n} s", n)
+    } else {
+        let n = (s / 60.0).round() as u64;
+        trf!("{n} min", n)
+    }
+}
+
+/// « Le fil rouge » : sous la barre du présentateur, une fine barre compare le
+/// temps écoulé au minutage répété (repère de chaque diapositive, trait de
+/// l'endroit où l'on devrait être) et dit doucement l'avance ou le retard, la
+/// diapositive à survoler et l'heure de fin estimée. Rien sans minutage répété.
+fn fil_rouge_ui(ui: &mut egui::Ui, deck: &Deck, slide: usize, elapsed: f64, sur_diapo: f64) {
+    let Some(f) = deck.fil_rouge(slide, elapsed, sur_diapo) else {
+        return;
+    };
+    let (couleur, message) = match f.allure {
+        Allure::AlHeure => (
+            Color32::from_rgb(0x2E, 0x9E, 0x5B),
+            tr("À l'heure").to_owned(),
+        ),
+        Allure::Avance(s) => (
+            Color32::from_rgb(0x3A, 0x7B, 0xD5),
+            trf!("{d} d'avance : prenez votre temps", d = duree_douce(s)),
+        ),
+        Allure::Retard(s) => {
+            let d = duree_douce(s);
+            let couleur = Color32::from_rgb(0xD9, 0x7A, 0x1E);
+            match f.survols.as_slice() {
+                [] => (couleur, trf!("{d} de retard", d)),
+                [a] => (
+                    couleur,
+                    trf!(
+                        "{d} de retard : la diapositive {n} peut être survolée",
+                        d,
+                        n = a.slide + 1
+                    ),
+                ),
+                [a, b, ..] => (
+                    couleur,
+                    trf!(
+                        "{d} de retard : les diapositives {a} et {b} peuvent être survolées",
+                        d,
+                        a = a.slide.min(b.slide) + 1,
+                        b = a.slide.max(b.slide) + 1
+                    ),
+                ),
+            }
+        }
+    };
+    let fin = jiff::Zoned::now()
+        .checked_add(jiff::SignedDuration::from_secs(f.reste.min(86_400.0) as i64))
+        .map(|z| z.strftime("%H:%M").to_string())
+        .unwrap_or_default();
+    ui.add_space(2.0);
+    let w = ui.available_width();
+    let (r, resp) = ui.allocate_exact_size(Vec2::new(w, 6.0), Sense::hover());
+    let p = ui.painter();
+    let total = f.total_prevu.max(1.0);
+    let x = |t: f64| r.left() + r.width() * (t / total).clamp(0.0, 1.0) as f32;
+    p.rect_filled(r, 3.0, ui.visuals().extreme_bg_color);
+    // Le temps réellement écoulé, couleur de l'allure.
+    let fait = Rect::from_min_max(r.min, egui::pos2(x(elapsed), r.max.y));
+    p.rect_filled(fait, 3.0, couleur);
+    // Repère de début de chaque diapositive.
+    let mut t = 0.0;
+    for d in &f.plan {
+        t += d;
+        if t < total {
+            p.line_segment(
+                [egui::pos2(x(t), r.top()), egui::pos2(x(t), r.bottom())],
+                Stroke::new(1.0, ui.visuals().weak_text_color()),
+            );
+        }
+    }
+    // Où l'on devrait en être selon la répétition.
+    let ici = x(f.prevu_ici);
+    p.line_segment(
+        [
+            egui::pos2(ici, r.top() - 3.0),
+            egui::pos2(ici, r.bottom() + 3.0),
+        ],
+        Stroke::new(2.0, ui.visuals().strong_text_color()),
+    );
+    resp.on_hover_text(tr(
+        "Le fil rouge : la barre colorée est le temps écoulé, le trait l'endroit où vous en seriez selon le minutage répété.",
+    ));
+    ui.horizontal(|ui| {
+        ui.label(RichText::new(message).color(couleur).size(16.0).strong());
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            ui.label(
+                RichText::new(trf!(
+                    "Prévu : {total} · fin estimée à {fin}",
+                    total = format_duration(f.total_prevu as f32),
+                    fin
+                ))
+                .size(14.0)
+                .weak(),
+            );
+        });
+    });
 }
 
 /// Ce que l'on fait d'un objet en le tirant.
@@ -2734,6 +2841,10 @@ impl SlidesApp {
                     }
                 });
             });
+            if let Some((i, since)) = self.presenting {
+                let elapsed = self.presenter.as_ref().map_or(0.0, |p| p.elapsed(now));
+                fil_rouge_ui(ui, &self.deck, i, elapsed, now - since);
+            }
             ui.add_space(4.0);
         });
         if self.presenting.is_none() {

@@ -1482,6 +1482,10 @@ pub static T: &[(&str, &str)] = &[
         "Das Dokument übernimmt diesen Text (der aktuelle Stand bleibt im Verlauf; Strg+Z zum Zurückkehren)",
     ),
     (
+        "Le fil rouge : la barre colorée est le temps écoulé, le trait l'endroit où vous en seriez selon le minutage répété.",
+        "Der rote Faden: Der farbige Balken ist die verstrichene Zeit, der Strich die Stelle, an der Sie laut geprobtem Zeitplan wären.",
+    ),
+    (
         "Le graphique est enregistré dans le classeur et réapparaît avec la feuille",
         "Das Diagramm wird in der Arbeitsmappe gespeichert und erscheint wieder mit der Tabelle",
     ),
@@ -2122,6 +2126,10 @@ pub static T: &[(&str, &str)] = &[
     ("Présenter à partir d'ici", "Präsentation ab hier"),
     ("Prévision", "Prognose"),
     ("Prévoir", "Vorhersagen"),
+    (
+        "Prévu : {total} · fin estimée à {fin}",
+        "Geplant: {total} · voraussichtliches Ende um {fin}",
+    ),
     ("Prêt à envoyer ?", "Versandfertig?"),
     ("Prêt à envoyer…", "Versandfertig…"),
     ("Publipostage", "Serienbrief"),
@@ -3397,6 +3405,19 @@ pub static T: &[(&str, &str)] = &[
         "{c} Zeichen von {a} ab Position {b}",
     ),
     (
+        "{d} d'avance : prenez votre temps",
+        "{d} voraus: Lassen Sie sich Zeit",
+    ),
+    ("{d} de retard", "{d} im Verzug"),
+    (
+        "{d} de retard : la diapositive {n} peut être survolée",
+        "{d} im Verzug: Folie {n} kann kurz gehalten werden",
+    ),
+    (
+        "{d} de retard : les diapositives {a} et {b} peuvent être survolées",
+        "{d} im Verzug: Folien {a} und {b} können kurz gehalten werden",
+    ),
+    (
         "{filled} / {vars} renseignés",
         "{filled} / {vars} ausgefüllt",
     ),
@@ -3734,6 +3755,7 @@ pub static T: &[(&str, &str)] = &[
     ("À côté de chaque diapositive", "Neben jeder Folie"),
     ("À droite", "Rechts"),
     ("À gauche", "Links"),
+    ("À l'heure", "Im Zeitplan"),
     ("À propos de Varium", "Über Varium"),
     ("À relancer", "Nachzufassen"),
     ("À voix haute", "Laut vorgelesen"),
