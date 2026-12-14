@@ -1984,6 +1984,10 @@ pub static T: &[(&str, &str)] = &[
         "Usa la selezione del foglio",
     ),
     ("Prix fictif", "Prezzo ombra"),
+    (
+        "Prolonger le total : {formule}",
+        "Estendi il totale: {formule}",
+    ),
     ("Proportions d'origine", "Proporzioni originali"),
     ("Précédent", "Precedente"),
     ("Présentation", "Presentazione"),
@@ -3184,6 +3188,14 @@ pub static T: &[(&str, &str)] = &[
     (
         "{lieu} : ce nombre est écrit comme du texte, les totaux l'ignoreraient.",
         "{lieu}: questo numero è scritto come testo, i totali lo ignorerebbero.",
+    ),
+    (
+        "{lieu} : ce total ne compte pas les {n} dernières valeurs de sa liste ({cellules}).",
+        "{lieu}: questo totale non conta gli ultimi {n} valori del suo elenco ({cellules}).",
+    ),
+    (
+        "{lieu} : ce total ne compte pas {cellule}, tapée juste après sa liste.",
+        "{lieu}: questo totale non conta {cellule}, digitata subito dopo il suo elenco.",
     ),
     (
         "{lieu} : erreur {code} — {explication}",

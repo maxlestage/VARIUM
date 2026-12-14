@@ -144,7 +144,7 @@ pub use solveur::{
     MAX_SOLVER_CONSTRAINTS, MAX_SOLVER_VARIABLES, Sensitivity, SolverConstraint, SolverGoal,
     SolverMethod, SolverModel, SolverResult, SolverStatus, VariableSensitivity,
 };
-pub use suit::{TotalProlonge, saisie_numerique};
+pub use suit::{TotalIncomplet, TotalProlonge, saisie_numerique};
 pub use templates::{TemplateInfo, templates};
 pub use value::{CalcError, Value};
 pub use varium_core::Lang;

@@ -812,6 +812,19 @@ mod tests {
     use crate::Value;
 
     #[test]
+    fn aucun_modele_n_a_de_total_incomplet() {
+        // « Le classeur se relit » ne doit rien reprocher aux modèles fournis.
+        for t in templates() {
+            for lang in Lang::ALL {
+                let wb = Workbook::from_template(t.id, lang).unwrap();
+                for s in 0..wb.sheets.len() {
+                    assert_eq!(wb.totaux_incomplets(s), vec![], "{} ({lang:?})", t.id);
+                }
+            }
+        }
+    }
+
+    #[test]
     fn tous_les_modeles_se_calculent_sans_erreur() {
         for t in templates() {
             for lang in Lang::ALL {

@@ -166,7 +166,7 @@ pub const TEXTES: Textes = Textes {
         },
         Item {
             titre: "El total sigue a la lista",
-            texte: "Escriba un nuevo gasto justo debajo de la lista, o en una fila insertada encima del total: el total lo cuenta solo, =SUMA(B2:B40) pasa a =SUMA(B2:B41). Varium lo indica con un breve mensaje, y Ctrl+Z lo deshace.",
+            texte: "Escriba un nuevo gasto justo debajo de la lista, o en una fila insertada encima del total: el total lo cuenta solo, =SUMA(B2:B40) pasa a =SUMA(B2:B41). Varium lo indica con un breve mensaje, y Ctrl+Z lo deshace. Lo mismo al pegar varias filas al final de la lista, y «Revisar el libro» detecta un total que olvida los últimos valores.",
         },
         Item {
             titre: "La presentación se revisa sola",

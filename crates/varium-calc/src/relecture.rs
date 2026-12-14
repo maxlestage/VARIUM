@@ -3,12 +3,13 @@
 //! Il cherche ce qu'un destinataire verrait de travers : cellules en erreur (`#REF!`,
 //! `#DIV/0!`…), nombres écrits comme du texte (la somme les ignorerait), formules qui
 //! ne suivent pas leurs voisines (une recopie oubliée) ou valeur tapée à la main au
-//! milieu d'une colonne de formules, lignes en double. Le contrôle ne modifie rien et
+//! milieu d'une colonne de formules, lignes en double, totaux qui oublient les
+//! dernières valeurs de leur liste. Le contrôle ne modifie rien et
 //! ne bloque jamais : il donne la liste, l'utilisateur décide.
 //!
 //! « Corriger en un clic » : [`Workbook::corriger`] et [`Workbook::corriger_tout`]
 //! appliquent la correction évidente (nombre remis en nombre, formule recopiée,
-//! ligne en double supprimée). Une correction n'est faite que si la remarque est
+//! ligne en double supprimée, plage du total prolongée). Une correction n'est faite que si la remarque est
 //! encore vraie, et une ligne en double n'est jamais supprimée si des formules s'y
 //! réfèrent (elles deviendraient `#REF!`). Les erreurs de calcul restent à la main.
 
@@ -69,6 +70,15 @@ pub enum Remarque {
         ligne: u32,
         premiere: u32,
     },
+    /// Un total dont la plage s'arrête avant la fin de la liste : les valeurs
+    /// `oubliees` (tapées entre la plage et le total) ne sont pas comptées ;
+    /// `attendue` est la formule prolongée (voir [`crate::TotalIncomplet`]).
+    TotalIncomplet {
+        feuille: usize,
+        cellule: CellRef,
+        oubliees: Vec<CellRef>,
+        attendue: String,
+    },
 }
 
 impl Remarque {
@@ -79,7 +89,8 @@ impl Remarque {
             | Remarque::NombreEnTexte { feuille, .. }
             | Remarque::FormuleIncoherente { feuille, .. }
             | Remarque::ValeurTapee { feuille, .. }
-            | Remarque::LigneEnDouble { feuille, .. } => *feuille,
+            | Remarque::LigneEnDouble { feuille, .. }
+            | Remarque::TotalIncomplet { feuille, .. } => *feuille,
         }
     }
 
@@ -89,7 +100,8 @@ impl Remarque {
             Remarque::Erreur { cellule, .. }
             | Remarque::NombreEnTexte { cellule, .. }
             | Remarque::FormuleIncoherente { cellule, .. }
-            | Remarque::ValeurTapee { cellule, .. } => *cellule,
+            | Remarque::ValeurTapee { cellule, .. }
+            | Remarque::TotalIncomplet { cellule, .. } => *cellule,
             Remarque::LigneEnDouble { ligne, .. } => CellRef::new(*ligne, 0),
         }
     }
@@ -201,6 +213,18 @@ impl Workbook {
                 self.set_input(*feuille, *cellule, attendue);
                 true
             }
+            Remarque::TotalIncomplet {
+                feuille,
+                cellule,
+                attendue,
+                ..
+            } => match self.total_incomplet(*feuille, *cellule) {
+                Some(t) if &t.apres == attendue => {
+                    self.set_input(*feuille, *cellule, attendue);
+                    true
+                }
+                _ => false,
+            },
             _ => false,
         }
     }
@@ -326,6 +350,17 @@ impl Workbook {
                         if at.row == *ligne && !cell.input.is_empty() {
                             noter(*feuille, at, false);
                         }
+                    }
+                }
+                Remarque::TotalIncomplet {
+                    feuille,
+                    cellule,
+                    oubliees,
+                    ..
+                } => {
+                    noter(*feuille, *cellule, true);
+                    for c in oubliees {
+                        noter(*feuille, *c, true);
                     }
                 }
                 _ => noter(r.feuille(), r.cellule(), r.grave()),
@@ -454,6 +489,18 @@ impl Workbook {
                 None => {
                     connues.insert(contenu, ligne);
                 }
+            }
+        }
+
+        // 5. Totaux dont la plage s'arrête avant la fin de la liste.
+        for t in self.totaux_incomplets(feuille) {
+            if vues.insert(t.cellule) {
+                trouvees.push(Remarque::TotalIncomplet {
+                    feuille,
+                    cellule: t.cellule,
+                    oubliees: t.oubliees,
+                    attendue: t.apres,
+                });
             }
         }
 
@@ -804,5 +851,37 @@ mod tests {
         assert!(wb.relecture_discrete().is_none());
         // « Relire le classeur… » à la demande fonctionne toujours.
         let _ = wb.relire();
+    }
+
+    #[test]
+    fn total_incomplet_signale_puis_corrige() {
+        let mut wb = classeur(&[
+            &["Dépense", "Montant"],
+            &["Loyer", "700"],
+            &["Courses", "250"],
+            &["Essence", "60"],
+            &["Total", "=SOMME(B2:B3)"],
+        ]);
+        let r = wb.relire();
+        assert_eq!(
+            r,
+            vec![Remarque::TotalIncomplet {
+                feuille: 0,
+                cellule: CellRef::new(4, 1),
+                oubliees: vec![CellRef::new(3, 1)],
+                attendue: "=SOMME(B2:B4)".into(),
+            }]
+        );
+        assert!(r[0].grave() && r[0].corrigeable());
+        // La valeur oubliée est soulignée avec le total.
+        let s = wb.cellules_signalees(&r);
+        assert_eq!(s.len(), 2);
+        assert!(s.iter().all(|c| c.grave));
+        assert!(wb.corriger(&r[0]));
+        assert_eq!(wb.value(0, CellRef::new(4, 1)), Value::Number(1010.0));
+        assert!(wb.relire().is_empty());
+        // Déjà corrigée : rien à refaire.
+        assert!(!wb.corriger(&r[0]));
+        assert_eq!(wb.corriger_tout(&r), 0);
     }
 }

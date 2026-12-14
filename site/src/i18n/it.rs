@@ -166,7 +166,7 @@ pub const TEXTES: Textes = Textes {
         },
         Item {
             titre: "Il totale segue l'elenco",
-            texte: "Digitate una nuova spesa subito sotto l'elenco, o in una riga inserita sopra il totale: il totale la conta da solo, =SOMMA(B2:B40) diventa =SOMMA(B2:B41). Varium lo segnala con un breve messaggio, e Ctrl+Z torna indietro.",
+            texte: "Digitate una nuova spesa subito sotto l'elenco, o in una riga inserita sopra il totale: il totale la conta da solo, =SOMMA(B2:B40) diventa =SOMMA(B2:B41). Varium lo segnala con un breve messaggio, e Ctrl+Z torna indietro. Lo stesso quando incollate più righe in fondo all'elenco, e «Rivedi la cartella» trova un totale che dimentica gli ultimi valori.",
         },
         Item {
             titre: "La presentazione si rilegge",
