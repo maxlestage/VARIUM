@@ -30,7 +30,9 @@ impl VariumApp {
         })));
     }
 
-    /// Le courriel proposé pour accompagner le PDF.
+    /// Le courriel proposé pour accompagner le PDF (iPadOS : la feuille de partage
+    /// de l'export propose déjà Mail).
+    #[cfg(not(target_os = "ios"))]
     fn preparer_courriel(&self) -> Courriel {
         envoi::courriel(
             &self.title,
