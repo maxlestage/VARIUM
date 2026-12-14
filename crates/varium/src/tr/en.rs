@@ -2143,6 +2143,10 @@ pub static T: &[(&str, &str)] = &[
         "Relevé bancaire (CSV, OFX, QIF)",
         "Bank statement (CSV, OFX, QIF)",
     ),
+    (
+        "Relevé de compte de {client} : {n} factures · Ctrl+Z pour revenir",
+        "Statement of account for {client}: {n} invoices · Ctrl+Z to go back",
+    ),
     ("Relire le classeur", "Review the workbook"),
     ("Relire le classeur…", "Review the workbook…"),
     ("Relire le diaporama", "Review slideshow"),
@@ -2556,6 +2560,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Toutes les dispositions, des champs et un tableau",
         "Every layout, fields and a table",
+    ),
+    (
+        "Toutes les factures de {client} sur une page : réglées avec leur date, en attente avec leur ancienneté, et le reste à payer — à joindre à la relance ou à imprimer",
+        "All of {client}'s invoices on one page: paid ones with their date, outstanding ones with their age, and the balance due — to attach to the reminder or print",
     ),
     ("Trait", "Line"),
     (
@@ -3016,6 +3024,10 @@ pub static T: &[(&str, &str)] = &[
         "tracked change (Tools → Review)",
     ),
     ("moins {x}", "minus {x}"),
+    (
+        "montant introuvable pour {n} facture(s)",
+        "amount not found for {n} invoice(s)",
+    ),
     ("monétaire", "currency"),
     ("moyenne de {all}", "average of {all}"),
     (
@@ -3872,6 +3884,7 @@ pub static T: &[(&str, &str)] = &[
     ("💬 Commenter la sélection", "💬 Comment on selection"),
     ("📂 Choisir un fichier CSV…", "📂 Choose a CSV File…"),
     ("📂 Ouvrir le document", "📂 Open the document"),
+    ("📄 Relevé de compte", "📄 Statement of account"),
     ("📅 Aujourd'hui", "📅 Today"),
     ("📅 Date du jour", "📅 Today's Date"),
     ("📊 Graphique", "📊 Chart"),
