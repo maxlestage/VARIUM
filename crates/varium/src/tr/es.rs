@@ -71,6 +71,7 @@ pub static T: &[(&str, &str)] = &[
     ("(Tout sélectionner)", "(Seleccionar todo)"),
     ("(aucun)", "(ninguno)"),
     ("(pas de notes)", "(sin notas)"),
+    ("(suite)", "(continuación)"),
     ("(vide)", "(vacío)"),
     ("(vides)", "(vacías)"),
     ("**gras**  *italique*", "**negrita**  *cursiva*"),
@@ -198,6 +199,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Aller à la diapositive {n} (Entrée)",
         "Ir a la diapositiva {n} (Intro)",
+    ),
+    (
+        "Allégez-la ou gardez-en une partie pour l'oral.",
+        "Aligérela o guarde una parte para la exposición oral.",
     ),
     (
         "Alterner plein cadre et image encadrée",
@@ -845,9 +850,21 @@ pub static T: &[(&str, &str)] = &[
     ("Diapositive précédente", "Diapositiva anterior"),
     ("Diapositive suivante", "Diapositiva siguiente"),
     ("Diapositive {n}", "Diapositiva {n}"),
+    (
+        "Diapositive {n} : {duree}, {fois} fois la durée habituelle ({med}).",
+        "Diapositiva {n}: {duree}, {fois} veces la duración habitual ({med}).",
+    ),
+    (
+        "Diapositive {n} scindée en deux (Ctrl+Z pour revenir).",
+        "Diapositiva {n} dividida en dos (Ctrl+Z para deshacer).",
+    ),
     ("Diapositive « Partager »", "Diapositiva «Compartir»"),
     ("Diapositive « Partager »…", "Diapositiva «Compartir»…"),
     ("Diapositives par page", "Diapositivas por página"),
+    (
+        "Diapositives {a} et {b} fusionnées (Ctrl+Z pour revenir).",
+        "Diapositivas {a} y {b} combinadas (Ctrl+Z para deshacer).",
+    ),
     (
         "Dictionnaire Hunspell ou extension LibreOffice",
         "Diccionario Hunspell o extensión de LibreOffice",
@@ -1399,6 +1416,10 @@ pub static T: &[(&str, &str)] = &[
         "La leyenda se numera automáticamente; una referencia cruzada (Insertar → Referencia cruzada…) sigue su número.",
     ),
     (
+        "La moitié du contenu part sur une nouvelle diapositive juste après, au même titre suivi de « (suite) ».",
+        "La mitad del contenido pasa a una nueva diapositiva justo después, con el mismo título seguido de «(continuación)».",
+    ),
+    (
         "La présentation est déjà harmonieuse",
         "La presentación ya es armoniosa",
     ),
@@ -1455,6 +1476,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Le classeur se relit tout seul : rien à signaler.",
         "El libro se revisa solo: nada que señalar.",
+    ),
+    (
+        "Le contenu de la seconde rejoint la première ; son titre devient une ligne en gras.",
+        "El contenido de la segunda se une a la primera; su título se convierte en una línea en negrita.",
     ),
     (
         "Le courriel de relance est déjà rédigé : vérifiez-le, puis envoyez-le",
@@ -2302,6 +2327,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Rose", "Rosa"),
     ("Rotation", "Rotación"),
+    (
+        "Rythme régulier : aucune diapositive ne s'éternise ni ne passe en coup de vent.",
+        "Ritmo regular: ninguna diapositiva se eterniza ni pasa volando.",
+    ),
     ("Règles de catégories", "Reglas de categorías"),
     ("Règles de catégories…", "Reglas de categorías…"),
     ("Règles par défaut", "Reglas predeterminadas"),
@@ -2466,6 +2495,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Survolez un choix pour l'aperçu dans la feuille ; cliquez pour l'appliquer.",
         "Pase sobre una opción para verla en la hoja; haga clic para aplicarla.",
+    ),
+    (
+        "Survolées : diapositive(s) {liste}. Le public a-t-il le temps de les lire ?",
+        "Pasadas deprisa: diapositiva(s) {liste}. ¿Tiene el público tiempo de leerlas?",
     ),
     ("Sélection actuelle", "Selección actual"),
     (
@@ -3853,6 +3886,7 @@ pub static T: &[(&str, &str)] = &[
         "⚡ Remplissage instantané : {n} cellules proposées — Entrée pour accepter, Échap pour annuler",
         "⚡ Relleno rápido: {n} celdas sugeridas — Intro para aceptar, Esc para cancelar",
     ),
+    ("✂ Scinder en deux", "✂ Dividir en dos"),
     ("✉ Ouvrir la messagerie", "✉ Abrir el correo"),
     ("✉ Préparer le courriel…", "✉ Preparar el correo…"),
     ("✉ Publipostage", "✉ Combinar correspondencia"),
@@ -3920,6 +3954,7 @@ pub static T: &[(&str, &str)] = &[
     ("⤓ Saut de page", "⤓ Salto de página"),
     ("⤓ Télécharger", "⤓ Descargar"),
     ("⬟ Forme", "⬟ Forma"),
+    ("🎭 Le trac en moins", "🎭 Menos nervios"),
     ("🎭 Répétition générale", "🎭 Ensayo general"),
     (
         "🎭 Répétition générale — arrêt {k} sur {n}",
@@ -3959,6 +3994,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "🔔 Me proposer de relancer si le devis reste sans réponse dans {n} jours",
         "🔔 Proponerme un recordatorio si el presupuesto sigue sin respuesta en {n} días",
+    ),
+    (
+        "🔗 Fusionner les diapositives {a} et {b}",
+        "🔗 Combinar las diapositivas {a} y {b}",
     ),
     ("🖥 Présentateur", "🖥 Presentador"),
     ("🖼 Image", "🖼 Imagen"),

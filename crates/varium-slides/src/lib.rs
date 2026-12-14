@@ -88,6 +88,7 @@ mod repetition;
 mod salle;
 mod texte;
 mod theme;
+mod trac;
 mod xml;
 
 pub use album::{
@@ -122,6 +123,7 @@ pub use salle::{
 };
 pub use texte::{MISSING_COLOR, hex_color, parse_color, readable_on, text_lines};
 pub use theme::{Palette, Theme};
+pub use trac::{Longue, Rythme, temps_apres_fusion, temps_apres_scission};
 
 // ---------------------------------------------------------------------------------
 // Dispositions, transitions, format
