@@ -200,6 +200,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Analyse rapide…", "Schnellanalyse…"),
     ("Analyse rapide… (Ctrl+Q)", "Schnellanalyse… (Strg+Q)"),
+    ("Analyser {cellule}", "{cellule} analysieren"),
     ("Anglais (Royaume-Uni)", "Englisch (Vereinigtes Königreich)"),
     ("Anneau", "Ring"),
     ("Annuler", "Rückgängig"),
@@ -216,8 +217,13 @@ pub static T: &[(&str, &str)] = &[
         "Aperçu : {n} diapositive(s), thème {theme}",
         "Vorschau: {n} Folie(n), Design {theme}",
     ),
+    (
+        "Aperçu de ce que la saisie en cours ferait bouger. Cliquez pour le détail (Données → Qui dépend de moi ?…).",
+        "Vorschau dessen, was die aktuelle Eingabe verändern würde. Klicken für Details (Daten → Wer hängt von mir ab?…).",
+    ),
     ("Apparence", "Erscheinungsbild"),
     ("Apparence selon l'heure", "Erscheinungsbild nach Tageszeit"),
+    ("Appliquer cette valeur", "Diesen Wert anwenden"),
     (
         "Après chaque modification, souligne les cellules à vérifier (erreurs, nombres en texte, formules différentes de leurs voisines…)",
         "Unterstreicht nach jeder Änderung die zu prüfenden Zellen (Fehler, Zahlen als Text, Formeln, die von ihren Nachbarn abweichen…)",
@@ -389,6 +395,22 @@ pub static T: &[(&str, &str)] = &[
         "Zeichen (mit Leerzeichen)",
     ),
     ("Catégorie", "Kategorie"),
+    (
+        "Ce changement modifierait 1 cellule calculée : {nom} : {valeurs}",
+        "Diese Änderung würde 1 berechnete Zelle verändern: {nom}: {valeurs}",
+    ),
+    (
+        "Ce changement modifierait {n} cellules calculées, dont {nom} : {valeurs}",
+        "Diese Änderung würde {n} berechnete Zellen verändern, darunter {nom}: {valeurs}",
+    ),
+    (
+        "Ce changement modifierait {n} étapes du calcul, mais aucun total.",
+        "Diese Änderung würde {n} Zwischenschritte verändern, aber keine Summe.",
+    ),
+    (
+        "Ce changement ne modifierait aucun résultat.",
+        "Diese Änderung würde kein Ergebnis verändern.",
+    ),
     (
         "Ce document n'a pas de champ à remplir. Écrivez {{nom}} dans le texte pour créer une question.",
         "Dieses Dokument hat kein auszufüllendes Feld. Schreiben Sie {{name}} in den Text, um eine Frage anzulegen.",
@@ -662,6 +684,10 @@ pub static T: &[(&str, &str)] = &[
     ("Ctrl+Z", "Strg+Z"),
     ("Côte à côte", "Nebeneinander"),
     (
+        "Dans la grille : la cellule étudiée est encadrée en violet, les totaux en vert, les étapes en pointillés bleus.",
+        "Im Raster: Die untersuchte Zelle ist violett umrandet, die Summen grün, die Zwischenschritte blau gepunktet.",
+    ),
+    (
         "Dans la grille : les modifications sont encadrées en orange, les étapes en pointillés bleus.",
         "Im Raster: Änderungen sind orange umrandet, Zwischenschritte blau gestrichelt.",
     ),
@@ -869,6 +895,7 @@ pub static T: &[(&str, &str)] = &[
     ("Espace avant", "Abstand vor"),
     ("Espacement", "Abstand"),
     ("Espagnol (Espagne)", "Spanisch (Spanien)"),
+    ("Essayer une autre valeur :", "Anderen Wert ausprobieren:"),
     (
         "Ex. : total des ventes par région",
         "z. B. Gesamtumsatz pro Region",
@@ -1853,6 +1880,8 @@ pub static T: &[(&str, &str)] = &[
     ("Questions ?", "Fragen?"),
     ("Questions fréquentes :", "Häufige Fragen:"),
     ("Questions fréquentes…", "Häufige Fragen…"),
+    ("Qui dépend de moi ?", "Wer hängt von mir ab?"),
+    ("Qui dépend de moi ?…", "Wer hängt von mir ab?…"),
     ("Quitter", "Beenden"),
     ("Quitter (Entrée)", "Beenden (Eingabe)"),
     ("Quitter (Échap)", "Beenden (Esc)"),
@@ -1970,10 +1999,18 @@ pub static T: &[(&str, &str)] = &[
         "Revenir à l'affichage habituel",
         "Zur gewohnten Ansicht zurück",
     ),
+    (
+        "Revenir à la saisie actuelle de la cellule.",
+        "Zur aktuellen Eingabe der Zelle zurückkehren.",
+    ),
     ("Rien", "Nichts"),
     (
         "Rien n'a été changé : la cellule a été modifiée depuis la relecture, ou la ligne est utilisée par des formules.",
         "Nichts geändert: Die Zelle wurde seit der Prüfung bearbeitet oder die Zeile wird von Formeln verwendet.",
+    ),
+    (
+        "Rien n'est modifié tant que vous ne cliquez pas sur « Appliquer ».",
+        "Nichts wird geändert, bevor Sie auf „Anwenden“ klicken.",
     ),
     ("Rien à lire ici", "Hier gibt es nichts vorzulesen"),
     (
@@ -2373,8 +2410,17 @@ pub static T: &[(&str, &str)] = &[
         "Einheiten: =CONVERT(10; \"km\"; \"mi\"), =CONVERT(20; \"C\"; \"F\"), =CONVERT(1; \"GB\"; \"MB\").",
     ),
     ("Utiliser le minutage répété", "Geprobte Zeiten verwenden"),
+    (
+        "Utilisée par {n} formules, dont {totaux} au bout de la chaîne (les totaux).",
+        "Von {n} Formeln verwendet, davon {totaux} am Ende der Kette (die Summen).",
+    ),
     ("Valeur", "Wert"),
     ("Valeur :", "Wert:"),
+    ("Valeur actuelle", "Aktueller Wert"),
+    (
+        "Valeur appliquée. Ctrl+Z pour revenir en arrière.",
+        "Wert angewendet. Strg+Z zum Rückgängigmachen.",
+    ),
     ("Valeur cible", "Zielwertsuche"),
     ("Valeur cible…", "Zielwertsuche…"),
     ("Valeur d'un champ", "Wert eines Felds"),
@@ -2435,6 +2481,10 @@ pub static T: &[(&str, &str)] = &[
     ("Vert", "Grün"),
     ("Vide", "Leer"),
     ("Vignettes des pages", "Seitenminiaturen"),
+    (
+        "Voir ce que deviendraient les totaux si la cellule était vidée.",
+        "Sehen, was aus den Summen würde, wenn die Zelle geleert würde.",
+    ),
     ("Votre nom", "Ihr Name"),
     ("Votre question ?", "Ihre Frage?"),
     ("Votre remarque…", "Ihre Anmerkung…"),
@@ -3194,6 +3244,10 @@ pub static T: &[(&str, &str)] = &[
         "Écrire en plusieurs langues",
         "In mehreren Sprachen schreiben",
     ),
+    (
+        "Écrire la valeur essayée dans la cellule (annulable).",
+        "Den ausprobierten Wert in die Zelle schreiben (rückgängig machbar).",
+    ),
     ("Écriture", "Schreiben"),
     ("Écriture impossible : {e}", "Schreiben nicht möglich: {e}"),
     (
@@ -3239,11 +3293,16 @@ pub static T: &[(&str, &str)] = &[
         "Étapes du calcul qui ont suivi ({n})",
         "Rechenschritte, die gefolgt sind ({n})",
     ),
+    ("Étapes intermédiaires ({n})", "Zwischenschritte ({n})"),
     ("Étendre la sélection", "Auswahl erweitern"),
     ("Étiquette", "Marke"),
     (
         "Étiquette déjà employée ou incorrecte (lettres, chiffres, tirets, sans espace)",
         "Marke bereits verwendet oder ungültig (Buchstaben, Ziffern, Bindestriche, keine Leerzeichen)",
+    ),
+    (
+        "Étudier la cellule sélectionnée dans la grille.",
+        "Die im Raster ausgewählte Zelle untersuchen.",
     ),
     ("× {n}", "× {n}"),
     (
@@ -3296,6 +3355,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "✔ Aucune anomalie repérée.",
         "✔ Keine Auffälligkeit gefunden.",
+    ),
+    (
+        "✔ Aucune formule n'utilise cette cellule : la modifier ne fera rien bouger ailleurs.",
+        "✔ Keine Formel verwendet diese Zelle: Eine Änderung wirkt sich nirgendwo sonst aus.",
     ),
     ("✔ Aucune ligne en double.", "✔ Keine doppelten Zeilen."),
     ("✔ Dictionnaire {locale}", "✔ Wörterbuch {locale}"),
