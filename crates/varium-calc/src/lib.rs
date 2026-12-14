@@ -82,6 +82,7 @@ mod i18n;
 mod impact;
 mod import;
 mod lexer;
+mod nomme;
 mod ods;
 mod ods_read;
 mod optim;
@@ -131,6 +132,7 @@ pub use gantt::{GanttColumns, GanttError, GanttTask};
 pub use garde::{AlerteGarde, GardeFou, MAX_GARDES, RegleGarde};
 pub use i18n::{loc, message_in, month_name};
 pub use impact::{Dependant, Impact, MAX_DEPENDANTS};
+pub use nomme::{GenreSuite, LigneSuite, SuiteDuTotal};
 pub use parser::check_formula;
 pub use paste::{PasteOptions, PasteSource, PasteWhat, parse_table, smart_input};
 pub use pivot::{

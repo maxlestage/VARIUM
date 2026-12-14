@@ -372,7 +372,7 @@ pub(crate) const MOTS_TOTAL: &[&str] = &[
     "totale", "valor",
 ];
 
-fn est_ttc(m: &[String]) -> bool {
+pub(crate) fn est_ttc(m: &[String]) -> bool {
     contient(m, &["ttc", "gross", "brutto", "bruto", "lordo", "ivato"])
         || expression(m, &["incl", "vat"])
         || expression(m, &["including", "vat"])
@@ -384,7 +384,7 @@ fn est_ttc(m: &[String]) -> bool {
         || expression(m, &["iva", "incluida"])
 }
 
-fn est_ht(m: &[String]) -> bool {
+pub(crate) fn est_ht(m: &[String]) -> bool {
     contient(m, &["ht", "net", "netto", "neto", "imponibile", "excl"])
         || expression(m, &["hors", "taxe"])
         || expression(m, &["hors", "taxes"])

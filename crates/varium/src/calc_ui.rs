@@ -20,7 +20,7 @@ use varium_calc::{
     PivotField, PivotFilter, PivotGroup, PivotTable, PivotValue, PlaceOubli, QuestionError,
     QuickFormat, QuickTotal, Range, Remarque, TotalProlonge, Value, Workbook,
 };
-use varium_calc::{ColonnePresentee, FormatPresente, TableauComplete};
+use varium_calc::{ColonnePresentee, FormatPresente, GenreSuite, SuiteDuTotal, TableauComplete};
 use varium_calc::{Dependant, Explication, Impact, NatureChangement, Repere, SourceChangee};
 
 use crate::io::{Event, Io, OpenKind};
@@ -327,6 +327,9 @@ pub struct CalcApp {
     tableau_complete: bool,
     complete: Option<TableauComplete>,
     completes_refuses: std::collections::HashSet<(usize, u32, u32)>,
+    /// « Le total qui se nomme » : lignes proposées sous un total.
+    suite: Option<SuiteDuTotal>,
+    suites_refusees: std::collections::HashSet<(usize, u32, u32)>,
     lignes_visibles: u32,
     /// Info-bulle « formule en clair » au survol des cellules.
     explain_formulas: bool,
@@ -449,6 +452,8 @@ impl CalcApp {
                 .unwrap_or(true),
             complete: None,
             completes_refuses: Default::default(),
+            suite: None,
+            suites_refusees: Default::default(),
             lignes_visibles: 30,
             explain_formulas: true,
             now: 0.0,
@@ -566,8 +571,14 @@ impl CalcApp {
             }
             // « Le tableau se complète » : une ligne ajoutée au bout d'une liste.
             self.complete = None;
+            self.suite = None;
             if self.presente.is_none() && self.flash.is_none() {
                 self.proposer_completion(self.cur, true);
+                // « Le total qui se nomme » : on vient d'écrire le total ou
+                // un intitulé du tableau.
+                if self.complete.is_none() {
+                    self.proposer_suite(self.cur, false);
+                }
             }
         }
     }
@@ -974,6 +985,7 @@ impl CalcApp {
         self.flash_hint_ui(&ctx);
         self.presente_ui(&ctx);
         self.complete_ui(&ctx);
+        self.suite_ui(&ctx);
         // Le système n'a rien donné à coller : la copie interne, s'il y en a une.
         if let Some((special, t)) = self.paste_request
             && self.now - t > 0.6
@@ -1172,10 +1184,11 @@ impl CalcApp {
             }
             if ui
                 .checkbox(&mut self.tableau_complete, tr("Le tableau se complète"))
-                .on_hover_text(tr("Au bout d'une liste à intitulés, propose la ligne de total (sommes des montants et des quantités, moyenne des pourcentages) et, si la liste dépasse l'écran, l'en-tête figé"))
+                .on_hover_text(tr("Au bout d'une liste à intitulés, propose la ligne de total (sommes des montants et des quantités, moyenne des pourcentages), l'en-tête figé si la liste dépasse l'écran, puis sous le total les lignes qui le suivent (TVA et Total TTC, reste à payer, écart au budget)"))
                 .clicked()
             {
                 self.complete = None;
+                self.suite = None;
                 ui.close();
             }
             if ui
@@ -1415,6 +1428,7 @@ impl CalcApp {
             A::TableauComplete => {
                 self.tableau_complete = !self.tableau_complete;
                 self.complete = None;
+                self.suite = None;
             }
             A::NewFromTemplate => self.templates_open = true,
             A::Pivot => self.open_pivot(ctx),
@@ -3145,6 +3159,10 @@ impl CalcApp {
             if let Some(p) = self.complete.take() {
                 self.snapshot();
                 self.wb.completer_tableau(&p, tr("Total"));
+                // La ligne de total posée, ce qui la suit peut se proposer.
+                if let Some((cellule, _)) = p.premiere_formule() {
+                    self.proposer_suite(cellule, true);
+                }
                 let msg = if p.totaux.is_empty() {
                     tr("L'en-tête reste à l'écran (Ctrl+Z pour annuler)").to_string()
                 } else {
@@ -3158,6 +3176,121 @@ impl CalcApp {
             }
         } else if fermer && let Some(p) = self.complete.take() {
             self.completes_refuses.insert((p.sheet, p.entete, p.gauche));
+        }
+    }
+
+    /// « Le total qui se nomme » : cherche les lignes à proposer sous le total
+    /// du tableau qui contient `at`. Sans `force`, seulement quand on vient
+    /// d'écrire dans la ligne de total ou dans l'en-tête.
+    fn proposer_suite(&mut self, at: CellRef, force: bool) {
+        self.suite = None;
+        if !self.tableau_complete {
+            return;
+        }
+        let Some(p) = self
+            .wb
+            .suite_du_total(self.sheet, at, crate::tr::lang().code())
+        else {
+            return;
+        };
+        if (!force && at.row != p.ligne_total && at.row != p.entete)
+            || self
+                .suites_refusees
+                .contains(&(p.sheet, p.ligne_total, p.gauche))
+        {
+            return;
+        }
+        self.suite = Some(p);
+    }
+
+    /// Bandeau « Le total qui se nomme » : TVA et TTC, reste à payer, écart.
+    fn suite_ui(&mut self, ctx: &egui::Context) {
+        let Some(p) = &self.suite else { return };
+        if p.sheet != self.sheet
+            || self.presente.is_some()
+            || self.flash.is_some()
+            || self.complete.is_some()
+        {
+            self.suite = None;
+            return;
+        }
+        let lignes = p
+            .lignes
+            .iter()
+            .map(|l| match (l.genre, l.taux) {
+                (GenreSuite::Tva, Some((_, t))) => {
+                    let taux = format!("{}\u{a0}%", (t * 100.0).round());
+                    let intitule = &l.intitule;
+                    trf!("{intitule} à {taux}", intitule, taux)
+                }
+                _ => l.intitule.clone(),
+            })
+            .collect::<Vec<_>>()
+            .join(", ");
+        let ligne = p.ligne_total + 2;
+        let detail = p
+            .lignes
+            .iter()
+            .map(|l| match l.genre {
+                GenreSuite::Tva => tr("le taux se change dans sa propre cellule"),
+                GenreSuite::Ttc => tr("total toutes taxes comprises"),
+                GenreSuite::ResteAPayer => tr("ce qui reste dû une fois déduit ce qui est payé"),
+                GenreSuite::Ecart => tr("réel moins prévu"),
+            })
+            .collect::<Vec<_>>()
+            .join(" · ");
+        let mut appliquer = false;
+        let mut fermer = false;
+        egui::Area::new(egui::Id::unique("calc-total-se-nomme"))
+            .anchor(Align2::CENTER_BOTTOM, [0.0, -150.0])
+            .order(egui::Order::Foreground)
+            .show(ctx, |ui| {
+                egui::Frame::popup(ui.style()).show(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.label(trf!(
+                            "💡 Sous le total, à partir de la ligne {ligne} : {lignes}",
+                            ligne,
+                            lignes
+                        ))
+                        .on_hover_text(detail);
+                        if ui
+                            .button(tr("Ajouter"))
+                            .on_hover_text(tr("Une seule étape d'annulation (Ctrl+Z)"))
+                            .clicked()
+                        {
+                            appliquer = true;
+                        }
+                        if ui
+                            .button(tr("Non merci"))
+                            .on_hover_text(tr(
+                                "Ne plus le proposer pour ce tableau pendant cette séance",
+                            ))
+                            .clicked()
+                        {
+                            fermer = true;
+                        }
+                    });
+                });
+            });
+        if appliquer {
+            if let Some(p) = self.suite.take() {
+                self.snapshot();
+                self.wb.nommer_la_suite(&p);
+                let n = p.lignes.len();
+                let msg = if n == 1 {
+                    let intitule = p.lignes[0].intitule.clone();
+                    trf!(
+                        "Ligne « {intitule} » ajoutée sous le total (Ctrl+Z pour annuler)",
+                        intitule
+                    )
+                } else {
+                    trf!("{n} lignes ajoutées sous le total (Ctrl+Z pour annuler)", n)
+                };
+                self.toast = Some((msg, self.now, false));
+            }
+        } else if fermer && let Some(p) = self.suite.take() {
+            self.suites_refusees
+                .insert((p.sheet, p.ligne_total, p.gauche));
         }
     }
 
