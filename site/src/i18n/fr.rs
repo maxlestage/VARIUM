@@ -169,6 +169,10 @@ pub const TEXTES: Textes = Textes {
             texte: "Avant de présenter, Diapositive → Relire le diaporama\u{a0}: diapositives vides, texte qui déborde, images introuvables, champs sans valeur, fautes d'orthographe et notes oubliées. Un clic mène à la diapositive.",
         },
         Item {
+            titre: "Lisible du fond de la salle",
+            texte: "Diapositive → Lisible du fond de la salle\u{a0}? Choisissez la salle (réunion, classe, amphithéâtre) ou ses mesures\u{a0}: Varium dit jusqu'où chaque texte se lit, repère les couleurs qui se délavent lumière allumée et montre la diapositive telle que la voit le dernier rang. Un clic agrandit ou contraste le texte.",
+        },
+        Item {
             titre: "Historique des versions",
             texte: "Chaque enregistrement garde une version du document\u{a0}; comparez-les, différences surlignées, et revenez en arrière d'un clic.",
         },

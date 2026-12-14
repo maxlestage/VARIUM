@@ -84,6 +84,7 @@ mod plan;
 mod pptx;
 mod quiz;
 mod relecture;
+mod salle;
 mod texte;
 mod theme;
 mod xml;
@@ -113,6 +114,10 @@ pub use quiz::{
     Results, ResultsKind, answer_frames, timer_frame,
 };
 pub use relecture::{ECHELLE_LISIBLE, MAX_REMARQUES, MOTS_MAX, Remarque, Zone};
+pub use salle::{
+    CONTRASTE_SALLE, Endroit, FACTEUR_LECTURE, Lisibilite, MAX_REMARQUES_SALLE, RemarqueSalle,
+    Salle, SalleType,
+};
 pub use texte::{MISSING_COLOR, hex_color, parse_color, readable_on, text_lines};
 pub use theme::{Palette, Theme};
 

@@ -140,6 +140,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Afficher au démarrage", "Beim Start anzeigen"),
     ("Afficher les modifications", "Änderungen anzeigen"),
+    ("Agrandir", "Vergrößern"),
     ("Agrume", "Zitrus"),
     ("Aide", "Hilfe"),
     ("Aide-mémoire des raccourcis", "Tastenkürzel-Übersicht"),
@@ -193,6 +194,7 @@ pub static T: &[(&str, &str)] = &[
         "Alterner plein cadre et image encadrée",
         "Vollformat und gerahmtes Bild abwechseln",
     ),
+    ("Amphithéâtre", "Hörsaal"),
     ("Analyse rapide", "Schnellanalyse"),
     (
         "Analyse rapide (Ctrl+Q) : totaux, graphiques, mises en forme",
@@ -293,6 +295,7 @@ pub static T: &[(&str, &str)] = &[
         "Aucun tableau croisé dans ce classeur.",
         "Keine Pivot-Tabelle in dieser Arbeitsmappe.",
     ),
+    ("Aucun texte à mesurer.", "Kein Text zu messen."),
     ("Aucune", "Keine"),
     ("Aucune commande ne correspond", "Kein passender Befehl"),
     ("Aucune condition", "Keine Bedingung"),
@@ -523,6 +526,10 @@ pub static T: &[(&str, &str)] = &[
         "Cliquez sur la pastille de la barre d'état pour corriger.",
         "Zum Korrigieren auf das Abzeichen in der Statusleiste klicken.",
     ),
+    (
+        "Cliquez sur une ligne pour aller à la diapositive. Pour une zone du thème, raccourcissez le texte ou répartissez-le sur deux diapositives.",
+        "Klicken Sie auf eine Zeile, um zur Folie zu springen. Bei einem Bereich des Designs kürzen Sie den Text oder verteilen ihn auf zwei Folien.",
+    ),
     ("Code QR", "QR-Code"),
     ("Code QR…", "QR-Code…"),
     ("Code de {n} × {n} modules", "Code mit {n} × {n} Modulen"),
@@ -693,11 +700,16 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Dans le texte", "Im Text"),
     ("Dans le texte : {code}", "Im Text: {code}"),
+    (
+        "Dans une salle éclairée, l'image projetée pâlit : les couleurs proches se confondent.",
+        "In einem hellen Raum verblasst das projizierte Bild: ähnliche Farben verschwimmen.",
+    ),
     ("Date", "Datum"),
     ("Date du jour", "Heutiges Datum"),
     ("Date et heure", "Datum und Uhrzeit"),
     ("Depuis la diapositive actuelle", "Ab aktueller Folie"),
     ("Depuis la première diapositive", "Ab erster Folie"),
+    ("Dernier rang à", "Letzte Reihe in"),
     (
         "Dernière valeur prévue : {p} (de {lo} à {hi})",
         "Letzter Prognosewert: {p} (von {lo} bis {hi})",
@@ -825,6 +837,10 @@ pub static T: &[(&str, &str)] = &[
         "Gesamtdauer: {total}. Diese Zeiten in der Präsentation speichern?",
     ),
     ("Début", "Beginn"),
+    (
+        "Décrivez la salle : Varium mesure chaque texte tel qu'on le verra depuis le dernier rang.",
+        "Beschreiben Sie den Raum: Varium misst jeden Text so, wie man ihn aus der letzten Reihe sieht.",
+    ),
     ("Défilement machine à écrire", "Schreibmaschinen-Scrollen"),
     ("Définir", "Festlegen"),
     ("Définir…", "Festlegen…"),
@@ -1216,6 +1232,10 @@ pub static T: &[(&str, &str)] = &[
         "Der Befehl „curl“ wurde auf diesem Computer nicht gefunden: Laden Sie das Wörterbuch mit einem Browser herunter und verwenden Sie dann „Importieren…“.",
     ),
     (
+        "La diapositive courante, à la taille où le dernier rang la voit, si vous regardez votre écran à 60 cm.",
+        "Die aktuelle Folie in der Größe, in der die letzte Reihe sie sieht, wenn Sie Ihren Bildschirm aus 60 cm betrachten.",
+    ),
+    (
         "La feuille ne contient pas encore de données à interroger.",
         "Das Blatt enthält noch keine Daten, die abgefragt werden können.",
     ),
@@ -1265,6 +1285,7 @@ pub static T: &[(&str, &str)] = &[
     ("Langue", "Sprache"),
     ("Langue de l'interface", "Sprache der Benutzeroberfläche"),
     ("Largeur", "Breite"),
+    ("Largeur de l'écran", "Breite der Leinwand"),
     ("Largeur de la page", "Seitenbreite"),
     ("Largeur des tranches", "Breite der Gruppen"),
     (
@@ -1315,6 +1336,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Le mode concentration (Ctrl+Maj+F) ne laisse que la page et votre texte.",
         "Der Fokusmodus (Strg+Umschalt+F) lässt nur die Seite und Ihren Text übrig.",
+    ),
+    (
+        "Le plus petit texte se lit jusqu'à {m} m ; le dernier rang est à {d} m.",
+        "Der kleinste Text ist bis {m} m lesbar; die letzte Reihe ist {d} m entfernt.",
     ),
     (
         "Le presse-papiers ne contient pas de texte",
@@ -1437,12 +1462,24 @@ pub static T: &[(&str, &str)] = &[
     ("Linéaire", "Linear"),
     ("Lire à voix haute", "Vorlesen"),
     ("Lisibilité", "Lesbarkeit"),
+    (
+        "Lisible du fond de la salle ?",
+        "Auch hinten im Saal lesbar?",
+    ),
+    (
+        "Lisible du fond de la salle ?…",
+        "Auch hinten im Saal lesbar?…",
+    ),
     ("Liste des fonctions", "Funktionsliste"),
     ("Liste numérotée", "Nummerierte Liste"),
     ("Liste à puces", "Aufzählungsliste"),
     ("Listes", "Listen"),
     ("Livre numérique (.epub)", "E-Book (.epub)"),
     ("Logique", "Logik"),
+    (
+        "Lumière allumée pendant la présentation",
+        "Licht während des Vortrags an",
+    ),
     ("Légal US", "US-Legal"),
     (
         "Légende tirée du nom du fichier",
@@ -1481,6 +1518,7 @@ pub static T: &[(&str, &str)] = &[
     ("Maximum", "Maximum"),
     ("Merci !", "Vielen Dank!"),
     ("Message clé", "Kernbotschaft"),
+    ("Mesurer à nouveau", "Erneut messen"),
     ("Mettre sous forme de tableau", "Als Tabelle formatieren"),
     ("Mettre à jour", "Aktualisieren"),
     ("Mettre à jour (BCE)", "Aktualisieren (EZB)"),
@@ -1811,6 +1849,7 @@ pub static T: &[(&str, &str)] = &[
     ("Planning de Gantt", "Gantt-Zeitplan"),
     ("Plein écran", "Vollbild"),
     ("Plus", "Mehr"),
+    ("Plus de contraste", "Mehr Kontrast"),
     (
         "Pointeur laser (maintenir)",
         "Laserpointer (gedrückt halten)",
@@ -2073,6 +2112,8 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Sable", "Sand"),
     ("Saisonnalité", "Saisonalität"),
+    ("Salle de classe", "Klassenzimmer"),
+    ("Salle de réunion", "Besprechungsraum"),
     ("Sans avis", "Keine Meinung"),
     (
         "Sans bonne réponse : c'est un sondage.",
@@ -2161,6 +2202,7 @@ pub static T: &[(&str, &str)] = &[
         "Supprimer les doublons ({n} ligne(s))",
         "Duplikate entfernen ({n} Zeile(n))",
     ),
+    ("Sur mesure", "Eigene Maße"),
     ("Surlignage", "Hervorhebung"),
     (
         "Survolez un choix pour l'aperçu dans la feuille ; cliquez pour l'appliquer.",
@@ -2494,6 +2536,10 @@ pub static T: &[(&str, &str)] = &[
         "Voir ce que deviendraient les totaux si la cellule était vidée.",
         "Sehen, was aus den Summen würde, wenn die Zelle geleert würde.",
     ),
+    (
+        "Voir la diapositive depuis le dernier rang",
+        "Folie aus der letzten Reihe ansehen",
+    ),
     ("Votre nom", "Ihr Name"),
     ("Votre question ?", "Ihre Frage?"),
     ("Votre remarque…", "Ihre Anmerkung…"),
@@ -2664,6 +2710,7 @@ pub static T: &[(&str, &str)] = &[
         "der Server antwortete {statut}",
     ),
     ("le sous-titre", "der Untertitel"),
+    ("le texte de l'objet n° {n}", "der Text von Objekt Nr. {n}"),
     ("le titre", "den Titel"),
     ("lecture {t}", "Lesezeit {t}"),
     ("les 10 premiers", "Top 10"),
@@ -3103,6 +3150,14 @@ pub static T: &[(&str, &str)] = &[
         "{n} Summen folgen der Liste, darunter {cellule}: {formule} (Strg+Z zum Rückgängigmachen)",
     ),
     ("{n} versions", "{n} Versionen"),
+    (
+        "{ou} : lettres de {mm} mm sur l'écran, lisibles jusqu'à {m} m seulement.",
+        "{ou}: {mm} mm hohe Buchstaben auf der Leinwand, nur bis {m} m lesbar.",
+    ),
+    (
+        "{ou} : trop pâle sur son fond (contraste {ratio} pour 1), il se délave.",
+        "{ou}: zu blass auf seinem Hintergrund (Kontrast {ratio} zu 1), er verblasst.",
+    ),
     ("{pages} page", "{pages} Seite"),
     ("{pages} pages", "{pages} Seiten"),
     (
@@ -3391,6 +3446,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "✔ Tout est rempli. Exportez le document (Fichier → Exporter) ou terminez.",
         "✔ Alles ausgefüllt. Exportieren Sie das Dokument (Datei → Exportieren) oder beenden Sie.",
+    ),
+    (
+        "✔ Tout se lit depuis le dernier rang (le plus petit texte jusqu'à {m} m).",
+        "✔ Alles ist aus der letzten Reihe lesbar (der kleinste Text bis {m} m).",
     ),
     (
         "✔ Toutes les lignes sont complètes.",

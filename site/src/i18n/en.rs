@@ -169,6 +169,10 @@ pub const TEXTES: Textes = Textes {
             texte: "Before presenting, Slide → Review slideshow: empty slides, overflowing text, missing images, fields without a value, spelling mistakes and forgotten notes. One click takes you to the slide.",
         },
         Item {
+            titre: "Readable from the back of the room",
+            texte: "Slide → Readable from the back of the room? Pick the room (meeting room, classroom, auditorium) or enter its size: Varium tells how far each text can be read, spots colours that wash out with the lights on and shows the slide as the back row sees it. One click enlarges or darkens the text.",
+        },
+        Item {
             titre: "Version history",
             texte: "Every save keeps a version of the document; compare them, differences highlighted, and go back in one click.",
         },

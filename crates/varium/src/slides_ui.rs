@@ -22,6 +22,7 @@ use varium_slides::{
     HandoutPaper, Layout, Object, ObjectKind, RasterFonts, Slide, Suggestion, Theme, Transition,
     arrow_head, format_duration,
 };
+use varium_slides::{Endroit, RemarqueSalle, Salle, SalleType};
 
 use crate::io::{Event, Io, OpenKind};
 
@@ -93,6 +94,8 @@ pub enum SlideAction {
     InsertResults,
     /// « Relire le diaporama… » : contrôle avant de présenter.
     Review,
+    /// « Lisible du fond de la salle ? » : la présentation vue du dernier rang.
+    RoomCheck,
 }
 
 pub struct SlidesApp {
@@ -167,6 +170,10 @@ pub struct SlidesApp {
     /// Une relecture est à (re)faire : la suite la lance avec le correcteur
     /// orthographique du module Documents (voir [`SlidesApp::relire`]).
     relecture_demande: bool,
+    /// Fenêtre « Lisible du fond de la salle ? » ouverte.
+    salle: Option<FenetreSalle>,
+    /// Dernière salle décrite (mémorisée d'une session à l'autre).
+    salle_reglages: ReglagesSalle,
     /// Zoom de la diapositive dans l'éditeur (pincement), et son décalage.
     canvas_zoom: f32,
     canvas_pan: Vec2,
@@ -184,6 +191,8 @@ pub struct SlidesApp {
 
 /// Clé d'enregistrement des réglages du mode kiosque.
 const KIOSK_KEY: &str = "varium.slides.kiosque";
+/// Clé de stockage de la salle décrite dans « Lisible du fond de la salle ? ».
+const SALLE_KEY: &str = "varium.slides.salle";
 
 /// Réglages du mode kiosque.
 #[derive(Clone, Copy, PartialEq, Debug, serde::Serialize, serde::Deserialize)]
@@ -440,6 +449,10 @@ impl SlidesApp {
             kiosk: None,
             relecture: None,
             relecture_demande: false,
+            salle: None,
+            salle_reglages: storage
+                .and_then(|s| eframe::get_value::<ReglagesSalle>(s, SALLE_KEY))
+                .unwrap_or_default(),
             canvas_zoom: 1.0,
             canvas_pan: Vec2::ZERO,
             inspecteur: false,
@@ -455,6 +468,7 @@ impl SlidesApp {
         deck.prune_media();
         eframe::set_value(storage, STORAGE_KEY, &deck);
         eframe::set_value(storage, KIOSK_KEY, &self.kiosk_settings);
+        eframe::set_value(storage, SALLE_KEY, &self.salle_reglages);
     }
 
     pub fn is_presenting(&self) -> bool {
@@ -1115,6 +1129,13 @@ impl SlidesApp {
             self.entry(ui, true, tr("✨ Embellir…"), "", A::Beautify);
             self.entry(ui, true, tr("Harmoniser la présentation"), "", A::Harmonize);
             self.entry(ui, true, tr("Relire le diaporama…"), "", A::Review);
+            self.entry(
+                ui,
+                true,
+                tr("Lisible du fond de la salle ?…"),
+                "",
+                A::RoomCheck,
+            );
             ui.separator();
             let plan = if self.outline_view {
                 tr("Mode diapositives")
@@ -1287,6 +1308,7 @@ impl SlidesApp {
             A::InsertQuiz => self.inserer_quiz(ctx),
             A::InsertResults => self.inserer_resultats(ctx),
             A::Review => self.relecture_demande = true,
+            A::RoomCheck => self.ouvrir_salle(),
         }
     }
 
@@ -3246,6 +3268,7 @@ impl SlidesApp {
         self.kiosk_window(ctx);
         self.gif_window(ctx);
         self.relecture_window(ctx);
+        self.salle_window(ctx);
     }
 
     /// Après une répétition : garder le minutage ?
@@ -5547,6 +5570,7 @@ pub fn native_menus(b: &mut crate::menubar::Builder) -> muda::Result<Vec<muda::S
             &b.item(tr("✨ Embellir…"), A::Beautify, None),
             &b.item(tr("Harmoniser la présentation"), A::Harmonize, None),
             &b.item(tr("Relire le diaporama…"), A::Review, None),
+            &b.item(tr("Lisible du fond de la salle ?…"), A::RoomCheck, None),
             &sep(),
             &b.item(tr("Mode plan"), A::OutlineView, None),
         ],
@@ -5831,6 +5855,13 @@ impl SlidesApp {
                 diapositive,
                 None,
                 true,
+            ),
+            (
+                A::RoomCheck,
+                n_("Lisible du fond de la salle ?…"),
+                diapositive,
+                None,
+                false,
             ),
             (
                 A::OutlineView,
@@ -6151,6 +6182,326 @@ impl SlidesApp {
             }
         } else {
             self.relecture_demande = false;
+        }
+    }
+}
+
+// ---------------------------------------------------------- Lisible du fond de la salle
+
+/// La salle décrite, mémorisée d'une session à l'autre.
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+struct ReglagesSalle {
+    /// Salle type choisie (`None` : mesures sur mesure) ; 0 réunion, 1 classe,
+    /// 2 amphithéâtre.
+    modele: Option<u8>,
+    distance: f32,
+    ecran: f32,
+    eclairee: bool,
+}
+
+impl Default for ReglagesSalle {
+    fn default() -> Self {
+        let s = SalleType::Classe.salle();
+        ReglagesSalle {
+            modele: Some(1),
+            distance: s.distance,
+            ecran: s.ecran,
+            eclairee: false,
+        }
+    }
+}
+
+impl ReglagesSalle {
+    fn salle(&self) -> Salle {
+        Salle {
+            distance: self.distance,
+            ecran: self.ecran,
+            eclairee: self.eclairee,
+        }
+        .bornee()
+    }
+
+    fn modele(&self) -> Option<SalleType> {
+        self.modele
+            .and_then(|i| SalleType::ALL.get(usize::from(i)).copied())
+    }
+}
+
+/// Fenêtre « Lisible du fond de la salle ? ».
+struct FenetreSalle {
+    resultat: varium_slides::Lisibilite,
+    /// Montrer la diapositive courante telle qu'on la voit du dernier rang.
+    apercu: bool,
+}
+
+/// Une correction proposée dans la fenêtre de la salle.
+enum CorrectionSalle {
+    Agrandir(usize, usize),
+    Contraster(usize, usize),
+}
+
+/// Nom de la salle type, dans la langue de l'interface.
+fn salle_type_texte(t: SalleType) -> &'static str {
+    match t {
+        SalleType::Reunion => tr("Salle de réunion"),
+        SalleType::Classe => tr("Salle de classe"),
+        SalleType::Amphitheatre => tr("Amphithéâtre"),
+    }
+}
+
+/// Mètres lisibles : une décimale au plus, virgule sauf en anglais.
+fn metres(m: f32) -> String {
+    let t = format!("{m:.1}");
+    let t = t.strip_suffix(".0").unwrap_or(&t);
+    if crate::tr::lang() == varium_core::Lang::En {
+        t.to_string()
+    } else {
+        t.replace('.', ",")
+    }
+}
+
+/// Texte d'une remarque de la salle, dans la langue de l'interface.
+fn remarque_salle_texte(r: &RemarqueSalle) -> String {
+    let lieu = trf!("Diapositive {n}", n = r.diapo() + 1);
+    let ou = match r.endroit() {
+        Endroit::Zone(z) => zone_texte(z).to_string(),
+        Endroit::Objet(k) => trf!("le texte de l'objet n° {n}", n = k + 1),
+    };
+    let quoi = match r {
+        RemarqueSalle::TropPetit {
+            hauteur_mm,
+            jusqu_a,
+            ..
+        } => trf!(
+            "{ou} : lettres de {mm} mm sur l'écran, lisibles jusqu'à {m} m seulement.",
+            ou,
+            mm = hauteur_mm.round() as i64,
+            m = metres(*jusqu_a)
+        ),
+        RemarqueSalle::PeuContraste { ratio, .. } => trf!(
+            "{ou} : trop pâle sur son fond (contraste {ratio} pour 1), il se délave.",
+            ou,
+            ratio = metres(*ratio)
+        ),
+    };
+    trf!("{lieu} : {quoi}", lieu, quoi)
+}
+
+impl SlidesApp {
+    /// Ouvre « Lisible du fond de la salle ? » avec la dernière salle décrite.
+    fn ouvrir_salle(&mut self) {
+        self.salle = Some(FenetreSalle {
+            resultat: self.deck.lisibilite(self.salle_reglages.salle()),
+            apercu: true,
+        });
+    }
+
+    /// Fenêtre « Lisible du fond de la salle ? ».
+    fn salle_window(&mut self, ctx: &egui::Context) {
+        let Some(mut fen) = self.salle.take() else {
+            return;
+        };
+        let mut ouvert = true;
+        let mut reglages = self.salle_reglages;
+        let mut aller: Option<(usize, Option<usize>)> = None;
+        let mut corriger: Option<CorrectionSalle> = None;
+        let mut remesurer = false;
+        let values = self.deck.values();
+        crate::tactile::fenetre(egui::Window::new(tr("Lisible du fond de la salle ?")), ctx)
+            .id(egui::Id::unique("slides-salle"))
+            .open(&mut ouvert)
+            .default_width(820.0)
+            .resizable(true)
+            .show(ctx, |ui| {
+                ui.label(tr(
+                    "Décrivez la salle : Varium mesure chaque texte tel qu'on le verra depuis le dernier rang.",
+                ));
+                ui.add_space(4.0);
+                ui.horizontal_wrapped(|ui| {
+                    let nom = reglages
+                        .modele()
+                        .map_or(tr("Sur mesure"), salle_type_texte);
+                    egui::ComboBox::from_id_salt("salle-type")
+                        .selected_text(nom)
+                        .show_ui(ui, |ui| {
+                            for (i, t) in SalleType::ALL.into_iter().enumerate() {
+                                let choisi = reglages.modele() == Some(t);
+                                if ui.selectable_label(choisi, salle_type_texte(t)).clicked() {
+                                    let s = t.salle();
+                                    reglages.modele = u8::try_from(i).ok();
+                                    reglages.distance = s.distance;
+                                    reglages.ecran = s.ecran;
+                                }
+                            }
+                            if ui
+                                .selectable_label(reglages.modele.is_none(), tr("Sur mesure"))
+                                .clicked()
+                            {
+                                reglages.modele = None;
+                            }
+                        });
+                    ui.label(tr("Dernier rang à"));
+                    let d = ui.add(
+                        egui::DragValue::new(&mut reglages.distance)
+                            .range(0.5..=200.0)
+                            .speed(0.1)
+                            .max_decimals(1)
+                            .suffix(" m"),
+                    );
+                    ui.label(tr("Largeur de l'écran"));
+                    let e = ui.add(
+                        egui::DragValue::new(&mut reglages.ecran)
+                            .range(0.2..=50.0)
+                            .speed(0.05)
+                            .max_decimals(2)
+                            .suffix(" m"),
+                    );
+                    if d.changed() || e.changed() {
+                        reglages.modele = None;
+                    }
+                });
+                ui.checkbox(
+                    &mut reglages.eclairee,
+                    tr("Lumière allumée pendant la présentation"),
+                )
+                .on_hover_text(tr(
+                    "Dans une salle éclairée, l'image projetée pâlit : les couleurs proches se confondent.",
+                ));
+                ui.separator();
+                let r = &fen.resultat;
+                match r.distance_max {
+                    None => {
+                        ui.label(tr("Aucun texte à mesurer."));
+                    }
+                    Some(m) if r.remarques.is_empty() => {
+                        ui.label(
+                            RichText::new(trf!(
+                                "✔ Tout se lit depuis le dernier rang (le plus petit texte jusqu'à {m} m).",
+                                m = metres(m)
+                            ))
+                            .color(Color32::from_rgb(40, 150, 70)),
+                        );
+                    }
+                    Some(m) => {
+                        ui.label(
+                            RichText::new(trf!(
+                                "Le plus petit texte se lit jusqu'à {m} m ; le dernier rang est à {d} m.",
+                                m = metres(m),
+                                d = metres(r.salle.distance)
+                            ))
+                            .color(Color32::from_rgb(200, 120, 20)),
+                        );
+                        ui.label(
+                            RichText::new(tr(
+                                "Cliquez sur une ligne pour aller à la diapositive. Pour une zone du thème, raccourcissez le texte ou répartissez-le sur deux diapositives.",
+                            ))
+                            .weak(),
+                        );
+                    }
+                }
+                if !r.remarques.is_empty() {
+                    egui::ScrollArea::vertical()
+                        .id_salt("salle-liste")
+                        .max_height(220.0)
+                        .show(ui, |ui| {
+                            for rq in &r.remarques {
+                                ui.horizontal_wrapped(|ui| {
+                                    ui.label(RichText::new("⚠").color(Color32::from_rgb(200, 120, 20)));
+                                    let objet = match rq.endroit() {
+                                        Endroit::Objet(k) => Some(k),
+                                        Endroit::Zone(_) => None,
+                                    };
+                                    if ui.link(remarque_salle_texte(rq)).clicked() {
+                                        aller = Some((rq.diapo(), objet));
+                                    }
+                                    let correction = match (rq, objet) {
+                                        (RemarqueSalle::TropPetit { diapo, .. }, Some(k)) => Some((
+                                            tr("Agrandir"),
+                                            CorrectionSalle::Agrandir(*diapo, k),
+                                        )),
+                                        (RemarqueSalle::PeuContraste { diapo, .. }, Some(k)) => {
+                                            Some((
+                                                tr("Plus de contraste"),
+                                                CorrectionSalle::Contraster(*diapo, k),
+                                            ))
+                                        }
+                                        _ => None,
+                                    };
+                                    if let Some((libelle, c)) = correction
+                                        && ui.small_button(libelle).clicked()
+                                    {
+                                        corriger = Some(c);
+                                    }
+                                });
+                            }
+                        });
+                }
+                ui.separator();
+                ui.checkbox(&mut fen.apercu, tr("Voir la diapositive depuis le dernier rang"))
+                    .on_hover_text(tr(
+                        "La diapositive courante, à la taille où le dernier rang la voit, si vous regardez votre écran à 60 cm.",
+                    ));
+                if fen.apercu && !self.deck.slides.is_empty() {
+                    let i = self.current.min(self.deck.slides.len() - 1);
+                    let ratio = self.deck.aspect.ratio();
+                    let w = r.salle.largeur_apercu().min(ui.available_width().max(40.0));
+                    let (rect, _) = ui.allocate_exact_size(Vec2::new(w, w / ratio), Sense::hover());
+                    render_slide(ui, rect, &self.deck, i, &values, &mut self.textures);
+                    ui.painter().rect_stroke(
+                        rect,
+                        0.0,
+                        Stroke::new(1.0, Color32::GRAY),
+                        egui::StrokeKind::Outside,
+                    );
+                    ui.label(
+                        RichText::new(trf!("Diapositive {n}", n = i + 1))
+                            .small()
+                            .weak(),
+                    );
+                }
+                ui.add_space(4.0);
+                if ui.button(tr("Mesurer à nouveau")).clicked() {
+                    remesurer = true;
+                }
+            });
+        if let Some((d, objet)) = aller
+            && d < self.deck.slides.len()
+        {
+            self.current = d;
+            self.outline_view = false;
+            self.selected = objet
+                .filter(|&k| k < self.deck.slides[d].objects.len())
+                .map(|k| (d, k));
+        }
+        if let Some(c) = corriger {
+            let now = ctx.input(|i| i.time);
+            let mut essai = self.deck.clone();
+            let (d, k, change) = match c {
+                CorrectionSalle::Agrandir(d, k) => (
+                    d,
+                    k,
+                    essai.agrandir_objet_pour_salle(d, k, reglages.salle()),
+                ),
+                CorrectionSalle::Contraster(d, k) => (d, k, essai.contraster_objet(d, k)),
+            };
+            if change {
+                self.snapshot(now, false);
+                self.deck = essai;
+                self.current = d;
+                self.selected = Some((d, k));
+            }
+            remesurer = true;
+        }
+        if reglages != self.salle_reglages {
+            self.salle_reglages = reglages;
+            remesurer = true;
+        }
+        if ouvert {
+            if remesurer {
+                fen.resultat = self.deck.lisibilite(self.salle_reglages.salle());
+            }
+            self.salle = Some(fen);
         }
     }
 }

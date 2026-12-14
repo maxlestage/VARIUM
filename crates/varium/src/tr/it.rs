@@ -143,6 +143,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Afficher au démarrage", "Mostra all'avvio"),
     ("Afficher les modifications", "Mostra le modifiche"),
+    ("Agrandir", "Ingrandisci"),
     ("Agrume", "Agrume"),
     ("Aide", "Aiuto"),
     (
@@ -202,6 +203,7 @@ pub static T: &[(&str, &str)] = &[
         "Alterner plein cadre et image encadrée",
         "Alterna immagine a tutta pagina e incorniciata",
     ),
+    ("Amphithéâtre", "Anfiteatro"),
     ("Analyse rapide", "Analisi rapida"),
     (
         "Analyse rapide (Ctrl+Q) : totaux, graphiques, mises en forme",
@@ -305,6 +307,7 @@ pub static T: &[(&str, &str)] = &[
         "Aucun tableau croisé dans ce classeur.",
         "Nessuna tabella pivot in questa cartella.",
     ),
+    ("Aucun texte à mesurer.", "Nessun testo da misurare."),
     ("Aucune", "Nessuna"),
     (
         "Aucune commande ne correspond",
@@ -550,6 +553,10 @@ pub static T: &[(&str, &str)] = &[
         "Cliquez sur la pastille de la barre d'état pour corriger.",
         "Fate clic sul badge nella barra di stato per correggere.",
     ),
+    (
+        "Cliquez sur une ligne pour aller à la diapositive. Pour une zone du thème, raccourcissez le texte ou répartissez-le sur deux diapositives.",
+        "Fai clic su una riga per andare alla diapositiva. Per un'area del tema, accorcia il testo o distribuiscilo su due diapositive.",
+    ),
     ("Code QR", "Codice QR"),
     ("Code QR…", "Codice QR…"),
     ("Code de {n} × {n} modules", "Codice di {n} × {n} moduli"),
@@ -723,6 +730,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Dans le texte", "Nel testo"),
     ("Dans le texte : {code}", "Nel testo: {code}"),
+    (
+        "Dans une salle éclairée, l'image projetée pâlit : les couleurs proches se confondent.",
+        "In una sala illuminata l'immagine proiettata sbiadisce: i colori simili si confondono.",
+    ),
     ("Date", "Data"),
     ("Date du jour", "Data di oggi"),
     ("Date et heure", "Data e ora"),
@@ -731,6 +742,7 @@ pub static T: &[(&str, &str)] = &[
         "Dalla diapositiva attuale",
     ),
     ("Depuis la première diapositive", "Dalla prima diapositiva"),
+    ("Dernier rang à", "Ultima fila a"),
     (
         "Dernière valeur prévue : {p} (de {lo} à {hi})",
         "Ultimo valore previsto: {p} (da {lo} a {hi})",
@@ -858,6 +870,10 @@ pub static T: &[(&str, &str)] = &[
         "Durata totale: {total}. Salvare questi tempi nella presentazione?",
     ),
     ("Début", "Inizio"),
+    (
+        "Décrivez la salle : Varium mesure chaque texte tel qu'on le verra depuis le dernier rang.",
+        "Descrivi la sala: Varium misura ogni testo come lo si vedrà dall'ultima fila.",
+    ),
     (
         "Défilement machine à écrire",
         "Scorrimento macchina da scrivere",
@@ -1243,6 +1259,10 @@ pub static T: &[(&str, &str)] = &[
         "Il comando «curl» non è disponibile su questo computer: scarica il dizionario con un browser, poi usa «Importa…».",
     ),
     (
+        "La diapositive courante, à la taille où le dernier rang la voit, si vous regardez votre écran à 60 cm.",
+        "La diapositiva corrente, alla dimensione in cui la vede l'ultima fila, se guardi lo schermo a 60 cm.",
+    ),
+    (
         "La feuille ne contient pas encore de données à interroger.",
         "Il foglio non contiene ancora dati da interrogare.",
     ),
@@ -1292,6 +1312,7 @@ pub static T: &[(&str, &str)] = &[
     ("Langue", "Lingua"),
     ("Langue de l'interface", "Lingua dell'interfaccia"),
     ("Largeur", "Larghezza"),
+    ("Largeur de l'écran", "Larghezza dello schermo"),
     ("Largeur de la page", "Larghezza pagina"),
     ("Largeur des tranches", "Ampiezza delle fasce"),
     (
@@ -1342,6 +1363,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Le mode concentration (Ctrl+Maj+F) ne laisse que la page et votre texte.",
         "La modalità concentrazione (Ctrl+Maiusc+F) lascia solo la pagina e il vostro testo.",
+    ),
+    (
+        "Le plus petit texte se lit jusqu'à {m} m ; le dernier rang est à {d} m.",
+        "Il testo più piccolo si legge fino a {m} m; l'ultima fila è a {d} m.",
     ),
     (
         "Le presse-papiers ne contient pas de texte",
@@ -1464,12 +1489,24 @@ pub static T: &[(&str, &str)] = &[
     ("Linéaire", "Lineare"),
     ("Lire à voix haute", "Leggi ad alta voce"),
     ("Lisibilité", "Leggibilità"),
+    (
+        "Lisible du fond de la salle ?",
+        "Leggibile dal fondo della sala?",
+    ),
+    (
+        "Lisible du fond de la salle ?…",
+        "Leggibile dal fondo della sala?…",
+    ),
     ("Liste des fonctions", "Elenco delle funzioni"),
     ("Liste numérotée", "Elenco numerato"),
     ("Liste à puces", "Elenco puntato"),
     ("Listes", "Elenchi"),
     ("Livre numérique (.epub)", "Libro elettronico (.epub)"),
     ("Logique", "Logica"),
+    (
+        "Lumière allumée pendant la présentation",
+        "Luci accese durante la presentazione",
+    ),
     ("Légal US", "Legal USA"),
     (
         "Légende tirée du nom du fichier",
@@ -1505,6 +1542,7 @@ pub static T: &[(&str, &str)] = &[
     ("Maximum", "Massimo"),
     ("Merci !", "Grazie!"),
     ("Message clé", "Messaggio chiave"),
+    ("Mesurer à nouveau", "Misura di nuovo"),
     ("Mettre sous forme de tableau", "Formatta come tabella"),
     ("Mettre à jour", "Aggiorna"),
     ("Mettre à jour (BCE)", "Aggiorna (BCE)"),
@@ -1835,6 +1873,7 @@ pub static T: &[(&str, &str)] = &[
     ("Planning de Gantt", "Diagramma di Gantt"),
     ("Plein écran", "Schermo intero"),
     ("Plus", "Altro"),
+    ("Plus de contraste", "Più contrasto"),
     (
         "Pointeur laser (maintenir)",
         "Puntatore laser (tenere premuto)",
@@ -2100,6 +2139,8 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Sable", "Sabbia"),
     ("Saisonnalité", "Stagionalità"),
+    ("Salle de classe", "Aula"),
+    ("Salle de réunion", "Sala riunioni"),
     ("Sans avis", "Nessuna opinione"),
     (
         "Sans bonne réponse : c'est un sondage.",
@@ -2188,6 +2229,7 @@ pub static T: &[(&str, &str)] = &[
         "Supprimer les doublons ({n} ligne(s))",
         "Rimuovi i duplicati ({n} riga/e)",
     ),
+    ("Sur mesure", "Su misura"),
     ("Surlignage", "Evidenziazione"),
     (
         "Survolez un choix pour l'aperçu dans la feuille ; cliquez pour l'appliquer.",
@@ -2524,6 +2566,10 @@ pub static T: &[(&str, &str)] = &[
         "Voir ce que deviendraient les totaux si la cellule était vidée.",
         "Vedere cosa diventerebbero i totali se la cella fosse svuotata.",
     ),
+    (
+        "Voir la diapositive depuis le dernier rang",
+        "Vedi la diapositiva dall'ultima fila",
+    ),
     ("Votre nom", "Il tuo nome"),
     ("Votre question ?", "La tua domanda?"),
     ("Votre remarque…", "La tua osservazione…"),
@@ -2691,6 +2737,7 @@ pub static T: &[(&str, &str)] = &[
         "il server ha risposto {statut}",
     ),
     ("le sous-titre", "il sottotitolo"),
+    ("le texte de l'objet n° {n}", "il testo dell'oggetto n. {n}"),
     ("le titre", "il titolo"),
     ("lecture {t}", "lettura {t}"),
     ("les 10 premiers", "i primi 10"),
@@ -3130,6 +3177,14 @@ pub static T: &[(&str, &str)] = &[
         "{n} totali seguono l'elenco, tra cui {cellule}: {formule} (Ctrl+Z per annullare)",
     ),
     ("{n} versions", "{n} versioni"),
+    (
+        "{ou} : lettres de {mm} mm sur l'écran, lisibles jusqu'à {m} m seulement.",
+        "{ou}: lettere di {mm} mm sullo schermo, leggibili solo fino a {m} m.",
+    ),
+    (
+        "{ou} : trop pâle sur son fond (contraste {ratio} pour 1), il se délave.",
+        "{ou}: troppo chiaro sul suo sfondo (contrasto {ratio} a 1), sbiadisce.",
+    ),
     ("{pages} page", "{pages} pagina"),
     ("{pages} pages", "{pages} pagine"),
     (
@@ -3412,6 +3467,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "✔ Tout est rempli. Exportez le document (Fichier → Exporter) ou terminez.",
         "✔ Tutto compilato. Esporta il documento (File → Esporta) o termina.",
+    ),
+    (
+        "✔ Tout se lit depuis le dernier rang (le plus petit texte jusqu'à {m} m).",
+        "✔ Tutto si legge dall'ultima fila (il testo più piccolo fino a {m} m).",
     ),
     (
         "✔ Toutes les lignes sont complètes.",
