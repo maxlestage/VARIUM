@@ -7,6 +7,8 @@
 //! révision restantes) pour que l'utilisateur décide en connaissance de cause.
 
 use crate::critic::{self, Genre};
+use crate::doc::Para;
+use crate::export::Rendered;
 use crate::{Lang, Values, check, parse};
 
 /// Ce que le contrôle a trouvé.
@@ -82,6 +84,216 @@ pub fn controler(src: &str, valeurs: &Values, langue: Lang) -> Vec<Point> {
         points.push(Point::Remarques(remarques));
     }
     points
+}
+
+/// Un courriel prêt à partir avec le PDF : destinataire deviné, objet et message.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Courriel {
+    /// Adresse du destinataire (vide si aucun champ ne la donne).
+    pub a: String,
+    pub objet: String,
+    pub corps: String,
+}
+
+/// Prépare le courriel qui accompagne le document `fichier` (nom du PDF joint) :
+///
+/// - l'objet reprend le titre, sinon le premier titre du texte, sinon le début du
+///   premier paragraphe ;
+/// - le message salue, résume le document par son premier vrai paragraphe (au moins
+///   huit mots : on saute l'adresse, la date et « Madame, Monsieur, »), annonce la
+///   pièce jointe et conclut, dans la langue du document ;
+/// - le destinataire est la première adresse valide d'un champ « courriel / e-mail »
+///   (en évitant ceux de l'expéditeur).
+pub fn courriel(
+    titre: &str,
+    docs: &[Rendered],
+    valeurs: &Values,
+    langue: Lang,
+    fichier: &str,
+    signataire: &str,
+) -> Courriel {
+    let paras: Vec<&Para> = docs
+        .first()
+        .map(|d| d.paras.iter().collect())
+        .unwrap_or_default();
+    let texte = |p: &Para| espaces(&p.plain());
+    let premier_titre = paras
+        .iter()
+        .find(|p| matches!(p, Para::Heading { .. }))
+        .map(|p| texte(p))
+        .filter(|t| !t.is_empty());
+    let courants: Vec<String> = paras
+        .iter()
+        .filter(|p| matches!(p, Para::Text { .. } | Para::Quote { .. }))
+        .map(|p| texte(p))
+        .filter(|t| !t.is_empty())
+        .collect();
+    let resume = courants
+        .iter()
+        .find(|t| t.split_whitespace().count() >= 8)
+        .map(|t| couper(t, 300));
+    let titre = espaces(titre);
+    let objet = if !titre.is_empty() {
+        couper(&titre, 120)
+    } else if let Some(t) = premier_titre {
+        couper(&t, 120)
+    } else if let Some(t) = courants.first() {
+        couper(t, 70)
+    } else {
+        fichier
+            .rsplit_once('.')
+            .map_or(fichier, |(b, _)| b)
+            .to_string()
+    };
+    let (bonjour, joint, salut) = formules(langue);
+    let mut corps = format!("{bonjour}\n\n");
+    if let Some(r) = resume {
+        corps.push_str(&r);
+        corps.push_str("\n\n");
+    }
+    corps.push_str(&joint.replace("{f}", fichier));
+    corps.push_str("\n\n");
+    corps.push_str(salut);
+    corps.push('\n');
+    let signataire = signataire.trim();
+    if !signataire.is_empty() {
+        corps.push_str(signataire);
+        corps.push('\n');
+    }
+    Courriel {
+        a: destinataire(valeurs),
+        objet,
+        corps,
+    }
+}
+
+/// Salutation, annonce de la pièce jointe (`{f}` : nom du fichier) et formule finale.
+fn formules(langue: Lang) -> (&'static str, &'static str, &'static str) {
+    match langue {
+        Lang::Fr => (
+            "Bonjour,",
+            "Vous trouverez ci-joint le document « {f} ».",
+            "Bien cordialement,",
+        ),
+        Lang::En => (
+            "Hello,",
+            "Please find attached the document “{f}”.",
+            "Best regards,",
+        ),
+        Lang::Es => (
+            "Hola:",
+            "Le adjunto el documento «{f}».",
+            "Un cordial saludo,",
+        ),
+        Lang::De => (
+            "Guten Tag,",
+            "Im Anhang finden Sie das Dokument „{f}“.",
+            "Mit freundlichen Grüßen",
+        ),
+        Lang::It => (
+            "Buongiorno,",
+            "In allegato trova il documento «{f}».",
+            "Cordiali saluti,",
+        ),
+        Lang::Pt => (
+            "Olá,",
+            "Segue em anexo o documento «{f}».",
+            "Com os melhores cumprimentos,",
+        ),
+    }
+}
+
+/// La première adresse valide d'un champ dont le nom parle de courriel, en préférant
+/// ceux qui ne désignent pas l'expéditeur.
+fn destinataire(valeurs: &Values) -> String {
+    const COURRIEL: &[&str] = &[
+        "mail",
+        "courriel",
+        "correo",
+        "posta",
+        "adresse_electronique",
+    ];
+    const EXPEDITEUR: &[&str] = &[
+        "exp",
+        "sender",
+        "from",
+        "moi",
+        "mon_",
+        "my_",
+        "auteur",
+        "author",
+        "remitente",
+        "absender",
+        "mittente",
+        "remetente",
+    ];
+    let mut candidats: Vec<(bool, &str, String)> = Vec::new();
+    for (nom, val) in &valeurs.values {
+        let n = nom.to_lowercase();
+        let parle_courriel =
+            COURRIEL.iter().any(|m| n.contains(m)) || valeurs.ty(nom) == crate::VarType::Email;
+        let v = val.trim();
+        if parle_courriel && crate::render::is_email(v) {
+            let expediteur = EXPEDITEUR.iter().any(|m| n.contains(m));
+            candidats.push((expediteur, nom, v.to_string()));
+        }
+    }
+    // Ordre : destinataires probables d'abord, puis par nom (BTreeMap : déjà trié).
+    candidats.sort_by_key(|(exp, _, _)| *exp);
+    candidats
+        .into_iter()
+        .next()
+        .map(|c| c.2)
+        .unwrap_or_default()
+}
+
+/// Espaces (y compris insécables et retours) ramenées à une seule.
+fn espaces(s: &str) -> String {
+    s.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// Coupe `s` à `max` caractères au plus : à la fin d'une phrase si possible, sinon
+/// au dernier mot entier, avec « … ».
+fn couper(s: &str, max: usize) -> String {
+    if s.chars().count() <= max {
+        return s.to_string();
+    }
+    let debut: String = s.chars().take(max).collect();
+    if let Some(i) = debut.rfind(['.', '!', '?'])
+        && i >= max / 3
+    {
+        return debut[..=i].to_string();
+    }
+    let mot = debut.rfind(' ').filter(|&i| i > 0).unwrap_or(debut.len());
+    format!("{}…", debut[..mot].trim_end_matches([',', ';', ':', ' ']))
+}
+
+/// Le lien `mailto:` (RFC 6068) qui ouvre la messagerie sur ce courriel.
+pub fn mailto(c: &Courriel) -> String {
+    let mut url = String::from("mailto:");
+    url.push_str(&pourcent(c.a.trim(), true));
+    url.push_str("?subject=");
+    url.push_str(&pourcent(&c.objet, false));
+    url.push_str("&body=");
+    url.push_str(&pourcent(
+        &c.corps.replace("\r\n", "\n").replace('\n', "\r\n"),
+        false,
+    ));
+    url
+}
+
+/// Encodage « pourcent » : seuls les caractères non réservés restent tels quels
+/// (et `@` dans l'adresse).
+fn pourcent(s: &str, adresse: bool) -> String {
+    let mut out = String::new();
+    for b in s.bytes() {
+        if b.is_ascii_alphanumeric() || b"-._~".contains(&b) || (adresse && b == b'@') {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
 }
 
 /// Un nom de fichier sûr pour un envoi : accents retirés, séparateurs en `-`, longueur
@@ -217,5 +429,98 @@ mod tests {
         let mut v = Values::default();
         v.set("nom", "Marc");
         assert!(controler("Bonjour {{nom}}.", &v, Lang::Fr).is_empty());
+    }
+
+    fn rendu(src: &str, v: &Values) -> Vec<Rendered> {
+        vec![crate::export::prepare(src, v, &crate::PageSetup::default())]
+    }
+
+    #[test]
+    fn courriel_de_lettre() {
+        let mut v = Values::default();
+        v.set("email_client", "marc@exemple.fr");
+        v.set("email_expediteur", "moi@exemple.fr");
+        let src = "Jeanne Martin\n12 rue des Lilas\n\nMadame, Monsieur,\n\nJe vous écris pour résilier mon abonnement à compter du mois prochain, comme le prévoit le contrat. Merci de confirmer.\n\nCordialement";
+        let c = courriel(
+            "Résiliation",
+            &rendu(src, &v),
+            &v,
+            Lang::Fr,
+            "Resiliation.pdf",
+            "Jeanne",
+        );
+        assert_eq!(c.a, "marc@exemple.fr");
+        assert_eq!(c.objet, "Résiliation");
+        assert!(
+            c.corps
+                .starts_with("Bonjour,\n\nJe vous écris pour résilier"),
+            "{}",
+            c.corps
+        );
+        assert!(c.corps.contains("« Resiliation.pdf »"));
+        assert!(
+            c.corps.ends_with("Bien cordialement,\nJeanne\n"),
+            "{}",
+            c.corps
+        );
+        assert!(!c.corps.contains("Lilas"));
+    }
+
+    #[test]
+    fn courriel_sans_titre_ni_champ() {
+        let v = Values::default();
+        let c = courriel(
+            " ",
+            &rendu("# Rapport annuel\n\nCourt.", &v),
+            &v,
+            Lang::De,
+            "Bericht.pdf",
+            "",
+        );
+        assert_eq!(c.a, "");
+        assert_eq!(c.objet, "Rapport annuel");
+        assert_eq!(
+            c.corps,
+            "Guten Tag,\n\nIm Anhang finden Sie das Dokument „Bericht.pdf“.\n\nMit freundlichen Grüßen\n"
+        );
+        // Document vide : l'objet vient du nom du fichier.
+        let c = courriel("", &[], &v, Lang::En, "notes.pdf", "");
+        assert_eq!(c.objet, "notes");
+        assert!(c.corps.starts_with("Hello,"));
+    }
+
+    #[test]
+    fn adresse_invalide_ignoree() {
+        let mut v = Values::default();
+        v.set("courriel", "pas une adresse");
+        v.set("mail_2", "ana@ejemplo.es");
+        let c = courriel("x", &[], &v, Lang::Es, "x.pdf", "");
+        assert_eq!(c.a, "ana@ejemplo.es");
+    }
+
+    #[test]
+    fn resume_coupe() {
+        let long = format!("{} fin.", "mot ".repeat(200));
+        let r = couper(&long, 300);
+        assert!(r.ends_with('…') && r.chars().count() <= 301, "{r}");
+        let phrases = format!(
+            "{} Deuxième phrase {}",
+            "Première phrase assez longue pour compter. ".repeat(3),
+            "x ".repeat(200)
+        );
+        assert!(couper(&phrases, 300).ends_with("compter."));
+    }
+
+    #[test]
+    fn lien_mailto() {
+        let c = Courriel {
+            a: "léa@exemple.fr".into(),
+            objet: "Devis n°3 & suite".into(),
+            corps: "Bonjour,\nCi-joint.".into(),
+        };
+        assert_eq!(
+            mailto(&c),
+            "mailto:l%C3%A9a@exemple.fr?subject=Devis%20n%C2%B03%20%26%20suite&body=Bonjour%2C%0D%0ACi-joint."
+        );
     }
 }

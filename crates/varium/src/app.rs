@@ -334,7 +334,7 @@ enum Dialog {
     /// « Détecter les champs… » (propositions cochées).
     Detection(detection::DetectionSaisie),
     /// « Prêt à envoyer ? » (points relevés).
-    Envoi(Vec<varium_core::envoi::Point>),
+    Envoi(Box<envoi::Saisie>),
     /// « Commenter la sélection » (texte du commentaire).
     Commentaire(String),
     /// « Créer un modèle à partir de ce document ».
@@ -1022,7 +1022,11 @@ impl VariumApp {
                 self.save_project(ctx, true);
             }
             Act::Quit => self.guard(ctx, Pending::Quit),
-            Act::Export(f) => self.export(ctx, f, false),
+            Act::Export(f) => {
+                // Un export ordinaire n'ouvre pas la messagerie préparée puis abandonnée.
+                self.etat.courriel = None;
+                self.export(ctx, f, false);
+            }
             Act::ExportPropre(f) => self.export(ctx, f, true),
             Act::PretAEnvoyer => self.ouvrir_envoi(),
             Act::Print => {
@@ -1347,6 +1351,9 @@ impl VariumApp {
                         trf!("Enregistré : {path}", path = path.display()),
                         false,
                     );
+                    if !project {
+                        self.courriel_apres_export(ctx, &path);
+                    }
                     if project {
                         self.saved = self.saving.take().unwrap_or_else(|| self.snapshot());
                         files::push_recent(&mut self.prefs.recent, &path);
@@ -3608,7 +3615,7 @@ impl VariumApp {
                 Dialog::Marquer(nom) => keep = self.marquer_dialogue(ui, nom),
                 Dialog::Qr(saisie) => keep = self.qr_dialogue(ui, saisie),
                 Dialog::Detection(saisie) => keep = self.detection_dialogue(ui, saisie),
-                Dialog::Envoi(points) => keep = self.envoi_dialogue(ui, points),
+                Dialog::Envoi(saisie) => keep = self.envoi_dialogue(ui, saisie),
                 Dialog::Commentaire(texte) => keep = self.commentaire_dialogue(ui, texte),
                 Dialog::Decouper(d) => keep = self.decoupe_dialogue(ui, d),
                 Dialog::Assistant(a) => keep = self.assistant_dialogue(ui, a),

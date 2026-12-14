@@ -72,7 +72,7 @@ impl VarType {
     }
 }
 
-fn is_email(v: &str) -> bool {
+pub(crate) fn is_email(v: &str) -> bool {
     let v = v.trim();
     match v.split_once('@') {
         Some((user, domain)) => {

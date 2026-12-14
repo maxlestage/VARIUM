@@ -522,6 +522,10 @@ pub static T: &[(&str, &str)] = &[
         "Elija el idioma del documento (Documento → Idioma): las fechas, los números, los importes, la tipografía automática y la revisión siguen sus reglas.",
     ),
     (
+        "Choisissez où enregistrer le PDF : la messagerie s'ouvre ensuite avec ce message",
+        "Elija dónde guardar el PDF: después se abre el correo con este mensaje",
+    ),
+    (
         "Choisissez une fonction dans la liste.",
         "Elija una función de la lista.",
     ),
@@ -653,6 +657,7 @@ pub static T: &[(&str, &str)] = &[
         "No se puede copiar «{from}»: {e}",
     ),
     ("Copier", "Copiar"),
+    ("Copier le message", "Copiar el mensaje"),
     ("Copier le texte", "Copiar el texto"),
     ("Corail", "Coral"),
     ("Corps de texte", "Cuerpo de texto"),
@@ -682,6 +687,15 @@ pub static T: &[(&str, &str)] = &[
     ("Couleurs", "Colores"),
     ("Couper", "Cortar"),
     ("Courbes", "Líneas"),
+    ("Courriel", "Correo"),
+    (
+        "Courriel prêt : glissez le PDF du dossier ouvert dans le message",
+        "Correo listo: arrastre el PDF de la carpeta abierta al mensaje",
+    ),
+    (
+        "Courriel prêt, avec le PDF en pièce jointe",
+        "Correo listo, con el PDF adjunto",
+    ),
     (
         "Courrier avec objet, montant et mensualité calculée",
         "Carta con asunto, importe y cuota mensual calculada",
@@ -1009,6 +1023,10 @@ pub static T: &[(&str, &str)] = &[
         "Exporter en PDF quand même",
         "Exportar a PDF de todos modos",
     ),
+    (
+        "Exporter le PDF et ouvrir la messagerie",
+        "Exportar el PDF y abrir el correo",
+    ),
     ("Exporter le PDF…", "Exportar el PDF…"),
     (
         "Exporter pour LibreOffice (.odt)",
@@ -1215,6 +1233,10 @@ pub static T: &[(&str, &str)] = &[
         "Importar un extracto bancario…",
     ),
     ("Importer…", "Importar…"),
+    (
+        "Impossible d'ouvrir la messagerie ({e}) : le message est copié, collez-le dans votre courriel",
+        "No se pudo abrir el correo ({e}): el mensaje se ha copiado, péguelo en su correo",
+    ),
     ("Imposée", "Impuesta"),
     (
         "Impression : choisissez l'imprimante, ou Partager pour un PDF",
@@ -1586,6 +1608,7 @@ pub static T: &[(&str, &str)] = &[
     ("Maximum", "Máximo"),
     ("Merci !", "¡Gracias!"),
     ("Message clé", "Mensaje clave"),
+    ("Message copié", "Mensaje copiado"),
     ("Mesurer à nouveau", "Medir de nuevo"),
     ("Mettre sous forme de tableau", "Dar formato como tabla"),
     ("Mettre à jour", "Actualizar"),
@@ -1783,7 +1806,12 @@ pub static T: &[(&str, &str)] = &[
     ("Objectif : {v}", "Objetivo: {v}"),
     ("Objectif de mots", "Objetivo de palabras"),
     ("Objectif de mots…", "Objetivo de palabras…"),
+    ("Objet :", "Asunto:"),
     ("Objet : {kind}", "Objeto: {kind}"),
+    (
+        "Objet et message rédigés d'après le document, destinataire tiré de ses champs",
+        "Asunto y mensaje redactados a partir del documento, destinatario tomado de sus campos",
+    ),
     ("Océan", "Océano"),
     (
         "OpenDocument Texte (.odt) — LibreOffice",
@@ -2677,6 +2705,7 @@ pub static T: &[(&str, &str)] = &[
     ("Zoom sur une zone", "Ampliar una zona"),
     ("[texte](https://exemple.fr)", "[texto](https://ejemplo.es)"),
     ("__souligné__  ~~barré~~", "__subrayado__  ~~tachado~~"),
+    ("adresse du destinataire", "dirección del destinatario"),
     (
         "adresse introuvable : vérifiez la connexion à Internet",
         "dirección no encontrada: compruebe la conexión a Internet",
@@ -3447,6 +3476,7 @@ pub static T: &[(&str, &str)] = &[
         "« {to} » existe déjà : les deux seront fusionnés",
         "«{to}» ya existe: los dos se fusionarán",
     ),
+    ("À :", "Para:"),
     ("À côté de chaque diapositive", "Junto a cada diapositiva"),
     ("À droite", "A la derecha"),
     ("À gauche", "A la izquierda"),
@@ -3579,6 +3609,7 @@ pub static T: &[(&str, &str)] = &[
         "⚡ Remplissage instantané : {n} cellules proposées — Entrée pour accepter, Échap pour annuler",
         "⚡ Relleno rápido: {n} celdas sugeridas — Intro para aceptar, Esc para cancelar",
     ),
+    ("✉ Préparer le courriel…", "✉ Preparar el correo…"),
     ("✉ Publipostage", "✉ Combinar correspondencia"),
     ("✎ Suivi des modifications", "✎ Control de cambios"),
     (

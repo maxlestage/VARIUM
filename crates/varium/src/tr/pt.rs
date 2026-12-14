@@ -519,6 +519,10 @@ pub static T: &[(&str, &str)] = &[
         "Escolha o idioma do documento (Documento → Idioma): as datas, os números, os montantes, a tipografia automática e a revisão seguem as suas regras.",
     ),
     (
+        "Choisissez où enregistrer le PDF : la messagerie s'ouvre ensuite avec ce message",
+        "Escolha onde guardar o PDF: depois o e-mail abre-se com esta mensagem",
+    ),
+    (
         "Choisissez une fonction dans la liste.",
         "Escolha uma função da lista.",
     ),
@@ -650,6 +654,7 @@ pub static T: &[(&str, &str)] = &[
         "Não é possível copiar «{from}»: {e}",
     ),
     ("Copier", "Copiar"),
+    ("Copier le message", "Copiar a mensagem"),
     ("Copier le texte", "Copiar o texto"),
     ("Corail", "Coral"),
     ("Corps de texte", "Corpo de texto"),
@@ -682,6 +687,15 @@ pub static T: &[(&str, &str)] = &[
     ("Couleurs", "Cores"),
     ("Couper", "Cortar"),
     ("Courbes", "Linhas"),
+    ("Courriel", "E-mail"),
+    (
+        "Courriel prêt : glissez le PDF du dossier ouvert dans le message",
+        "E-mail pronto: arraste o PDF da pasta aberta para a mensagem",
+    ),
+    (
+        "Courriel prêt, avec le PDF en pièce jointe",
+        "E-mail pronto, com o PDF em anexo",
+    ),
     (
         "Courrier avec objet, montant et mensualité calculée",
         "Carta com assunto, montante e prestação mensal calculada",
@@ -988,6 +1002,10 @@ pub static T: &[(&str, &str)] = &[
         "Exporter en PDF quand même",
         "Exportar para PDF mesmo assim",
     ),
+    (
+        "Exporter le PDF et ouvrir la messagerie",
+        "Exportar o PDF e abrir o e-mail",
+    ),
     ("Exporter le PDF…", "Exportar o PDF…"),
     (
         "Exporter pour LibreOffice (.odt)",
@@ -1197,6 +1215,10 @@ pub static T: &[(&str, &str)] = &[
         "Importar um extrato bancário…",
     ),
     ("Importer…", "Importar…"),
+    (
+        "Impossible d'ouvrir la messagerie ({e}) : le message est copié, collez-le dans votre courriel",
+        "Não foi possível abrir o e-mail ({e}): a mensagem foi copiada, cole-a no seu e-mail",
+    ),
     ("Imposée", "Imposta"),
     (
         "Impression : choisissez l'imprimante, ou Partager pour un PDF",
@@ -1562,6 +1584,7 @@ pub static T: &[(&str, &str)] = &[
     ("Maximum", "Máximo"),
     ("Merci !", "Obrigado!"),
     ("Message clé", "Mensagem-chave"),
+    ("Message copié", "Mensagem copiada"),
     ("Mesurer à nouveau", "Medir novamente"),
     ("Mettre sous forme de tableau", "Formatar como tabela"),
     ("Mettre à jour", "Atualizar"),
@@ -1750,7 +1773,12 @@ pub static T: &[(&str, &str)] = &[
     ("Objectif : {v}", "Objetivo: {v}"),
     ("Objectif de mots", "Meta de palavras"),
     ("Objectif de mots…", "Meta de palavras…"),
+    ("Objet :", "Assunto:"),
     ("Objet : {kind}", "Objeto: {kind}"),
+    (
+        "Objet et message rédigés d'après le document, destinataire tiré de ses champs",
+        "Assunto e mensagem redigidos a partir do documento, destinatário obtido dos seus campos",
+    ),
     ("Océan", "Oceano"),
     (
         "OpenDocument Texte (.odt) — LibreOffice",
@@ -2635,6 +2663,7 @@ pub static T: &[(&str, &str)] = &[
     ("Zoom sur une zone", "Ampliar uma zona"),
     ("[texte](https://exemple.fr)", "[texto](https://exemplo.pt)"),
     ("__souligné__  ~~barré~~", "__sublinhado__  ~~rasurado~~"),
+    ("adresse du destinataire", "endereço do destinatário"),
     (
         "adresse introuvable : vérifiez la connexion à Internet",
         "endereço não encontrado: verifique a ligação à Internet",
@@ -3408,6 +3437,7 @@ pub static T: &[(&str, &str)] = &[
         "« {to} » existe déjà : les deux seront fusionnés",
         "«{to}» já existe: os dois serão unidos",
     ),
+    ("À :", "Para:"),
     (
         "À côté de chaque diapositive",
         "Ao lado de cada diapositivo",
@@ -3540,6 +3570,7 @@ pub static T: &[(&str, &str)] = &[
         "⚡ Remplissage instantané : {n} cellules proposées — Entrée pour accepter, Échap pour annuler",
         "⚡ Preenchimento relâmpago: {n} células sugeridas — Enter para aceitar, Esc para cancelar",
     ),
+    ("✉ Préparer le courriel…", "✉ Preparar o e-mail…"),
     ("✉ Publipostage", "✉ Impressão em série"),
     ("✎ Suivi des modifications", "✎ Registo de alterações"),
     (
