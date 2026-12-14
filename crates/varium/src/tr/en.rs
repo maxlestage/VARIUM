@@ -2615,8 +2615,8 @@ pub static T: &[(&str, &str)] = &[
         "One file per recipient (ZIP)",
     ),
     (
-        "Un nombre tapé au bout d'une colonne rejoint le total placé dessous (=SOMME(B2:B40) devient =SOMME(B2:B41))",
-        "A number typed at the end of a column joins the total below it (=SUM(B2:B40) becomes =SUM(B2:B41))",
+        "Un nombre tapé au bout d'une colonne, ou juste sous son intitulé, rejoint le total placé dessous (=SOMME(B2:B40) devient =SOMME(B2:B41))",
+        "A number typed at the end of a column, or just under its heading, joins the total below it (=SUM(B2:B40) becomes =SUM(B2:B41))",
     ),
     (
         "Un nombre, par exemple 1 500, 12,5 ou 100 %.",

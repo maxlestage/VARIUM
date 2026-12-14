@@ -18,6 +18,13 @@
 //! - seule une plage d'une seule colonne (ou ligne), d'au moins deux cases, qui
 //!   s'arrête **juste avant** la saisie, est prolongée ; une colonne entière
 //!   (`B:B`) n'a pas besoin de l'être.
+//!
+//! Le total suit aussi l'**intitulé** : un nombre tapé dans la case vide juste
+//! sous l'intitulé d'une liste (une ligne insérée en tête, puis remplie) rejoint
+//! le total placé plus bas, qui partait jusque-là de la valeur suivante. Mêmes
+//! précautions que la relecture ([`Workbook::total_incomplet`]) : un intitulé en
+//! texte juste au-dessus, une année sous un titre reste un intitulé, et la
+//! saisie doit être la **seule** valeur que le total oublie.
 
 use crate::eval::{is_formula, sheet_resolver};
 use crate::format::parse_literal;
@@ -55,11 +62,80 @@ impl Workbook {
         if !etait_vide || is_formula(input) || !matches!(self.value(sheet, at), Value::Number(_)) {
             return Vec::new();
         }
-        let prolonges = self.totaux_a_prolonger(sheet, at);
+        let mut prolonges = self.totaux_a_prolonger(sheet, at);
         for p in &prolonges {
             self.set_input(sheet, p.cellule, &p.apres);
         }
+        // En tête de liste, dans le sens où rien n'a encore été prolongé.
+        for vertical in [true, false] {
+            let deja = prolonges.iter().any(|p| {
+                if vertical {
+                    p.cellule.col == at.col && p.cellule.row > at.row
+                } else {
+                    p.cellule.row == at.row && p.cellule.col > at.col
+                }
+            });
+            if deja {
+                continue;
+            }
+            if let Some(p) = self.total_en_tete(sheet, at, vertical) {
+                self.set_input(sheet, p.cellule, &p.apres);
+                prolonges.push(p);
+            }
+        }
         prolonges
+    }
+
+    /// « Le total suit aussi l'intitulé » : le nombre qu'on vient de poser en
+    /// `at`, sous un intitulé, est-il la seule valeur qu'oublie le total de la
+    /// liste qui commence juste après ? Le total est la première formule sous
+    /// `at` (ou à sa droite), séparée de lui seulement par des nombres et des
+    /// cases vides — un texte en chemin annonce une autre liste.
+    fn total_en_tete(&self, sheet: usize, at: CellRef, vertical: bool) -> Option<TotalProlonge> {
+        let sh = self.sheets.get(sheet)?;
+        let pos = |c: &CellRef| if vertical { c.row } else { c.col };
+        let meme_ligne = |c: &CellRef| {
+            if vertical {
+                c.col == at.col
+            } else {
+                c.row == at.row
+            }
+        };
+        let depart = pos(&at);
+        let mut suivantes: Vec<(&CellRef, &str)> = sh
+            .cells
+            .iter()
+            .filter(|(c, cell)| {
+                meme_ligne(c)
+                    && pos(c) > depart
+                    && pos(c) - depart <= PORTEE
+                    && !cell.input.trim().is_empty()
+            })
+            .map(|(c, cell)| (c, cell.input.as_str()))
+            .collect();
+        suivantes.sort_unstable_by_key(|(c, _)| pos(c));
+        // La valeur juste après la saisie ouvre la liste comptée.
+        let (premiere, _) = suivantes.first()?;
+        if pos(premiere) != depart + 1 {
+            return None;
+        }
+        let mut total = None;
+        for (c, saisie) in suivantes {
+            if is_formula(saisie) {
+                total = Some(*c);
+                break;
+            }
+            if !matches!(self.value(sheet, *c), Value::Number(_)) {
+                return None;
+            }
+        }
+        let total = total?;
+        let t = self.total_incomplet(sheet, total)?;
+        (t.place == PlaceOubli::Debut && t.oubliees == [at]).then(|| TotalProlonge {
+            cellule: total,
+            avant: self.input(sheet, total).to_string(),
+            apres: t.apres,
+        })
     }
 
     /// Totaux que la saisie d'un nombre en `at` prolongerait (sans rien modifier).
@@ -801,6 +877,86 @@ mod tests {
         assert_eq!(wb.prolonger_totaux_vers(0, zone).len(), 1);
         assert_eq!(wb.value(0, c("B7")), Value::Number(750.0));
         assert!(wb.totaux_incomplets(0).is_empty());
+    }
+
+    #[test]
+    fn une_valeur_tapee_sous_l_intitule_rejoint_le_total() {
+        // Ligne insérée sous l'intitulé, puis la valeur tapée : le total suit.
+        let mut wb = depenses();
+        wb.insert_rows(0, 1, 1);
+        assert_eq!(wb.input(0, c("B7")), "=SOMME(B3:B5)");
+        wb.set_input(0, c("A2"), "Loyer");
+        let p = wb.saisir_et_prolonger(0, c("B2"), "700");
+        assert_eq!(
+            p,
+            vec![TotalProlonge {
+                cellule: c("B7"),
+                avant: "=SOMME(B3:B5)".into(),
+                apres: "=SOMME(B2:B5)".into(),
+            }]
+        );
+        assert_eq!(wb.value(0, c("B7")), Value::Number(750.0));
+        assert!(wb.totaux_incomplets(0).is_empty());
+
+        // En ligne : intitulé à gauche, total à droite.
+        let mut wb = Workbook::new();
+        wb.set_input(0, c("A2"), "Ventes");
+        wb.set_input(0, c("C2"), "20");
+        wb.set_input(0, c("D2"), "30");
+        wb.set_input(0, c("E2"), "=SUM($C2:$D2)");
+        let p = wb.saisir_et_prolonger(0, c("B2"), "10");
+        assert_eq!(p.len(), 1);
+        assert_eq!(wb.input(0, c("E2")), "=SUM($B2:$D2)");
+        assert_eq!(wb.value(0, c("E2")), Value::Number(60.0));
+    }
+
+    #[test]
+    fn tete_de_liste_prudente_a_la_saisie() {
+        // Sans intitulé au-dessus (bord de la feuille) : rien.
+        let mut wb = Workbook::new();
+        wb.set_input(0, c("B2"), "12");
+        wb.set_input(0, c("B3"), "30");
+        wb.set_input(0, c("B4"), "=SOMME(B2:B3)");
+        assert!(wb.saisir_et_prolonger(0, c("B1"), "5").is_empty());
+        assert_eq!(wb.input(0, c("B4")), "=SOMME(B2:B3)");
+
+        // Une année sous le titre reste un intitulé.
+        let mut wb = depenses();
+        wb.insert_rows(0, 1, 1);
+        assert!(wb.saisir_et_prolonger(0, c("B2"), "2024").is_empty());
+        assert_eq!(wb.input(0, c("B7")), "=SOMME(B3:B5)");
+
+        // Une case vide entre la saisie et la liste : ce n'est pas la tête.
+        let mut wb = depenses();
+        wb.insert_rows(0, 1, 2);
+        assert_eq!(wb.input(0, c("B8")), "=SOMME(B4:B6)");
+        assert!(wb.saisir_et_prolonger(0, c("B2"), "7").is_empty());
+        assert_eq!(wb.input(0, c("B8")), "=SOMME(B4:B6)");
+
+        // Le total oubliait déjà autre chose : on ne touche à rien.
+        let mut wb = depenses();
+        wb.set_input(0, c("B2"), "");
+        wb.set_input(0, c("B5"), "9");
+        wb.set_input(0, c("B6"), "=SOMME(B3:B4)");
+        assert!(wb.saisir_et_prolonger(0, c("B2"), "1").is_empty());
+        assert_eq!(wb.input(0, c("B6")), "=SOMME(B3:B4)");
+
+        // Un texte entre la saisie et le total : autre liste.
+        let mut wb = Workbook::new();
+        wb.set_input(0, c("B1"), "Montant");
+        wb.set_input(0, c("B3"), "4");
+        wb.set_input(0, c("B4"), "Sous-liste");
+        wb.set_input(0, c("B5"), "=SOMME(B3:B3)");
+        assert!(wb.saisir_et_prolonger(0, c("B2"), "1").is_empty());
+
+        // Un texte ou une formule tapés sous l'intitulé : rien.
+        let mut wb = depenses();
+        wb.insert_rows(0, 1, 1);
+        assert!(wb.saisir_et_prolonger(0, c("B2"), "loyer").is_empty());
+        let mut wb = depenses();
+        wb.insert_rows(0, 1, 1);
+        assert!(wb.saisir_et_prolonger(0, c("B2"), "=1+1").is_empty());
+        assert_eq!(wb.input(0, c("B7")), "=SOMME(B3:B5)");
     }
 
     #[test]

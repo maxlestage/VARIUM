@@ -2723,8 +2723,8 @@ pub static T: &[(&str, &str)] = &[
         "Un file per destinatario (ZIP)",
     ),
     (
-        "Un nombre tapé au bout d'une colonne rejoint le total placé dessous (=SOMME(B2:B40) devient =SOMME(B2:B41))",
-        "Un numero digitato alla fine di una colonna entra nel totale sottostante (=SOMMA(B2:B40) diventa =SOMMA(B2:B41))",
+        "Un nombre tapé au bout d'une colonne, ou juste sous son intitulé, rejoint le total placé dessous (=SOMME(B2:B40) devient =SOMME(B2:B41))",
+        "Un numero digitato alla fine di una colonna, o subito sotto la sua intestazione, entra nel totale sottostante (=SOMMA(B2:B40) diventa =SOMMA(B2:B41))",
     ),
     (
         "Un nombre, par exemple 1 500, 12,5 ou 100 %.",
