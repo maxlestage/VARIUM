@@ -25,6 +25,8 @@ pub(super) struct Etat {
     /// ouverture (le badge ouvre « Détecter les champs »).
     pub badge: Option<usize>,
     pub voix: super::voix::Lecteur,
+    /// Courriel préparé dans « Prêt à envoyer », ouvert dès que le PDF est écrit.
+    pub courriel: Option<varium_core::envoi::Courriel>,
 }
 
 /// Le nom de l'auteur par défaut : celui de la session.

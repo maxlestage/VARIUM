@@ -492,6 +492,10 @@ pub static T: &[(&str, &str)] = &[
         "Choose the document language (Document → Language): dates, numbers, amounts, automatic typography and review follow its rules.",
     ),
     (
+        "Choisissez où enregistrer le PDF : la messagerie s'ouvre ensuite avec ce message",
+        "Choose where to save the PDF: the mail app then opens with this message",
+    ),
+    (
         "Choisissez une fonction dans la liste.",
         "Choose a function from the list.",
     ),
@@ -620,6 +624,7 @@ pub static T: &[(&str, &str)] = &[
         "Cannot copy “{from}”: {e}",
     ),
     ("Copier", "Copy"),
+    ("Copier le message", "Copy the message"),
     ("Copier le texte", "Copy Text"),
     ("Corail", "Coral"),
     ("Corps de texte", "Body Text"),
@@ -646,6 +651,15 @@ pub static T: &[(&str, &str)] = &[
     ("Couleurs", "Colours"),
     ("Couper", "Cut"),
     ("Courbes", "Lines"),
+    ("Courriel", "Email"),
+    (
+        "Courriel prêt : glissez le PDF du dossier ouvert dans le message",
+        "Email ready: drag the PDF from the opened folder into the message",
+    ),
+    (
+        "Courriel prêt, avec le PDF en pièce jointe",
+        "Email ready, with the PDF attached",
+    ),
     (
         "Courrier avec objet, montant et mensualité calculée",
         "Letter with subject, amount and calculated monthly payment",
@@ -946,6 +960,10 @@ pub static T: &[(&str, &str)] = &[
     ("Exporter en HTML…", "Export as HTML…"),
     ("Exporter en PDF", "Export as PDF"),
     ("Exporter en PDF quand même", "Export as PDF anyway"),
+    (
+        "Exporter le PDF et ouvrir la messagerie",
+        "Export the PDF and open the mail app",
+    ),
     ("Exporter le PDF…", "Export PDF…"),
     (
         "Exporter pour LibreOffice (.odt)",
@@ -1143,6 +1161,10 @@ pub static T: &[(&str, &str)] = &[
     ("Importer un relevé bancaire", "Import a bank statement"),
     ("Importer un relevé bancaire…", "Import a bank statement…"),
     ("Importer…", "Import…"),
+    (
+        "Impossible d'ouvrir la messagerie ({e}) : le message est copié, collez-le dans votre courriel",
+        "Could not open the mail app ({e}): the message has been copied, paste it into your email",
+    ),
     ("Imposée", "Fixed"),
     (
         "Impression : choisissez l'imprimante, ou Partager pour un PDF",
@@ -1514,6 +1536,7 @@ pub static T: &[(&str, &str)] = &[
     ("Maximum", "Maximum"),
     ("Merci !", "Thank you!"),
     ("Message clé", "Key message"),
+    ("Message copié", "Message copied"),
     ("Mesurer à nouveau", "Measure again"),
     ("Mettre sous forme de tableau", "Format as table"),
     ("Mettre à jour", "Update"),
@@ -1693,7 +1716,12 @@ pub static T: &[(&str, &str)] = &[
     ("Objectif : {v}", "Objective: {v}"),
     ("Objectif de mots", "Word Goal"),
     ("Objectif de mots…", "Word Goal…"),
+    ("Objet :", "Subject:"),
     ("Objet : {kind}", "Object: {kind}"),
+    (
+        "Objet et message rédigés d'après le document, destinataire tiré de ses champs",
+        "Subject and message written from the document, recipient taken from its fields",
+    ),
     ("Océan", "Ocean"),
     (
         "OpenDocument Texte (.odt) — LibreOffice",
@@ -2554,6 +2582,7 @@ pub static T: &[(&str, &str)] = &[
         "__souligné__  ~~barré~~",
         "__underline__  ~~strikethrough~~",
     ),
+    ("adresse du destinataire", "recipient's address"),
     (
         "adresse introuvable : vérifiez la connexion à Internet",
         "address not found: check the Internet connection",
@@ -3315,6 +3344,7 @@ pub static T: &[(&str, &str)] = &[
         "« {to} » existe déjà : les deux seront fusionnés",
         "“{to}” already exists: the two will be merged",
     ),
+    ("À :", "To:"),
     ("À côté de chaque diapositive", "Next to each slide"),
     ("À droite", "Right"),
     ("À gauche", "Left"),
@@ -3441,6 +3471,7 @@ pub static T: &[(&str, &str)] = &[
         "⚡ Remplissage instantané : {n} cellules proposées — Entrée pour accepter, Échap pour annuler",
         "⚡ Flash Fill: {n} cells suggested — Enter to accept, Esc to cancel",
     ),
+    ("✉ Préparer le courriel…", "✉ Prepare the email…"),
     ("✉ Publipostage", "✉ Mail Merge"),
     ("✎ Suivi des modifications", "✎ Tracking changes"),
     (

@@ -1,21 +1,79 @@
 //! Documents : « Prêt à envoyer… » — un dernier contrôle (champs vides, modifications
 //! ou commentaires jamais traités, remarques de révision) puis l'export en PDF sous un
-//! nom de fichier propre, sans accents ni espaces.
+//! nom de fichier propre, sans accents ni espaces ; et, en un clic, le courriel qui
+//! l'accompagne (destinataire deviné, objet, message dans la langue du document),
+//! ouvert dans la messagerie avec le PDF joint quand le système le permet.
 //!
 //! Sous-module de `app` : il prolonge `VariumApp`.
 
 use egui::{Color32, RichText};
-use varium_core::envoi::{self, Point};
+use varium_core::envoi::{self, Courriel, Point};
 
 use super::{Act, Dialog, Format, VariumApp};
 use crate::tr::tr;
+
+/// Le dialogue « Prêt à envoyer » : le contrôle, puis le courriel une fois demandé.
+pub(super) struct Saisie {
+    pub points: Vec<Point>,
+    pub courriel: Option<Courriel>,
+}
 
 impl VariumApp {
     /// Contrôle le document et ouvre le dialogue.
     pub(super) fn ouvrir_envoi(&mut self) {
         let valeurs = self.effective();
         let points = envoi::controler(&self.source, &valeurs, self.page.langue);
-        self.dialog = Some(Dialog::Envoi(points));
+        self.etat.courriel = None;
+        self.dialog = Some(Dialog::Envoi(Box::new(Saisie {
+            points,
+            courriel: None,
+        })));
+    }
+
+    /// Le courriel proposé pour accompagner le PDF.
+    fn preparer_courriel(&self) -> Courriel {
+        envoi::courriel(
+            &self.title,
+            &self.rendered(),
+            &self.effective(),
+            self.page.langue,
+            &self.nom_envoi("pdf"),
+            &self.auteur(),
+        )
+    }
+
+    /// Après l'export du PDF « prêt à envoyer » : ouvre la messagerie si un courriel
+    /// attend ce fichier.
+    pub(super) fn courriel_apres_export(&mut self, ctx: &egui::Context, path: &std::path::Path) {
+        let est_pdf = path
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("pdf"));
+        if !est_pdf {
+            return;
+        }
+        let Some(c) = self.etat.courriel.take() else {
+            return;
+        };
+        match ouvrir_messagerie(&c, path) {
+            Ok(true) => self.notify(
+                ctx,
+                tr("Courriel prêt, avec le PDF en pièce jointe").to_string(),
+                false,
+            ),
+            Ok(false) => self.notify(
+                ctx,
+                tr("Courriel prêt : glissez le PDF du dossier ouvert dans le message").to_string(),
+                false,
+            ),
+            Err(e) => {
+                ctx.copy_text(texte_a_copier(&c));
+                self.notify(
+                ctx,
+                trf!("Impossible d'ouvrir la messagerie ({e}) : le message est copié, collez-le dans votre courriel", e),
+                true,
+            );
+            }
+        }
     }
 
     /// Le nom de fichier proposé pour l'envoi (publipostage compris).
@@ -28,8 +86,9 @@ impl VariumApp {
         envoi::nom_de_fichier(&titre, extension)
     }
 
-    pub(super) fn envoi_dialogue(&mut self, ui: &mut egui::Ui, points: &[Point]) -> bool {
+    pub(super) fn envoi_dialogue(&mut self, ui: &mut egui::Ui, saisie: &mut Saisie) -> bool {
         let mut garder = true;
+        let points = &saisie.points;
         ui.heading(tr("Prêt à envoyer ?"));
         ui.add_space(4.0);
         if points.is_empty() {
@@ -71,10 +130,63 @@ impl VariumApp {
                 self.queue.push(Act::ExportPropre(Format::Pdf));
                 garder = false;
             }
+            #[cfg(not(target_os = "ios"))]
+            if saisie.courriel.is_none()
+                && ui
+                    .button(tr("✉ Préparer le courriel…"))
+                    .on_hover_text(tr(
+                        "Objet et message rédigés d'après le document, destinataire tiré de ses champs",
+                    ))
+                    .clicked()
+            {
+                saisie.courriel = Some(self.preparer_courriel());
+            }
             if ui.button(tr("Fermer")).clicked() {
                 garder = false;
             }
         });
+        if let Some(c) = &mut saisie.courriel {
+            ui.add_space(8.0);
+            ui.separator();
+            ui.label(RichText::new(tr("Courriel")).strong());
+            egui::Grid::new("envoi_courriel")
+                .num_columns(2)
+                .spacing([8.0, 6.0])
+                .show(ui, |ui| {
+                    ui.label(tr("À :"));
+                    ui.add(
+                        egui::TextEdit::singleline(&mut c.a)
+                            .hint_text(tr("adresse du destinataire"))
+                            .desired_width(360.0),
+                    );
+                    ui.end_row();
+                    ui.label(tr("Objet :"));
+                    ui.add(egui::TextEdit::singleline(&mut c.objet).desired_width(360.0));
+                    ui.end_row();
+                });
+            ui.add(
+                egui::TextEdit::multiline(&mut c.corps)
+                    .desired_rows(8)
+                    .desired_width(440.0),
+            );
+            ui.horizontal(|ui| {
+                if ui
+                    .button(tr("Exporter le PDF et ouvrir la messagerie"))
+                    .on_hover_text(tr(
+                        "Choisissez où enregistrer le PDF : la messagerie s'ouvre ensuite avec ce message",
+                    ))
+                    .clicked()
+                {
+                    self.etat.courriel = Some(c.clone());
+                    self.queue.push(Act::ExportPropre(Format::Pdf));
+                    garder = false;
+                }
+                if ui.button(tr("Copier le message")).clicked() {
+                    ui.ctx().copy_text(texte_a_copier(c));
+                    self.notify(ui.ctx(), tr("Message copié").to_string(), false);
+                }
+            });
+        }
         garder
     }
 }
@@ -101,4 +213,66 @@ fn point_texte(p: &Point) -> String {
             n = n
         ),
     }
+}
+
+/// Objet et message, pour un webmail ou une messagerie qu'on ne sait pas ouvrir.
+fn texte_a_copier(c: &Courriel) -> String {
+    format!("{}\n\n{}", c.objet, c.corps)
+}
+
+/// Ouvre la messagerie sur le courriel. `Ok(true)` : le PDF est joint
+/// automatiquement ; `Ok(false)` : le dossier du PDF est ouvert à côté pour le
+/// glisser dans le message.
+#[cfg(not(target_os = "ios"))]
+fn ouvrir_messagerie(c: &Courriel, pdf: &std::path::Path) -> std::io::Result<bool> {
+    use std::process::Command;
+    // Linux et BSD : xdg-email sait joindre le fichier (Thunderbird, Evolution…).
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        let mut cmd = Command::new("xdg-email");
+        cmd.arg("--utf8")
+            .arg("--subject")
+            .arg(&c.objet)
+            .arg("--body")
+            .arg(&c.corps)
+            .arg("--attach")
+            .arg(pdf);
+        if !c.a.trim().is_empty() {
+            cmd.arg(c.a.trim());
+        }
+        if cmd.spawn().is_ok() {
+            return Ok(true);
+        }
+        Command::new("xdg-open").arg(envoi::mailto(c)).spawn()?;
+        if let Some(dossier) = pdf.parent() {
+            let _ = Command::new("xdg-open").arg(dossier).spawn();
+        }
+        Ok(false)
+    }
+    // macOS : le lien mailto ouvre la messagerie choisie ; le Finder montre le PDF.
+    #[cfg(target_os = "macos")]
+    {
+        Command::new("open").arg(envoi::mailto(c)).spawn()?;
+        let _ = Command::new("open").arg("-R").arg(pdf).spawn();
+        Ok(false)
+    }
+    // Windows : rundll32 transmet le lien sans passer par l'interpréteur (les « & »
+    // restent intacts) ; l'Explorateur sélectionne le PDF.
+    #[cfg(target_os = "windows")]
+    {
+        Command::new("rundll32")
+            .arg("url.dll,FileProtocolHandler")
+            .arg(envoi::mailto(c))
+            .spawn()?;
+        let mut select = std::ffi::OsString::from("/select,");
+        select.push(pdf.as_os_str());
+        let _ = Command::new("explorer").arg(select).spawn();
+        Ok(false)
+    }
+}
+
+/// iPadOS : l'export passe par la feuille de partage, qui propose déjà Mail.
+#[cfg(target_os = "ios")]
+fn ouvrir_messagerie(_c: &Courriel, _pdf: &std::path::Path) -> std::io::Result<bool> {
+    Ok(true)
 }
