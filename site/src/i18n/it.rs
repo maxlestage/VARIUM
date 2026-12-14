@@ -190,7 +190,7 @@ pub const TEXTES: Textes = Textes {
         },
         Item {
             titre: "Modalità relatore",
-            texte: "Il pubblico sul proiettore e per voi le note, la diapositiva successiva, il cronometro, il puntatore laser, la penna e lo zoom.",
+            texte: "Il pubblico sul proiettore e per voi le note, la diapositiva successiva, il cronometro, il puntatore laser, la penna e lo zoom. Il filo conduttore confronta il vostro ritmo con i tempi provati: «50 s di ritardo: la diapositiva 5 può essere vista di corsa», e l'ora di fine stimata.",
         },
         Item {
             titre: "Prova generale",

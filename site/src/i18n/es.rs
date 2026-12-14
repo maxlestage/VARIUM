@@ -190,7 +190,7 @@ pub const TEXTES: Textes = Textes {
         },
         Item {
             titre: "Modo presentador",
-            texte: "El público en el proyector y, para usted, las notas, la diapositiva siguiente, el cronómetro, el puntero láser, el lápiz y el zoom.",
+            texte: "El público en el proyector y, para usted, las notas, la diapositiva siguiente, el cronómetro, el puntero láser, el lápiz y el zoom. El hilo conductor compara su ritmo con el ensayo cronometrado: «50 s de retraso: la diapositiva 5 puede pasarse rápido», y la hora estimada de fin.",
         },
         Item {
             titre: "Ensayo general",

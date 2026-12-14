@@ -72,6 +72,7 @@ mod depuis_document;
 mod depuis_texte;
 mod embellir;
 mod fichier;
+mod fil_rouge;
 mod geometrie;
 mod html;
 mod import;
@@ -100,6 +101,7 @@ pub use depuis_document::deck_from_document;
 pub use depuis_texte::{Closing, deck_from_text};
 pub use embellir::{Design, MAX_SUGGESTIONS, Suggestion, design_suggestions, suggestions};
 pub use fichier::{FORMAT, VERSION};
+pub use fil_rouge::{Allure, FilRouge, Survol};
 pub use geometrie::{
     Anchor, BODY_LINE_HEIGHT, FOOTER_SIZE, Frame, SlideLayoutBoxes, TITLE_LINE_HEIGHT, body_size,
     boxes, footer_frame, number_frame, subtitle_size, title_size,

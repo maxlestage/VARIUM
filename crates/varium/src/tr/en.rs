@@ -1437,6 +1437,10 @@ pub static T: &[(&str, &str)] = &[
         "The document takes this text back (the current state is kept in the history; Ctrl+Z to go back)",
     ),
     (
+        "Le fil rouge : la barre colorée est le temps écoulé, le trait l'endroit où vous en seriez selon le minutage répété.",
+        "The common thread: the coloured bar is the elapsed time, the line where you would be according to the rehearsed timings.",
+    ),
+    (
         "Le graphique est enregistré dans le classeur et réapparaît avec la feuille",
         "The chart is saved in the workbook and reappears with the sheet",
     ),
@@ -2061,6 +2065,10 @@ pub static T: &[(&str, &str)] = &[
     ("Présenter à partir d'ici", "Start Slide Show from Here"),
     ("Prévision", "Forecast"),
     ("Prévoir", "Forecast"),
+    (
+        "Prévu : {total} · fin estimée à {fin}",
+        "Planned: {total} · estimated end at {fin}",
+    ),
     ("Prêt à envoyer ?", "Ready to send?"),
     ("Prêt à envoyer…", "Ready to send…"),
     ("Publipostage", "Mail Merge"),
@@ -3270,6 +3278,19 @@ pub static T: &[(&str, &str)] = &[
         "{c} characters of {a}, starting at position {b}",
     ),
     (
+        "{d} d'avance : prenez votre temps",
+        "{d} ahead: take your time",
+    ),
+    ("{d} de retard", "{d} behind"),
+    (
+        "{d} de retard : la diapositive {n} peut être survolée",
+        "{d} behind: slide {n} can be covered quickly",
+    ),
+    (
+        "{d} de retard : les diapositives {a} et {b} peuvent être survolées",
+        "{d} behind: slides {a} and {b} can be covered quickly",
+    ),
+    (
         "{filled} / {vars} renseignés",
         "{filled} / {vars} filled in",
     ),
@@ -3610,6 +3631,7 @@ pub static T: &[(&str, &str)] = &[
     ("À côté de chaque diapositive", "Next to each slide"),
     ("À droite", "Right"),
     ("À gauche", "Left"),
+    ("À l'heure", "On time"),
     ("À propos de Varium", "About Varium"),
     ("À relancer", "To follow up"),
     ("À voix haute", "Aloud"),

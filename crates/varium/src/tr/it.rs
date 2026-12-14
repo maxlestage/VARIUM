@@ -1506,6 +1506,10 @@ pub static T: &[(&str, &str)] = &[
         "Il documento riprende questo testo (lo stato attuale resta nella cronologia; Ctrl+Z per tornare indietro)",
     ),
     (
+        "Le fil rouge : la barre colorée est le temps écoulé, le trait l'endroit où vous en seriez selon le minutage répété.",
+        "Il filo conduttore: la barra colorata è il tempo trascorso, la linea dove saresti secondo i tempi provati.",
+    ),
+    (
         "Le graphique est enregistré dans le classeur et réapparaît avec la feuille",
         "Il grafico viene salvato nella cartella e riappare con il foglio",
     ),
@@ -2142,6 +2146,10 @@ pub static T: &[(&str, &str)] = &[
     ("Présenter à partir d'ici", "Proietta da qui"),
     ("Prévision", "Previsione"),
     ("Prévoir", "Prevedi"),
+    (
+        "Prévu : {total} · fin estimée à {fin}",
+        "Previsto: {total} · fine stimata alle {fin}",
+    ),
     ("Prêt à envoyer ?", "Pronto per l'invio?"),
     ("Prêt à envoyer…", "Pronto per l'invio…"),
     ("Publipostage", "Stampa in serie"),
@@ -3396,6 +3404,19 @@ pub static T: &[(&str, &str)] = &[
         "{c} caratteri di {a}, a partire dalla posizione {b}",
     ),
     (
+        "{d} d'avance : prenez votre temps",
+        "{d} di anticipo: prenditi il tuo tempo",
+    ),
+    ("{d} de retard", "{d} di ritardo"),
+    (
+        "{d} de retard : la diapositive {n} peut être survolée",
+        "{d} di ritardo: la diapositiva {n} può essere vista di corsa",
+    ),
+    (
+        "{d} de retard : les diapositives {a} et {b} peuvent être survolées",
+        "{d} di ritardo: le diapositive {a} e {b} possono essere viste di corsa",
+    ),
+    (
         "{filled} / {vars} renseignés",
         "{filled} / {vars} compilati",
     ),
@@ -3736,6 +3757,7 @@ pub static T: &[(&str, &str)] = &[
     ("À côté de chaque diapositive", "Accanto a ogni diapositiva"),
     ("À droite", "A destra"),
     ("À gauche", "A sinistra"),
+    ("À l'heure", "In orario"),
     ("À propos de Varium", "Informazioni su Varium"),
     ("À relancer", "Da sollecitare"),
     ("À voix haute", "Ad alta voce"),
