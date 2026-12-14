@@ -25,6 +25,8 @@ pub(super) struct Suivi {
     pub montrer_clos: bool,
     /// Le ton du courriel préparé (celui que propose la relance graduée au départ).
     pub ton: Ton,
+    /// « Réglée quand ? » : la date de règlement en cours de choix (ISO).
+    pub reglement: Option<String>,
 }
 
 /// Le nom d'un ton de relance.
@@ -114,6 +116,30 @@ pub(crate) fn habitude_texte(e: &Envoi, h: relance::Habitude) -> String {
     }
 }
 
+/// « Le client qui ralentit » : retard inhabituel pour ce client, ou délais de
+/// règlement qui s'allongent ; `None` si rien ne sort de l'ordinaire.
+pub(crate) fn alerte(envois: &[Envoi], e: &Envoi, aujourdhui: Jour) -> Option<String> {
+    if e.clos {
+        return None;
+    }
+    if let Some(h) = relance::retard_inhabituel(envois, e, aujourdhui) {
+        return Some(trf!(
+            "retard inhabituel : {client} règle d'habitude en {n} jours",
+            client = e.client,
+            n = h.jours
+        ));
+    }
+    relance::ralentit(envois, e).map(|[a, b, c]| {
+        trf!(
+            "{client} paie de plus en plus tard ({a} → {b} → {c} jours)",
+            client = e.client,
+            a,
+            b,
+            c
+        )
+    })
+}
+
 impl VariumApp {
     /// Les envois en attente au-delà des quinze jours ordinaires mais dont le client
     /// règle d'habitude plus tard, pour l'accueil : (indice, « Marc règle d'habitude
@@ -141,7 +167,11 @@ impl VariumApp {
             .into_iter()
             .map(|i| {
                 let e = &self.prefs.relances[i];
-                (i, question(e), details(e, j))
+                let mut d = details(e, j);
+                if let Some(a) = alerte(&self.prefs.relances, e, j) {
+                    d = format!("{d} · ⚠ {a}");
+                }
+                (i, question(e), d)
             })
             .collect()
     }
@@ -162,6 +192,7 @@ impl VariumApp {
             courriel,
             montrer_clos: false,
             ton,
+            reglement: None,
         })));
     }
 
@@ -297,6 +328,7 @@ impl VariumApp {
             });
         if let Some(i) = choix {
             s.choisi = Some(i);
+            s.reglement = None;
             s.ton = relance::ton(&self.prefs.relances[i]);
             s.courriel = Some(self.courriel_de_relance(i, s.ton));
         }
@@ -316,6 +348,17 @@ impl VariumApp {
         let e = self.prefs.relances[i].clone();
         ui.label(RichText::new(question(&e)).size(17.0).strong());
         ui.label(RichText::new(details(&e, aujourdhui)).weak());
+        // Le client qui ralentit : un changement d'habitude se signale tôt.
+        if let Some(a) = alerte(&self.prefs.relances, &e, aujourdhui) {
+            ui.label(
+                RichText::new(format!("⚠ {a}"))
+                    .color(Color32::from_rgb(200, 120, 20))
+                    .strong(),
+            )
+            .on_hover_text(tr(
+                "Un client d'habitude ponctuel qui tarde, ou qui paie de plus en plus tard, traverse parfois une difficulté de trésorerie : un appel aimable vaut souvent mieux qu'un rappel écrit.",
+            ));
+        }
         // Le bon moment pour relancer : ce que l'on sait des habitudes du client.
         if let Some(h) = relance::habitude(&self.prefs.relances, &e) {
             let mut texte = format!("💡 {}", habitude_texte(&e, h));
@@ -436,8 +479,68 @@ impl VariumApp {
                 garder = false;
             }
         });
+        // « Réglée quand ? » : le virement arrive souvent avant qu'on y pense.
+        if !e.clos
+            && let Some(date) = &mut s.reglement
+        {
+            let mut valider = false;
+            let mut annuler = false;
+            ui.horizontal_wrapped(|ui| {
+                ui.label(match e.genre {
+                    Genre::Facture => tr("Réglée le :"),
+                    Genre::Devis => tr("Réponse reçue le :"),
+                });
+                for (nom, jours) in [
+                    (tr("Aujourd'hui"), 0),
+                    (tr("Hier"), 1),
+                    (tr("Il y a une semaine"), 7),
+                ] {
+                    let iso = aujourdhui.plus(-jours).iso();
+                    if ui.selectable_label(*date == iso, nom).clicked() {
+                        *date = iso;
+                    }
+                }
+                if let Ok(mut d) = date.parse::<jiff::civil::Date>() {
+                    let avant = d;
+                    ui.add(
+                        egui_extras::DatePickerButton::new(&mut d)
+                            .id_salt("relance_reglement")
+                            .format("%d/%m/%Y")
+                            .calendar_week(false),
+                    );
+                    if d != avant {
+                        *date = d.to_string();
+                    }
+                }
+                if ui.button(tr("✔ Valider")).clicked() {
+                    valider = true;
+                }
+                if ui.button(tr("Annuler")).clicked() {
+                    annuler = true;
+                }
+            });
+            ui.label(
+                RichText::new(tr(
+                    "La date sert à apprendre le délai habituel du client : le premier rappel de ses prochaines factures s'y cale.",
+                ))
+                .small()
+                .weak(),
+            );
+            if valider {
+                let jour = Jour::depuis_iso(date).unwrap_or(aujourdhui);
+                self.prefs.relances[i].regler_le(jour, aujourdhui);
+                s.choisi = None;
+                s.courriel = None;
+                s.reglement = None;
+                return garder;
+            }
+            if annuler {
+                s.reglement = None;
+            }
+        }
         ui.horizontal_wrapped(|ui| {
             if !e.clos
+                && s.reglement.is_none()
                 && ui
                     .button(match e.genre {
                         Genre::Facture => tr("✔ Facture réglée"),
@@ -448,9 +551,7 @@ impl VariumApp {
                     ))
                     .clicked()
             {
-                self.prefs.relances[i].regler(aujourdhui);
-                s.choisi = None;
-                s.courriel = None;
+                s.reglement = Some(aujourdhui.iso());
             }
             if !e.clos && ui.button(tr("⏰ Rappeler dans 7 jours")).clicked() {
                 self.prefs.relances[i].reporter(aujourdhui, 7);
