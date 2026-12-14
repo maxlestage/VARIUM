@@ -508,6 +508,60 @@ pub fn intelligents() -> Vec<Intelligent> {
 mod tests {
     use super::*;
 
+    /// Les modèles Facture et Devis fournis sont reconnus pour la relance, avec leur
+    /// numéro, leur client et le total TTC calculé par formule.
+    #[test]
+    fn facture_et_devis_suivis_pour_la_relance() {
+        use varium_core::relance::{self, Genre, Jour};
+        for (nom, genre) in [("Facture", Genre::Facture), ("Devis", Genre::Devis)] {
+            let t = ALL.iter().find(|t| t.name == nom).unwrap();
+            let p = t.project();
+            let docs = vec![varium_core::export::prepare(
+                &p.source,
+                &p.values(),
+                &p.page,
+            )];
+            let texte = varium_core::export::text(&docs);
+            let e = relance::suivre(
+                &p.title,
+                &texte,
+                &p.values(),
+                p.page.langue,
+                "",
+                "",
+                Jour::depuis_iso("2026-12-14").unwrap(),
+            )
+            .unwrap_or_else(|| panic!("{nom} non reconnu"));
+            assert_eq!(e.genre, genre, "{nom}");
+            assert!(!e.numero.is_empty(), "{nom} : numéro");
+            assert!(!e.client.is_empty(), "{nom} : client");
+            assert!(!e.montant.is_empty(), "{nom} : montant");
+            if genre == Genre::Facture {
+                assert_eq!(e.montant, "1764.00", "{texte}");
+            }
+        }
+        // La lettre ordinaire ne l'est pas.
+        let p = ALL[0].project();
+        let docs = vec![varium_core::export::prepare(
+            &p.source,
+            &p.values(),
+            &p.page,
+        )];
+        let texte = varium_core::export::text(&docs);
+        assert!(
+            relance::suivre(
+                &p.title,
+                &texte,
+                &p.values(),
+                p.page.langue,
+                "",
+                "",
+                Jour(0)
+            )
+            .is_none()
+        );
+    }
+
     #[test]
     fn galerie_enregistrer_relire_supprimer() {
         let dir = std::env::temp_dir().join(format!("varium-modeles-{}", std::process::id()));

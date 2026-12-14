@@ -41,6 +41,8 @@ mod mise_en_forme;
 mod modeles;
 #[path = "doc_publipostage.rs"]
 mod publipostage;
+#[path = "doc_relance.rs"]
+mod relance;
 #[path = "doc_renvois.rs"]
 mod renvois;
 #[path = "doc_revision.rs"]
@@ -119,6 +121,8 @@ pub enum Act {
     DetectFields,
     /// « Prêt à envoyer… » : contrôle puis PDF au nom propre.
     PretAEnvoyer,
+    /// « Relances… » : factures et devis envoyés, à relancer.
+    Relances,
     /// Export sous un nom de fichier propre (sans accents ni espaces).
     ExportPropre(Format),
     ToggleAutocorrect,
@@ -270,6 +274,8 @@ struct Prefs {
     suivi: bool,
     /// Les exports gardent les marques de révision (sinon : version finale).
     export_marques: bool,
+    /// Factures et devis envoyés par courriel, suivis pour la relance.
+    relances: Vec<varium_core::relance::Envoi>,
 }
 
 impl Default for Prefs {
@@ -290,6 +296,7 @@ impl Default for Prefs {
             auteur: String::new(),
             suivi: false,
             export_marques: false,
+            relances: Vec::new(),
         }
     }
 }
@@ -335,6 +342,8 @@ enum Dialog {
     Detection(detection::DetectionSaisie),
     /// « Prêt à envoyer ? » (points relevés).
     Envoi(Box<envoi::Saisie>),
+    /// « Relances » : les envois suivis et le courriel de relance.
+    Relances(Box<relance::Suivi>),
     /// « Commenter la sélection » (texte du commentaire).
     Commentaire(String),
     /// « Créer un modèle à partir de ce document ».
@@ -1025,10 +1034,12 @@ impl VariumApp {
             Act::Export(f) => {
                 // Un export ordinaire n'ouvre pas la messagerie préparée puis abandonnée.
                 self.etat.courriel = None;
+                self.etat.suivi = None;
                 self.export(ctx, f, false);
             }
             Act::ExportPropre(f) => self.export(ctx, f, true),
             Act::PretAEnvoyer => self.ouvrir_envoi(),
+            Act::Relances => self.ouvrir_relances(None),
             Act::Print => {
                 let html = export::html(&self.title, &self.rendered(), &self.page);
                 self.io
@@ -1416,6 +1427,7 @@ impl VariumApp {
             self.item(ui, tr("Enregistrer"), Act::Save);
             self.item(ui, tr("Enregistrer sous…"), Act::SaveAs);
             self.item(ui, tr("Prêt à envoyer…"), Act::PretAEnvoyer);
+            self.item(ui, tr("Relances…"), Act::Relances);
             ui.menu_button(tr("Exporter"), |ui| {
                 self.item(ui, tr("PDF (.pdf)"), Act::Export(Format::Pdf));
                 self.item(
@@ -3616,6 +3628,7 @@ impl VariumApp {
                 Dialog::Qr(saisie) => keep = self.qr_dialogue(ui, saisie),
                 Dialog::Detection(saisie) => keep = self.detection_dialogue(ui, saisie),
                 Dialog::Envoi(saisie) => keep = self.envoi_dialogue(ui, saisie),
+                Dialog::Relances(s) => keep = self.relances_dialogue(ui, s),
                 Dialog::Commentaire(texte) => keep = self.commentaire_dialogue(ui, texte),
                 Dialog::Decouper(d) => keep = self.decoupe_dialogue(ui, d),
                 Dialog::Assistant(a) => keep = self.assistant_dialogue(ui, a),
@@ -4758,6 +4771,7 @@ fn act_label(a: Act) -> &'static str {
         Act::Export(Format::Odt) => tr("Exporter pour LibreOffice (.odt)"),
         Act::Export(Format::Pdf) => tr("Exporter en PDF"),
         Act::PretAEnvoyer => tr("Prêt à envoyer…"),
+        Act::Relances => tr("Relances…"),
         Act::Export(_) | Act::ExportPropre(_) => tr("Exporter"),
         Act::Print => tr("Imprimer"),
         Act::Undo => tr("Annuler"),
@@ -4830,6 +4844,7 @@ pub fn native_menus(b: &mut crate::menubar::Builder) -> muda::Result<Vec<muda::S
             &b.item(tr("Enregistrer sous…"), Act::SaveAs, Some("Cmd+Shift+S")),
             &sep(),
             &export,
+            &b.item(tr("Relances…"), Act::Relances, None),
             &b.item(tr("Publipostage…"), Act::Merge, None),
             &sep(),
             &b.item(
@@ -5020,7 +5035,7 @@ impl VariumApp {
         let format = n_("Format");
         let affichage = n_("Affichage");
         let aide = n_("Aide");
-        let list: [(Act, &'static str, &'static str); 69] = [
+        let list: [(Act, &'static str, &'static str); 70] = [
             (Act::New, n_("Nouveau document"), fichier),
             (Act::Templates, n_("Nouveau à partir d'un modèle…"), fichier),
             (Act::Open, n_("Ouvrir…"), fichier),
@@ -5116,6 +5131,7 @@ impl VariumApp {
             (Act::Goal, n_("Objectif de mots…"), affichage),
             (Act::DetectFields, n_("Détecter les champs…"), n_("Outils")),
             (Act::PretAEnvoyer, n_("Prêt à envoyer…"), fichier),
+            (Act::Relances, n_("Relances…"), fichier),
             (
                 Act::FillForm,
                 n_("Remplir comme un formulaire"),

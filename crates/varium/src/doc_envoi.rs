@@ -16,6 +16,10 @@ use crate::tr::tr;
 pub(super) struct Saisie {
     pub points: Vec<Point>,
     pub courriel: Option<Courriel>,
+    /// Une facture ou un devis : proposer une relance s'il reste sans réponse.
+    pub suivre: bool,
+    /// L'envoi à suivre (calculé avec le courriel).
+    pub envoi: Option<varium_core::relance::Envoi>,
 }
 
 impl VariumApp {
@@ -24,9 +28,12 @@ impl VariumApp {
         let valeurs = self.effective();
         let points = envoi::controler(&self.source, &valeurs, self.page.langue);
         self.etat.courriel = None;
+        self.etat.suivi = None;
         self.dialog = Some(Dialog::Envoi(Box::new(Saisie {
             points,
             courriel: None,
+            suivre: true,
+            envoi: None,
         })));
     }
 
@@ -56,6 +63,7 @@ impl VariumApp {
         let Some(c) = self.etat.courriel.take() else {
             return;
         };
+        let suivi = self.etat.suivi.take();
         match ouvrir_messagerie(&c, path) {
             Ok(true) => self.notify(
                 ctx,
@@ -75,6 +83,9 @@ impl VariumApp {
                 true,
             );
             }
+        }
+        if let Some(e) = suivi {
+            self.suivre_envoi(e);
         }
     }
 
@@ -141,7 +152,9 @@ impl VariumApp {
                     ))
                     .clicked()
             {
-                saisie.courriel = Some(self.preparer_courriel());
+                let c = self.preparer_courriel();
+                saisie.envoi = self.envoi_a_suivre(&c.a);
+                saisie.courriel = Some(c);
             }
             if ui.button(tr("Fermer")).clicked() {
                 garder = false;
@@ -171,6 +184,22 @@ impl VariumApp {
                     .desired_rows(8)
                     .desired_width(440.0),
             );
+            // Une facture ou un devis : la relance est proposée plus tard.
+            if let Some(e) = &saisie.envoi {
+                let libelle = match e.genre {
+                    varium_core::relance::Genre::Facture => trf!(
+                        "🔔 Me proposer de relancer si la facture n'est pas réglée dans {n} jours",
+                        n = varium_core::relance::DELAI
+                    ),
+                    varium_core::relance::Genre::Devis => trf!(
+                        "🔔 Me proposer de relancer si le devis reste sans réponse dans {n} jours",
+                        n = varium_core::relance::DELAI
+                    ),
+                };
+                ui.checkbox(&mut saisie.suivre, libelle).on_hover_text(tr(
+                    "L'accueil vous le rappellera, avec le courriel de relance déjà rédigé (Fichier → Relances…)",
+                ));
+            }
             ui.horizontal(|ui| {
                 if ui
                     .button(tr("Exporter le PDF et ouvrir la messagerie"))
@@ -180,6 +209,18 @@ impl VariumApp {
                     .clicked()
                 {
                     self.etat.courriel = Some(c.clone());
+                    self.etat.suivi = saisie
+                        .envoi
+                        .clone()
+                        .filter(|_| saisie.suivre)
+                        .map(|mut e| {
+                            // L'adresse a pu être corrigée à la main.
+                            if e.a != c.a.trim() {
+                                e.a = c.a.trim().to_string();
+                                e.client = varium_core::relance::client(&self.effective(), &e.a);
+                            }
+                            e
+                        });
                     self.queue.push(Act::ExportPropre(Format::Pdf));
                     garder = false;
                 }

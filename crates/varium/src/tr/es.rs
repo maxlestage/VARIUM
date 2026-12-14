@@ -288,6 +288,10 @@ pub static T: &[(&str, &str)] = &[
         "Aucun dictionnaire {lang} sur cet ordinateur.",
         "No hay ningún diccionario de {lang} en este equipo.",
     ),
+    (
+        "Aucun envoi suivi pour l'instant. Envoyez une facture ou un devis avec Fichier → Prêt à envoyer… puis « Préparer le courriel ».",
+        "Todavía no hay envíos en seguimiento. Envíe una factura o un presupuesto con Archivo → Listo para enviar… y luego «Preparar el correo».",
+    ),
     ("Aucun fichier produit", "No se ha generado ningún archivo"),
     (
         "Aucun fichier récent : les fichiers que vous ouvrez ou enregistrez apparaîtront ici.",
@@ -692,6 +696,7 @@ pub static T: &[(&str, &str)] = &[
     ("Couper", "Cortar"),
     ("Courbes", "Líneas"),
     ("Courriel", "Correo"),
+    ("Courriel de relance prêt", "Correo de recordatorio listo"),
     (
         "Courriel prêt : glissez le PDF du dossier ouvert dans le message",
         "Correo listo: arrastre el PDF de la carpeta abierta al mensaje",
@@ -1316,6 +1321,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Justifier", "Justificar"),
     ("Justifié", "Justificado"),
+    (
+        "L'accueil vous le rappellera, avec le courriel de relance déjà rédigé (Fichier → Relances…)",
+        "El inicio se lo recordará, con el correo de recordatorio ya redactado (Archivo → Recordatorios…)",
+    ),
     ("L'aperçu apparaît ici.", "La vista previa aparece aquí."),
     (
         "L'état actuel du document est gardé dans l'historique sous ce nom, et ne sera jamais effacé automatiquement.",
@@ -1338,6 +1347,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "La feuille ne contient pas encore de données à interroger.",
         "La hoja aún no contiene datos que consultar.",
+    ),
+    (
+        "La lettre « Relance de facture », déjà remplie avec les champs de la facture : vérifiez les réponses",
+        "La carta «Recordatorio de factura», ya rellenada con los campos de la factura: revise las respuestas",
     ),
     (
         "La ligne en cours reste au milieu de l'écran",
@@ -1404,6 +1417,14 @@ pub static T: &[(&str, &str)] = &[
     (
         "Le classeur se relit tout seul : rien à signaler.",
         "El libro se revisa solo: nada que señalar.",
+    ),
+    (
+        "Le courriel de relance est déjà rédigé : vérifiez-le, puis envoyez-le",
+        "El correo de recordatorio ya está redactado: revíselo y envíelo",
+    ),
+    (
+        "Le courriel de relance s'ouvre dans votre messagerie ; le prochain rappel est repoussé",
+        "El correo de recordatorio se abre en su programa de correo; el próximo aviso se aplaza",
     ),
     (
         "Le diaporama en une image animée, avec ses transitions : pour un message, un site ou un réseau social.",
@@ -1490,6 +1511,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Les doigts font défiler et naviguer ; seul l'Apple Pencil dessine (signature, encre du diaporama)",
         "Los dedos desplazan y navegan; solo el Apple Pencil dibuja (firma, tinta de la presentación)",
+    ),
+    (
+        "Les factures et devis envoyés avec « Prêt à envoyer » sont suivis : Varium propose de relancer {n} jours plus tard.",
+        "Las facturas y presupuestos enviados con «Listo para enviar» quedan en seguimiento: Varium propone un recordatorio {n} días después.",
     ),
     (
         "Les lignes au-dessus et les colonnes à gauche de la cellule active restent visibles",
@@ -1685,6 +1710,10 @@ pub static T: &[(&str, &str)] = &[
         "Montrer la bonne réponse dans les exports",
         "Mostrar la respuesta correcta en las exportaciones",
     ),
+    (
+        "Montrer les affaires réglées",
+        "Mostrar los asuntos resueltos",
+    ),
     ("Monétaire", "Moneda"),
     ("Monétaire (€)", "Moneda (€)"),
     ("Mot-clé", "Palabra clave"),
@@ -1716,6 +1745,10 @@ pub static T: &[(&str, &str)] = &[
         "No volver a mostrar la sugerencia en la barra de estado para este libro.",
     ),
     ("Ne plus proposer", "No volver a proponer"),
+    (
+        "Ne plus proposer de relance pour cet envoi",
+        "No proponer más recordatorios para este envío",
+    ),
     (
         "Ne plus signaler ce mot dans ce document",
         "No volver a señalar esta palabra en este documento",
@@ -2015,6 +2048,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Proportions d'origine", "Proporciones originales"),
     ("Précédent", "Anterior"),
+    ("Préparer la relance", "Preparar el recordatorio"),
     ("Présentation", "Presentación"),
     (
         "Présentation (Varium, Impress, PowerPoint)",
@@ -2086,6 +2120,12 @@ pub static T: &[(&str, &str)] = &[
     ("Redémarrer après inactivité", "Reiniciar tras inactividad"),
     ("Rejouer en boucle", "Repetir en bucle"),
     (
+        "Relancer {client} pour {doc} ?",
+        "¿Recordar a {client} {doc}?",
+    ),
+    ("Relances", "Recordatorios"),
+    ("Relances…", "Recordatorios…"),
+    (
         "Relecture automatique en pause (très grand classeur)",
         "Revisión automática en pausa (libro muy grande)",
     ),
@@ -2146,6 +2186,10 @@ pub static T: &[(&str, &str)] = &[
         "Quita el comentario y conserva el texto",
     ),
     ("Retirer", "Quitar"),
+    (
+        "Retirer cet envoi de la liste",
+        "Quitar este envío de la lista",
+    ),
     ("Retirer l'objectif", "Quitar el objetivo"),
     ("Retirer la contrainte", "Quitar la restricción"),
     ("Retirer la réponse", "Quitar la respuesta"),
@@ -2304,6 +2348,7 @@ pub static T: &[(&str, &str)] = &[
         "Control de cambios desactivado",
     ),
     ("Suivre les modifications", "Control de cambios"),
+    ("Suivre à nouveau", "Volver a seguir"),
     ("Suppr", "Supr"),
     ("Suppression", "Eliminación"),
     ("Supprimer", "Eliminar"),
@@ -2671,6 +2716,10 @@ pub static T: &[(&str, &str)] = &[
         "Varium se cerró sin que «{title}» se guardara. Existe una copia de seguridad automática más reciente.",
     ),
     (
+        "Varium vous proposera de relancer {client} le {date}",
+        "Varium le propondrá recordárselo a {client} el {date}",
+    ),
+    (
         "Varium vous prévient pendant la saisie, avant même de valider, si une modification ailleurs dans le classeur ferait franchir cette limite.",
         "Varium le avisa mientras escribe, antes incluso de validar, si un cambio en otra parte del libro superaría este límite.",
     ),
@@ -2769,6 +2818,7 @@ pub static T: &[(&str, &str)] = &[
     ("dossier de Varium", "carpeta de Varium"),
     ("double", "doble"),
     ("droite", "derecho"),
+    ("déjà relancé {n} fois", "ya recordado {n} vez/veces"),
     (
         "délai dépassé (connexion trop lente ?)",
         "tiempo de espera agotado (¿conexión demasiado lenta?)",
@@ -2778,6 +2828,7 @@ pub static T: &[(&str, &str)] = &[
     ("entier", "entero"),
     ("entre", "entre"),
     ("entre {min} et {max}", "entre {min} y {max}"),
+    ("envoyé il y a {n} jours", "enviado hace {n} días"),
     ("espace insécable", "espacio de no separación"),
     ("espagnol", "español"),
     ("et", "y"),
@@ -2848,6 +2899,8 @@ pub static T: &[(&str, &str)] = &[
         "la date du jour, automatiquement",
         "la fecha de hoy, automáticamente",
     ),
+    ("la facture", "la factura"),
+    ("la facture n° {n}", "la factura n.º {n}"),
     ("la page", "la página"),
     (
         "la réponse n° {n} du quiz est vide.",
@@ -2863,6 +2916,8 @@ pub static T: &[(&str, &str)] = &[
     ("le contenu", "el contenido"),
     ("le contraire de {a}", "lo contrario de {a}"),
     ("le dernier caractère de {a}", "el último carácter de {a}"),
+    ("le devis", "el presupuesto"),
+    ("le devis n° {n}", "el presupuesto n.º {n}"),
     ("le document", "el documento"),
     ("le document actuel", "el documento actual"),
     ("le jour de {a}", "el día de {a}"),
@@ -2982,6 +3037,7 @@ pub static T: &[(&str, &str)] = &[
     ("prénom, montant, date_rdv…", "nombre, importe, fecha_cita…"),
     ("quantité * prix_unitaire", "cantidad * precio_unitario"),
     ("racine carrée de {a}", "raíz cuadrada de {a}"),
+    ("rappel le {date}", "aviso el {date}"),
     (
         "recherche de {a} dans la première colonne de {b}, et valeur de la colonne {c}",
         "búsqueda de {a} en la primera columna de {b}, y valor de la columna {c}",
@@ -3004,6 +3060,7 @@ pub static T: &[(&str, &str)] = &[
         "resto de dividir {a} entre {b}",
     ),
     ("retouches", "retoques"),
+    ("réglé", "resuelto"),
     ("saison de {m} pas", "estación de {m} pasos"),
     ("sans saison", "sin estacionalidad"),
     ("saut de page (Ctrl+Entrée)", "salto de página (Ctrl+Intro)"),
@@ -3513,6 +3570,7 @@ pub static T: &[(&str, &str)] = &[
     ("À droite", "A la derecha"),
     ("À gauche", "A la izquierda"),
     ("À propos de Varium", "Acerca de Varium"),
+    ("À relancer", "Por recordar"),
     ("À voix haute", "En voz alta"),
     ("Échap", "Esc"),
     ("Échelle de couleurs", "Escala de colores"),
@@ -3609,6 +3667,7 @@ pub static T: &[(&str, &str)] = &[
         "… (300 premières remarques)",
         "… (primeras 300 observaciones)",
     ),
+    ("… et {n} autre(s)", "… y {n} más"),
     ("←, Retour arrière", "←, Retroceso"),
     (
         "↑ ↓ pour choisir · Entrée pour lancer · Échap pour fermer",
@@ -3620,6 +3679,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("→, Espace, Entrée", "→, Espacio, Intro"),
     ("↺ Remettre à zéro", "↺ Poner a cero"),
+    ("⏰ Rappeler dans 7 jours", "⏰ Recordármelo en 7 días"),
     (
         "⏱ Diapositive : {diapo}   Total : {total}   (Échap pour terminer)",
         "⏱ Diapositiva: {diapo}   Total: {total}   (Esc para terminar)",
@@ -3641,6 +3701,7 @@ pub static T: &[(&str, &str)] = &[
         "⚡ Remplissage instantané : {n} cellules proposées — Entrée pour accepter, Échap pour annuler",
         "⚡ Relleno rápido: {n} celdas sugeridas — Intro para aceptar, Esc para cancelar",
     ),
+    ("✉ Ouvrir la messagerie", "✉ Abrir el correo"),
     ("✉ Préparer le courriel…", "✉ Preparar el correo…"),
     ("✉ Publipostage", "✉ Combinar correspondencia"),
     ("✎ Suivi des modifications", "✎ Control de cambios"),
@@ -3658,7 +3719,12 @@ pub static T: &[(&str, &str)] = &[
         "✔ Ninguna fórmula usa esta celda: modificarla no cambiará nada más.",
     ),
     ("✔ Aucune ligne en double.", "✔ No hay filas duplicadas."),
+    (
+        "✔ Devis accepté ou refusé",
+        "✔ Presupuesto aceptado o rechazado",
+    ),
     ("✔ Dictionnaire {locale}", "✔ Diccionario {locale}"),
+    ("✔ Facture réglée", "✔ Factura pagada"),
     (
         "✔ Respecté en ce moment : {regle_txt}",
         "✔ Respetado ahora mismo: {regle_txt}",
@@ -3706,10 +3772,12 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("💬 Commenter la sélection", "💬 Comentar la selección"),
     ("📂 Choisir un fichier CSV…", "📂 Elegir un archivo CSV…"),
+    ("📂 Ouvrir le document", "📂 Abrir el documento"),
     ("📅 Aujourd'hui", "📅 Hoy"),
     ("📅 Date du jour", "📅 Fecha de hoy"),
     ("📊 Graphique", "📊 Gráfico"),
     ("📊 Insérer avec un graphique", "📊 Insertar con un gráfico"),
+    ("📝 Lettre de relance…", "📝 Carta de recordatorio…"),
     ("📝 Remplir le formulaire", "📝 Rellenar el formulario"),
     ("🔊 Phrase {i} sur {n}", "🔊 Frase {i} de {n}"),
     (
@@ -3720,9 +3788,18 @@ pub static T: &[(&str, &str)] = &[
         "🔍 Zoom ×2 — Z ou Échap pour revenir",
         "🔍 Zoom ×2 — Z o Esc para volver",
     ),
+    (
+        "🔔 Me proposer de relancer si la facture n'est pas réglée dans {n} jours",
+        "🔔 Proponerme un recordatorio si la factura no se paga en {n} días",
+    ),
+    (
+        "🔔 Me proposer de relancer si le devis reste sans réponse dans {n} jours",
+        "🔔 Proponerme un recordatorio si el presupuesto sigue sin respuesta en {n} días",
+    ),
     ("🖥 Présentateur", "🖥 Presentador"),
     ("🖼 Image", "🖼 Imagen"),
     ("🖼 Image…", "🖼 Imagen…"),
+    ("🗑 Ne plus suivre", "🗑 Dejar de seguir"),
     ("🗑 Supprimer", "🗑 Eliminar"),
     ("🛡 Garde-fou : {regle}", "🛡 Salvaguarda: {regle}"),
     (

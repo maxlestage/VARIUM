@@ -45,6 +45,15 @@ impl Assistant {
             focus: true,
         }
     }
+
+    /// L'assistant avec des réponses déjà proposées (lettre de relance remplie
+    /// d'après la facture) : il suffit de les vérifier.
+    pub(super) fn avec_reponses(modele: Modele, reponses: BTreeMap<String, String>) -> Self {
+        Assistant {
+            reponses,
+            ..Assistant::new(modele)
+        }
+    }
 }
 
 fn type_de_saisie(s: &Saisie, ty: VarType) -> VarType {

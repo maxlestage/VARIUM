@@ -270,6 +270,10 @@ pub static T: &[(&str, &str)] = &[
         "Aucun dictionnaire {lang} sur cet ordinateur.",
         "No {lang} dictionary on this computer.",
     ),
+    (
+        "Aucun envoi suivi pour l'instant. Envoyez une facture ou un devis avec Fichier → Prêt à envoyer… puis « Préparer le courriel ».",
+        "No sent items tracked yet. Send an invoice or a quote with File → Ready to send… then “Prepare the email”.",
+    ),
     ("Aucun fichier produit", "No file produced"),
     (
         "Aucun fichier récent : les fichiers que vous ouvrez ou enregistrez apparaîtront ici.",
@@ -656,6 +660,7 @@ pub static T: &[(&str, &str)] = &[
     ("Couper", "Cut"),
     ("Courbes", "Lines"),
     ("Courriel", "Email"),
+    ("Courriel de relance prêt", "Follow-up email ready"),
     (
         "Courriel prêt : glissez le PDF du dossier ouvert dans le message",
         "Email ready: drag the PDF from the opened folder into the message",
@@ -1241,6 +1246,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Justifier", "Justify"),
     ("Justifié", "Justified"),
+    (
+        "L'accueil vous le rappellera, avec le courriel de relance déjà rédigé (Fichier → Relances…)",
+        "The start centre will remind you, with the follow-up email already written (File → Follow-ups…)",
+    ),
     ("L'aperçu apparaît ici.", "The preview appears here."),
     (
         "L'état actuel du document est gardé dans l'historique sous ce nom, et ne sera jamais effacé automatiquement.",
@@ -1260,6 +1269,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "La feuille ne contient pas encore de données à interroger.",
         "The sheet doesn't contain any data to query yet.",
+    ),
+    (
+        "La lettre « Relance de facture », déjà remplie avec les champs de la facture : vérifiez les réponses",
+        "The “Invoice reminder” letter, already filled in with the invoice's fields: check the answers",
     ),
     (
         "La ligne en cours reste au milieu de l'écran",
@@ -1329,6 +1342,14 @@ pub static T: &[(&str, &str)] = &[
     (
         "Le classeur se relit tout seul : rien à signaler.",
         "The workbook proofreads itself: nothing to report.",
+    ),
+    (
+        "Le courriel de relance est déjà rédigé : vérifiez-le, puis envoyez-le",
+        "The follow-up email is already written: check it, then send it",
+    ),
+    (
+        "Le courriel de relance s'ouvre dans votre messagerie ; le prochain rappel est repoussé",
+        "The follow-up email opens in your mail app; the next reminder is postponed",
     ),
     (
         "Le diaporama en une image animée, avec ses transitions : pour un message, un site ou un réseau social.",
@@ -1415,6 +1436,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Les doigts font défiler et naviguer ; seul l'Apple Pencil dessine (signature, encre du diaporama)",
         "Fingers scroll and navigate; only the Apple Pencil draws (signature, slideshow ink)",
+    ),
+    (
+        "Les factures et devis envoyés avec « Prêt à envoyer » sont suivis : Varium propose de relancer {n} jours plus tard.",
+        "Invoices and quotes sent with “Ready to send” are tracked: Varium offers to follow up {n} days later.",
     ),
     (
         "Les lignes au-dessus et les colonnes à gauche de la cellule active restent visibles",
@@ -1613,6 +1638,7 @@ pub static T: &[(&str, &str)] = &[
         "Montrer la bonne réponse dans les exports",
         "Show the correct answer in exports",
     ),
+    ("Montrer les affaires réglées", "Show settled items"),
     ("Monétaire", "Currency"),
     ("Monétaire (€)", "Currency (€)"),
     ("Mot-clé", "Keyword"),
@@ -1641,6 +1667,10 @@ pub static T: &[(&str, &str)] = &[
         "Stop showing the suggestion in the status bar for this workbook.",
     ),
     ("Ne plus proposer", "Stop suggesting"),
+    (
+        "Ne plus proposer de relance pour cet envoi",
+        "Stop offering follow-ups for this item",
+    ),
     (
         "Ne plus signaler ce mot dans ce document",
         "Don't flag this word again in this document",
@@ -1916,6 +1946,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Proportions d'origine", "Original Proportions"),
     ("Précédent", "Previous"),
+    ("Préparer la relance", "Prepare the follow-up"),
     ("Présentation", "Presentation"),
     (
         "Présentation (Varium, Impress, PowerPoint)",
@@ -1987,6 +2018,12 @@ pub static T: &[(&str, &str)] = &[
     ("Redémarrer après inactivité", "Restart after inactivity"),
     ("Rejouer en boucle", "Loop forever"),
     (
+        "Relancer {client} pour {doc} ?",
+        "Follow up with {client} about {doc}?",
+    ),
+    ("Relances", "Follow-ups"),
+    ("Relances…", "Follow-ups…"),
+    (
         "Relecture automatique en pause (très grand classeur)",
         "Automatic proofreading paused (very large workbook)",
     ),
@@ -2047,6 +2084,10 @@ pub static T: &[(&str, &str)] = &[
         "Removes the comment, keeps the text",
     ),
     ("Retirer", "Remove"),
+    (
+        "Retirer cet envoi de la liste",
+        "Remove this item from the list",
+    ),
     ("Retirer l'objectif", "Remove the goal"),
     ("Retirer la contrainte", "Remove the constraint"),
     ("Retirer la réponse", "Remove the answer"),
@@ -2196,6 +2237,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Suivi des modifications désactivé", "Change tracking off"),
     ("Suivre les modifications", "Track changes"),
+    ("Suivre à nouveau", "Track again"),
     ("Suppr", "Del"),
     ("Suppression", "Deletion"),
     ("Supprimer", "Delete"),
@@ -2545,6 +2587,10 @@ pub static T: &[(&str, &str)] = &[
         "Varium stopped before “{title}” was saved. A more recent automatic backup exists.",
     ),
     (
+        "Varium vous proposera de relancer {client} le {date}",
+        "Varium will offer to follow up with {client} on {date}",
+    ),
+    (
         "Varium vous prévient pendant la saisie, avant même de valider, si une modification ailleurs dans le classeur ferait franchir cette limite.",
         "Varium warns you while you type, before you even confirm, if a change elsewhere in the workbook would cross this limit.",
     ),
@@ -2646,6 +2692,7 @@ pub static T: &[(&str, &str)] = &[
     ("dossier de Varium", "Varium folder"),
     ("double", "double"),
     ("droite", "right"),
+    ("déjà relancé {n} fois", "already followed up {n} time(s)"),
     (
         "délai dépassé (connexion trop lente ?)",
         "timed out (connection too slow?)",
@@ -2655,6 +2702,7 @@ pub static T: &[(&str, &str)] = &[
     ("entier", "integer"),
     ("entre", "between"),
     ("entre {min} et {max}", "between {min} and {max}"),
+    ("envoyé il y a {n} jours", "sent {n} days ago"),
     ("espace insécable", "non-breaking space"),
     ("espagnol", "Spanish"),
     ("et", "and"),
@@ -2725,6 +2773,8 @@ pub static T: &[(&str, &str)] = &[
         "la date du jour, automatiquement",
         "today's date, automatically",
     ),
+    ("la facture", "the invoice"),
+    ("la facture n° {n}", "invoice no. {n}"),
     ("la page", "the page"),
     (
         "la réponse n° {n} du quiz est vide.",
@@ -2740,6 +2790,8 @@ pub static T: &[(&str, &str)] = &[
     ("le contenu", "the content"),
     ("le contraire de {a}", "the opposite of {a}"),
     ("le dernier caractère de {a}", "the last character of {a}"),
+    ("le devis", "the quote"),
+    ("le devis n° {n}", "quote no. {n}"),
     ("le document", "the document"),
     ("le document actuel", "the current document"),
     ("le jour de {a}", "the day of {a}"),
@@ -2859,6 +2911,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("quantité * prix_unitaire", "quantity * unit_price"),
     ("racine carrée de {a}", "square root of {a}"),
+    ("rappel le {date}", "reminder on {date}"),
     (
         "recherche de {a} dans la première colonne de {b}, et valeur de la colonne {c}",
         "lookup of {a} in the first column of {b}, returning column {c}",
@@ -2881,6 +2934,7 @@ pub static T: &[(&str, &str)] = &[
         "remainder of {a} divided by {b}",
     ),
     ("retouches", "small edits"),
+    ("réglé", "settled"),
     ("saison de {m} pas", "season of {m} steps"),
     ("sans saison", "no season"),
     ("saut de page (Ctrl+Entrée)", "page break (Ctrl+Enter)"),
@@ -3381,6 +3435,7 @@ pub static T: &[(&str, &str)] = &[
     ("À droite", "Right"),
     ("À gauche", "Left"),
     ("À propos de Varium", "About Varium"),
+    ("À relancer", "To follow up"),
     ("À voix haute", "Aloud"),
     ("Échap", "Esc"),
     ("Échelle de couleurs", "Color scale"),
@@ -3471,6 +3526,7 @@ pub static T: &[(&str, &str)] = &[
     ("— Ligne", "— Line"),
     ("… (100 premiers mots)", "… (first 100 words)"),
     ("… (300 premières remarques)", "… (first 300 issues)"),
+    ("… et {n} autre(s)", "… and {n} more"),
     ("←, Retour arrière", "←, Backspace"),
     (
         "↑ ↓ pour choisir · Entrée pour lancer · Échap pour fermer",
@@ -3482,6 +3538,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("→, Espace, Entrée", "→, Space, Enter"),
     ("↺ Remettre à zéro", "↺ Reset"),
+    ("⏰ Rappeler dans 7 jours", "⏰ Remind me in 7 days"),
     (
         "⏱ Diapositive : {diapo}   Total : {total}   (Échap pour terminer)",
         "⏱ Slide: {diapo}   Total: {total}   (Esc to finish)",
@@ -3503,6 +3560,7 @@ pub static T: &[(&str, &str)] = &[
         "⚡ Remplissage instantané : {n} cellules proposées — Entrée pour accepter, Échap pour annuler",
         "⚡ Flash Fill: {n} cells suggested — Enter to accept, Esc to cancel",
     ),
+    ("✉ Ouvrir la messagerie", "✉ Open mail app"),
     ("✉ Préparer le courriel…", "✉ Prepare the email…"),
     ("✉ Publipostage", "✉ Mail Merge"),
     ("✎ Suivi des modifications", "✎ Tracking changes"),
@@ -3517,7 +3575,9 @@ pub static T: &[(&str, &str)] = &[
         "✔ No formula uses this cell: changing it will not affect anything else.",
     ),
     ("✔ Aucune ligne en double.", "✔ No duplicate rows."),
+    ("✔ Devis accepté ou refusé", "✔ Quote accepted or declined"),
     ("✔ Dictionnaire {locale}", "✔ Dictionary {locale}"),
+    ("✔ Facture réglée", "✔ Invoice paid"),
     (
         "✔ Respecté en ce moment : {regle_txt}",
         "✔ Currently respected: {regle_txt}",
@@ -3565,10 +3625,12 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("💬 Commenter la sélection", "💬 Comment on selection"),
     ("📂 Choisir un fichier CSV…", "📂 Choose a CSV File…"),
+    ("📂 Ouvrir le document", "📂 Open the document"),
     ("📅 Aujourd'hui", "📅 Today"),
     ("📅 Date du jour", "📅 Today's Date"),
     ("📊 Graphique", "📊 Chart"),
     ("📊 Insérer avec un graphique", "📊 Insert with a chart"),
+    ("📝 Lettre de relance…", "📝 Reminder letter…"),
     ("📝 Remplir le formulaire", "📝 Fill In the Form"),
     ("🔊 Phrase {i} sur {n}", "🔊 Sentence {i} of {n}"),
     (
@@ -3579,9 +3641,18 @@ pub static T: &[(&str, &str)] = &[
         "🔍 Zoom ×2 — Z ou Échap pour revenir",
         "🔍 Zoom ×2 — Z or Esc to go back",
     ),
+    (
+        "🔔 Me proposer de relancer si la facture n'est pas réglée dans {n} jours",
+        "🔔 Offer a follow-up if the invoice is not paid within {n} days",
+    ),
+    (
+        "🔔 Me proposer de relancer si le devis reste sans réponse dans {n} jours",
+        "🔔 Offer a follow-up if the quote gets no answer within {n} days",
+    ),
     ("🖥 Présentateur", "🖥 Presenter"),
     ("🖼 Image", "🖼 Image"),
     ("🖼 Image…", "🖼 Image…"),
+    ("🗑 Ne plus suivre", "🗑 Stop tracking"),
     ("🗑 Supprimer", "🗑 Delete"),
     ("🛡 Garde-fou : {regle}", "🛡 Guard rail: {regle}"),
     (

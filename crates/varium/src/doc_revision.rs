@@ -27,6 +27,8 @@ pub(super) struct Etat {
     pub voix: super::voix::Lecteur,
     /// Courriel préparé dans « Prêt à envoyer », ouvert dès que le PDF est écrit.
     pub courriel: Option<varium_core::envoi::Courriel>,
+    /// La facture ou le devis à suivre une fois ce courriel ouvert (relance).
+    pub suivi: Option<varium_core::relance::Envoi>,
 }
 
 /// Le nom de l'auteur par défaut : celui de la session.

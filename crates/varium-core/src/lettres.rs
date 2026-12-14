@@ -1130,6 +1130,18 @@ const LETTRES: [Lettre; 6] = [
 /// Nombre de lettres types (dans chaque langue).
 pub const NOMBRE: usize = LETTRES.len();
 
+/// La lettre « Relance de facture » (indice pour `lettre`).
+pub const RELANCE_FACTURE: usize = 2;
+
+/// Le nom, dans la langue `lang`, du champ des lettres désigné par la clé `cle`
+/// (`facture` → `numero_fattura` en italien…).
+pub fn champ(cle: &str, lang: Lang) -> Option<&'static str> {
+    CHAMPS
+        .iter()
+        .find(|c| c.0 == cle)
+        .map(|c| c.2[indice(lang)].0)
+}
+
 fn indice(lang: Lang) -> usize {
     Lang::ALL.iter().position(|l| *l == lang).unwrap_or(0)
 }
@@ -1245,5 +1257,24 @@ mod tests {
             }
         }
         assert!(lettre(NOMBRE, Lang::Fr).is_none());
+    }
+
+    #[test]
+    fn la_relance_de_facture_et_ses_champs() {
+        for l in Lang::ALL {
+            let m = lettre(RELANCE_FACTURE, l).unwrap();
+            assert_eq!(m.icone, "🔔");
+            for cle in [
+                "facture",
+                "date_facture",
+                "montant",
+                "echeance",
+                "destinataire",
+            ] {
+                let nom = champ(cle, l).unwrap();
+                assert!(m.questions.iter().any(|q| q.champ == nom), "{cle} ({l:?})");
+            }
+        }
+        assert!(champ("inconnu", Lang::Fr).is_none());
     }
 }

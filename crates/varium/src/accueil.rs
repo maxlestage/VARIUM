@@ -72,6 +72,8 @@ pub enum Choix {
     ExemplePresentation,
     Ouvrir,
     Recent(Module, String),
+    /// « Relancer Marc pour le devis n° 3 ? » (indice de l'envoi suivi).
+    Relancer(usize),
     Fermer,
 }
 
@@ -102,6 +104,7 @@ impl Accueil {
         ui: &mut egui::Ui,
         slides: &mut SlidesApp,
         recents: &[(Module, String)],
+        relances: &[(usize, String, String)],
     ) -> Option<Choix> {
         let mut choix = None;
         egui::CentralPanel::default().show(ui, |ui| {
@@ -114,7 +117,7 @@ impl Accueil {
                         ui.add_space(marge);
                         ui.vertical(|ui| {
                             ui.set_width(w);
-                            self.contenu(ui, slides, recents, &mut choix);
+                            self.contenu(ui, slides, recents, relances, &mut choix);
                         });
                     });
                 });
@@ -130,6 +133,7 @@ impl Accueil {
         ui: &mut egui::Ui,
         slides: &mut SlidesApp,
         recents: &[(Module, String)],
+        relances: &[(usize, String, String)],
         choix: &mut Option<Choix>,
     ) {
         ui.add_space(18.0);
@@ -186,6 +190,38 @@ impl Accueil {
                 *choix = Some(Choix::Ouvrir);
             }
         });
+
+        // Factures et devis envoyés restés sans réponse.
+        if !relances.is_empty() {
+            ui.add_space(22.0);
+            ui.label(
+                RichText::new(format!("🔔 {}", tr("À relancer")))
+                    .size(18.0)
+                    .strong(),
+            );
+            ui.add_space(4.0);
+            for (i, question, details) in relances.iter().take(5) {
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(RichText::new(question).strong());
+                    ui.label(RichText::new(details).small().weak());
+                    if ui
+                        .button(tr("Préparer la relance"))
+                        .on_hover_text(tr(
+                            "Le courriel de relance est déjà rédigé : vérifiez-le, puis envoyez-le",
+                        ))
+                        .clicked()
+                    {
+                        *choix = Some(Choix::Relancer(*i));
+                    }
+                });
+            }
+            if relances.len() > 5 {
+                let n = relances.len() - 5;
+                if ui.link(trf!("… et {n} autre(s)", n)).clicked() {
+                    *choix = Some(Choix::Relancer(relances[5].0));
+                }
+            }
+        }
 
         ui.add_space(22.0);
         ui.label(RichText::new(tr("Modèles")).size(18.0).strong());
