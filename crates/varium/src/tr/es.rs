@@ -2005,6 +2005,10 @@ pub static T: &[(&str, &str)] = &[
         "Usar la selección de la hoja",
     ),
     ("Prix fictif", "Precio sombra"),
+    (
+        "Prolonger le total : {formule}",
+        "Ampliar el total: {formule}",
+    ),
     ("Proportions d'origine", "Proporciones originales"),
     ("Précédent", "Anterior"),
     ("Présentation", "Presentación"),
@@ -3193,6 +3197,14 @@ pub static T: &[(&str, &str)] = &[
     (
         "{lieu} : ce nombre est écrit comme du texte, les totaux l'ignoreraient.",
         "{lieu}: este número está escrito como texto, los totales lo ignorarían.",
+    ),
+    (
+        "{lieu} : ce total ne compte pas les {n} dernières valeurs de sa liste ({cellules}).",
+        "{lieu}: este total no cuenta los {n} últimos valores de su lista ({cellules}).",
+    ),
+    (
+        "{lieu} : ce total ne compte pas {cellule}, tapée juste après sa liste.",
+        "{lieu}: este total no cuenta {cellule}, escrita justo después de su lista.",
     ),
     (
         "{lieu} : erreur {code} — {explication}",

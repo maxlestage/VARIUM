@@ -166,7 +166,7 @@ pub const TEXTES: Textes = Textes {
         },
         Item {
             titre: "O total acompanha a lista",
-            texte: "Escreva uma nova despesa logo abaixo da lista, ou numa linha inserida acima do total: o total conta-a sozinho, =SOMA(B2:B40) passa a =SOMA(B2:B41). O Varium avisa numa breve mensagem, e Ctrl+Z desfaz.",
+            texte: "Escreva uma nova despesa logo abaixo da lista, ou numa linha inserida acima do total: o total conta-a sozinho, =SOMA(B2:B40) passa a =SOMA(B2:B41). O Varium avisa numa breve mensagem, e Ctrl+Z desfaz. O mesmo ao colar várias linhas no fim da lista, e «Rever a pasta» deteta um total que esquece os últimos valores.",
         },
         Item {
             titre: "A apresentação revê-se sozinha",

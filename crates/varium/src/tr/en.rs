@@ -1906,6 +1906,10 @@ pub static T: &[(&str, &str)] = &[
         "Use the sheet selection",
     ),
     ("Prix fictif", "Shadow price"),
+    (
+        "Prolonger le total : {formule}",
+        "Extend the total: {formule}",
+    ),
     ("Proportions d'origine", "Original Proportions"),
     ("Précédent", "Previous"),
     ("Présentation", "Presentation"),
@@ -3064,6 +3068,14 @@ pub static T: &[(&str, &str)] = &[
     (
         "{lieu} : ce nombre est écrit comme du texte, les totaux l'ignoreraient.",
         "{lieu}: this number is written as text, totals would ignore it.",
+    ),
+    (
+        "{lieu} : ce total ne compte pas les {n} dernières valeurs de sa liste ({cellules}).",
+        "{lieu}: this total does not count the last {n} values of its list ({cellules}).",
+    ),
+    (
+        "{lieu} : ce total ne compte pas {cellule}, tapée juste après sa liste.",
+        "{lieu}: this total does not count {cellule}, typed just after its list.",
     ),
     (
         "{lieu} : erreur {code} — {explication}",

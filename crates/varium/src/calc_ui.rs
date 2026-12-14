@@ -532,6 +532,15 @@ impl CalcApp {
         }
     }
 
+    /// « Le total suit la liste » après un collage ou une recopie sur `zone` :
+    /// dans la même étape d'annulation que le collage (fait juste avant).
+    fn suivre_totaux(&mut self, zone: Range) {
+        if self.total_suit {
+            let prolonges = self.wb.prolonger_totaux_vers(self.sheet, zone);
+            self.annoncer_totaux(&prolonges);
+        }
+    }
+
     /// Annonce les totaux prolongés par « Le total suit la liste ».
     fn annoncer_totaux(&mut self, prolonges: &[TotalProlonge]) {
         let Some(premier) = prolonges.first() else {
@@ -620,6 +629,14 @@ impl CalcApp {
             let clip = clip.clone();
             self.snapshot();
             self.wb.paste(self.sheet, self.cur, &clip);
+            let fin = self
+                .cur
+                .offset(i64::from(clip.rows) - 1, i64::from(clip.cols) - 1)
+                .unwrap_or(self.cur);
+            self.suivre_totaux(Range {
+                start: self.cur,
+                end: fin,
+            });
         }
     }
 
@@ -1242,10 +1259,12 @@ impl CalcApp {
             A::FillDown => {
                 self.snapshot();
                 self.wb.fill_down(self.sheet, self.selection());
+                self.suivre_totaux(self.selection());
             }
             A::FillRight => {
                 self.snapshot();
                 self.wb.fill_right(self.sheet, self.selection());
+                self.suivre_totaux(self.selection());
             }
             A::FreezeRow => self.set_frozen(1, 0),
             A::FreezeCol => self.set_frozen(0, 1),
@@ -4330,6 +4349,8 @@ impl CalcApp {
                 false,
             );
         }
+        // Après l'annonce du collage : celle des totaux prolongés passe devant.
+        self.suivre_totaux(self.selection());
     }
 
     /// Sélectionne la zone qui vient d'être collée.
@@ -4417,6 +4438,7 @@ impl CalcApp {
             let transpose = dlg.opts.transpose;
             let clip = dlg.clip.clone();
             self.select_pasted(&clip, transpose);
+            self.suivre_totaux(self.selection());
             return;
         }
         if open && !dlg.clip.is_empty() {
@@ -5356,6 +5378,9 @@ impl CalcApp {
                 r.feuille() == self.sheet
                     && match r {
                         Remarque::LigneEnDouble { ligne, .. } => *ligne == cell.row,
+                        Remarque::TotalIncomplet {
+                            cellule, oubliees, ..
+                        } => *cellule == cell || oubliees.contains(&cell),
                         _ => r.cellule() == cell,
                     }
             })
@@ -5464,6 +5489,35 @@ fn remarque_texte(wb: &Workbook, r: &Remarque) -> String {
             ligne = ligne + 1,
             premiere = premiere + 1
         ),
+        Remarque::TotalIncomplet {
+            feuille,
+            cellule,
+            oubliees,
+            ..
+        } => {
+            let lieu = lieu(*feuille, *cellule);
+            match oubliees.as_slice() {
+                [seule] => trf!(
+                    "{lieu} : ce total ne compte pas {cellule}, tapée juste après sa liste.",
+                    lieu = lieu,
+                    cellule = seule.name()
+                ),
+                _ => trf!(
+                    "{lieu} : ce total ne compte pas les {n} dernières valeurs de sa liste ({cellules}).",
+                    lieu = lieu,
+                    n = oubliees.len(),
+                    cellules = match oubliees.as_slice() {
+                        [premiere, .., derniere] if oubliees.len() > 3 =>
+                            format!("{} … {}", premiere.name(), derniere.name()),
+                        _ => oubliees
+                            .iter()
+                            .map(CellRef::name)
+                            .collect::<Vec<_>>()
+                            .join(", "),
+                    }
+                ),
+            }
+        }
     }
 }
 
@@ -5474,6 +5528,9 @@ fn correction_texte(r: &Remarque) -> String {
         Remarque::NombreEnTexte { .. } => tr("Transformer en vrai nombre.").to_string(),
         Remarque::FormuleIncoherente { attendue, .. } | Remarque::ValeurTapee { attendue, .. } => {
             trf!("Remplacer par {formule}", formule = attendue)
+        }
+        Remarque::TotalIncomplet { attendue, .. } => {
+            trf!("Prolonger le total : {formule}", formule = attendue)
         }
         Remarque::LigneEnDouble { .. } => {
             tr("Supprimer cette ligne (gardée si des formules l'utilisent).").to_string()

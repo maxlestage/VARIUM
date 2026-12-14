@@ -22,7 +22,7 @@
 use crate::eval::{is_formula, sheet_resolver};
 use crate::format::parse_literal;
 use crate::lexer::RefTok;
-use crate::refs::CellRef;
+use crate::refs::{CellRef, Range};
 use crate::rewrite::{ref_text, rewrite_refs};
 use crate::value::Value;
 use crate::workbook::Workbook;
@@ -155,6 +155,187 @@ impl Workbook {
             Some(ref_text(prefix, s, Some(e)))
         });
         change.then_some(apres)
+    }
+}
+
+/// Un total dont la plage s'arrête avant la fin de sa liste : des valeurs tapées
+/// entre la fin de la plage et le total ne sont pas comptées (« B41 n'est pas
+/// compté dans le total B42 »). Arrive quand on colle des lignes au bout d'une
+/// liste, qu'on recopie vers le bas jusqu'au total, ou qu'on a désactivé « Le
+/// total suit la liste ».
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TotalIncomplet {
+    /// Cellule de la formule.
+    pub cellule: CellRef,
+    /// Valeurs oubliées, dans l'ordre (au moins une).
+    pub oubliees: Vec<CellRef>,
+    /// Formule corrigée, la plage prolongée jusqu'à la dernière valeur oubliée.
+    pub apres: String,
+}
+
+impl Workbook {
+    /// Les totaux incomplets d'une feuille (voir [`TotalIncomplet`]), triés par
+    /// position. Règles prudentes, comme pour « Le total suit la liste » : plage
+    /// d'une seule colonne (ou ligne), d'au moins deux cases, sur la même feuille,
+    /// dans la colonne du total et au-dessus de lui (ou dans sa ligne, à sa
+    /// gauche) ; entre la fin de la plage et le total, rien que des **nombres
+    /// tapés** (des cases vides tolérées, mais aucun texte ni aucune formule, qui
+    /// signaleraient un sous-total ou un intitulé) ; et la formule ne doit pas déjà
+    /// utiliser ces valeurs autrement (`=SOMME(B2:B40)-B41`).
+    pub fn totaux_incomplets(&self, sheet: usize) -> Vec<TotalIncomplet> {
+        let Some(sh) = self.sheets.get(sheet) else {
+            return Vec::new();
+        };
+        let mut out: Vec<TotalIncomplet> = sh
+            .cells
+            .iter()
+            .filter(|(_, cell)| is_formula(&cell.input))
+            .filter_map(|(at, _)| self.total_incomplet(sheet, *at))
+            .collect();
+        out.sort_unstable_by_key(|t| t.cellule);
+        out
+    }
+
+    /// « Le total suit la liste » après un collage ou une recopie : prolonge les
+    /// totaux qui oublient des valeurs **toutes** posées dans `zone` (la zone
+    /// collée ou recopiée). Un total qui oubliait déjà une valeur hors de la zone
+    /// n'est pas touché : la relecture le signalera. Rend les formules modifiées.
+    pub fn prolonger_totaux_vers(&mut self, sheet: usize, zone: Range) -> Vec<TotalProlonge> {
+        let (r0, r1) = (
+            zone.start.row.min(zone.end.row),
+            zone.start.row.max(zone.end.row),
+        );
+        let (c0, c1) = (
+            zone.start.col.min(zone.end.col),
+            zone.start.col.max(zone.end.col),
+        );
+        let dans = |c: &CellRef| (r0..=r1).contains(&c.row) && (c0..=c1).contains(&c.col);
+        let prolonges: Vec<TotalProlonge> = self
+            .totaux_incomplets(sheet)
+            .into_iter()
+            .filter(|t| t.oubliees.iter().all(dans))
+            .map(|t| TotalProlonge {
+                cellule: t.cellule,
+                avant: self.input(sheet, t.cellule).to_string(),
+                apres: t.apres,
+            })
+            .collect();
+        for p in &prolonges {
+            self.set_input(sheet, p.cellule, &p.apres);
+        }
+        prolonges
+    }
+
+    /// Le total en `total` est-il incomplet ? Voir [`Workbook::totaux_incomplets`].
+    pub fn total_incomplet(&self, sheet: usize, total: CellRef) -> Option<TotalIncomplet> {
+        let input = self.input(sheet, total);
+        if !is_formula(input) {
+            return None;
+        }
+        let resolver = sheet_resolver(&self.sheets);
+        let meme_feuille = |r: &RefTok| match &r.sheet {
+            None => true,
+            Some(p) => resolver.get(&p.name.to_lowercase()) == Some(&sheet),
+        };
+        // Les rectangles déjà lus par la formule (feuille courante).
+        let mut lus: Vec<(CellRef, CellRef)> = Vec::new();
+        let _ = rewrite_refs(input, |r, _| {
+            if meme_feuille(r) {
+                let e = r.end.unwrap_or(r.start);
+                let (a, b) = (r.start.cell(), e.cell());
+                let (r0, r1) = (a.row.min(b.row), a.row.max(b.row));
+                let (c0, c1) = (a.col.min(b.col), a.col.max(b.col));
+                // Une colonne entière (`B:B`) couvre toutes les lignes.
+                let (r0, r1) = if r.start.all_rows || e.all_rows {
+                    (0, u32::MAX)
+                } else {
+                    (r0, r1)
+                };
+                let (c0, c1) = if r.start.all_cols || e.all_cols {
+                    (0, u32::MAX)
+                } else {
+                    (c0, c1)
+                };
+                lus.push((CellRef::new(r0, c0), CellRef::new(r1, c1)));
+            }
+            None
+        });
+        let deja_lue = |c: CellRef| {
+            lus.iter()
+                .any(|(a, b)| (a.row..=b.row).contains(&c.row) && (a.col..=b.col).contains(&c.col))
+        };
+        let mut oubliees: Vec<CellRef> = Vec::new();
+        let apres = rewrite_refs(input, |r: &RefTok, prefix| {
+            let end = r.end?;
+            if !meme_feuille(r)
+                || r.start.all_rows
+                || r.start.all_cols
+                || end.all_rows
+                || end.all_cols
+            {
+                return None;
+            }
+            let (mut s, mut e) = (r.start, end);
+            let vertical = s.col == e.col && s.col == total.col && s.row != e.row;
+            let horizontal = s.row == e.row && s.row == total.row && s.col != e.col;
+            if !vertical && !horizontal {
+                return None;
+            }
+            let (debut, fin) = if vertical {
+                if s.row > e.row {
+                    std::mem::swap(&mut s, &mut e);
+                }
+                (e.row, total.row)
+            } else {
+                if s.col > e.col {
+                    std::mem::swap(&mut s, &mut e);
+                }
+                (e.col, total.col)
+            };
+            if fin <= debut.saturating_add(1) || fin - debut > PORTEE {
+                return None;
+            }
+            let mut trouvees = Vec::new();
+            for i in debut + 1..fin {
+                let c = if vertical {
+                    CellRef::new(i, total.col)
+                } else {
+                    CellRef::new(total.row, i)
+                };
+                let saisie = self.input(sheet, c);
+                if saisie.trim().is_empty() {
+                    continue;
+                }
+                if is_formula(saisie) || !matches!(self.value(sheet, c), Value::Number(_)) {
+                    return None;
+                }
+                if deja_lue(c) {
+                    return None;
+                }
+                trouvees.push(c);
+            }
+            let derniere = *trouvees.last()?;
+            if vertical {
+                e.row = derniere.row;
+            } else {
+                e.col = derniere.col;
+            }
+            for c in trouvees {
+                if !oubliees.contains(&c) {
+                    oubliees.push(c);
+                }
+            }
+            Some(ref_text(prefix, s, Some(e)))
+        });
+        if oubliees.is_empty() {
+            return None;
+        }
+        oubliees.sort_unstable();
+        Some(TotalIncomplet {
+            cellule: total,
+            oubliees,
+            apres,
+        })
     }
 }
 
@@ -303,5 +484,122 @@ mod tests {
         assert!(saisie_numerique("15/03/2026"));
         assert!(!saisie_numerique("bonjour"));
         assert!(!saisie_numerique("=A1"));
+    }
+
+    #[test]
+    fn total_qui_oublie_la_fin_de_la_liste() {
+        // Deux lignes collées au bout de la liste, sans prolonger le total.
+        let mut wb = depenses();
+        wb.set_input(0, c("B5"), "50");
+        wb.set_input(0, c("B6"), "=SOMME(B2:B4)");
+        wb.insert_rows(0, 5, 1);
+        wb.set_input(0, c("B6"), "7");
+        assert_eq!(wb.input(0, c("B7")), "=SOMME(B2:B4)");
+        let t = wb.totaux_incomplets(0);
+        assert_eq!(
+            t,
+            vec![TotalIncomplet {
+                cellule: c("B7"),
+                oubliees: vec![c("B5"), c("B6")],
+                apres: "=SOMME(B2:B6)".into(),
+            }]
+        );
+        assert_eq!(wb.total_incomplet(0, c("B7")), Some(t[0].clone()));
+    }
+
+    #[test]
+    fn total_incomplet_avec_trou_dollars_et_ligne() {
+        // Une case vide tolérée entre la plage et la valeur oubliée.
+        let mut wb = depenses();
+        wb.set_input(0, c("B6"), "");
+        wb.set_input(0, c("B7"), "=SUM($B$2:$B$4)");
+        wb.set_input(0, c("B6"), "9");
+        assert_eq!(wb.totaux_incomplets(0)[0].apres, "=SUM($B$2:$B$6)");
+        // En ligne : total à droite.
+        let mut wb = Workbook::new();
+        for (col, v) in ["10", "20", "30"].iter().enumerate() {
+            wb.set_input(0, CellRef::new(1, col as u32 + 1), v);
+        }
+        wb.set_input(0, c("F2"), "=SOMME(B2:C2)");
+        let t = wb.totaux_incomplets(0);
+        assert_eq!(t.len(), 1);
+        assert_eq!(t[0].oubliees, vec![c("D2")]);
+        assert_eq!(t[0].apres, "=SOMME(B2:D2)");
+    }
+
+    #[test]
+    fn totaux_complets_ou_douteux_pas_signales() {
+        // Liste complète.
+        assert!(depenses().totaux_incomplets(0).is_empty());
+        let cas: &[(&str, &str)] = &[
+            // Un intitulé ou un sous-total entre la plage et le total.
+            ("Sous-total", "=SOMME(B2:B4)"),
+            ("=SOMME(B2:B4)", "=SOMME(B2:B4)"),
+            // La valeur est déjà utilisée par la formule.
+            ("3", "=SOMME(B2:B4)-B5"),
+            ("3", "=SOMME(B2:B4)+SOMME(B5:B5)"),
+            // Colonne entière, une seule case, autre colonne, plusieurs colonnes.
+            ("3", "=SOMME(B:B)"),
+            ("3", "=B4*2"),
+            ("3", "=SOMME(C2:C4)"),
+            ("3", "=SOMME(A2:B4)"),
+            // Une formule sans plage.
+            ("3", "=1+2"),
+        ];
+        for (entre, total) in cas {
+            let mut wb = depenses();
+            wb.set_input(0, c("B5"), entre);
+            wb.set_input(0, c("B6"), total);
+            assert!(wb.totaux_incomplets(0).is_empty(), "{entre} / {total}");
+        }
+        // Une plage d'une autre feuille ; une feuille absente.
+        let mut wb = depenses();
+        wb.add_sheet();
+        let autre = wb.sheets[1].name.clone();
+        wb.set_input(0, c("B5"), "3");
+        wb.set_input(0, c("B6"), &format!("=SOMME('{autre}'!B2:B4)"));
+        assert!(wb.totaux_incomplets(0).is_empty());
+        assert!(wb.totaux_incomplets(9).is_empty());
+        assert_eq!(wb.total_incomplet(0, c("A1")), None);
+    }
+
+    #[test]
+    fn coller_au_bout_de_la_liste_prolonge_le_total() {
+        // Deux montants collés en B5:B6, le total juste dessous (insertion faite avant).
+        let mut wb = depenses();
+        wb.set_input(0, c("B6"), "");
+        wb.set_input(0, c("B7"), "=SOMME(B2:B4)");
+        wb.set_input(0, c("A5"), "Taxi");
+        wb.set_input(0, c("B5"), "20");
+        wb.set_input(0, c("A6"), "Train");
+        wb.set_input(0, c("B6"), "45");
+        let zone = Range {
+            start: c("A5"),
+            end: c("B6"),
+        };
+        let p = wb.prolonger_totaux_vers(0, zone);
+        assert_eq!(p.len(), 1);
+        assert_eq!(p[0].avant, "=SOMME(B2:B4)");
+        assert_eq!(wb.input(0, c("B7")), "=SOMME(B2:B6)");
+        assert_eq!(wb.value(0, c("B7")), Value::Number(115.0));
+        // Une seconde fois : plus rien à faire.
+        assert!(wb.prolonger_totaux_vers(0, zone).is_empty());
+    }
+
+    #[test]
+    fn coller_ailleurs_ne_touche_pas_le_total() {
+        // Une valeur oubliée hors de la zone collée : le total reste tel quel.
+        let mut wb = depenses();
+        wb.set_input(0, c("B6"), "");
+        wb.set_input(0, c("B7"), "=SOMME(B2:B4)");
+        wb.set_input(0, c("B5"), "20");
+        wb.set_input(0, c("B6"), "45");
+        let zone = Range {
+            start: c("B6"),
+            end: c("B6"),
+        };
+        assert!(wb.prolonger_totaux_vers(0, zone).is_empty());
+        assert_eq!(wb.input(0, c("B7")), "=SOMME(B2:B4)");
+        assert!(wb.prolonger_totaux_vers(5, zone).is_empty());
     }
 }
