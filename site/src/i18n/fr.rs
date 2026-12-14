@@ -166,7 +166,7 @@ pub const TEXTES: Textes = Textes {
         },
         Item {
             titre: "Le total suit la liste",
-            texte: "Tapez une nouvelle dépense juste sous la liste, ou dans une ligne insérée au-dessus du total\u{a0}: le total la compte tout seul, =SOMME(B2:B40) devient =SOMME(B2:B41). Varium le dit dans un petit message, et Ctrl+Z revient en arrière. Même chose quand vous collez plusieurs lignes au bout de la liste, et « Relire le classeur » repère un total qui oublie les dernières valeurs.",
+            texte: "Tapez une nouvelle dépense juste sous la liste, ou dans une ligne insérée au-dessus du total\u{a0}: le total la compte tout seul, =SOMME(B2:B40) devient =SOMME(B2:B41). Varium le dit dans un petit message, et Ctrl+Z revient en arrière. Même chose quand vous collez plusieurs lignes au bout de la liste, et « Relire le classeur » repère un total qui oublie les dernières valeurs, la première ligne sous l'intitulé ou une ligne sautée dans =B2+B3+B5.",
         },
         Item {
             titre: "Le diaporama se relit",

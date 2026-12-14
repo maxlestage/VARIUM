@@ -613,6 +613,10 @@ pub static T: &[(&str, &str)] = &[
         "Verglichen mit der Arbeitsmappe beim Öffnen (oder beim letzten „Ab hier vergleichen“).",
     ),
     (
+        "Compléter le total : {formule}",
+        "Summe vervollständigen: {formule}",
+    ),
+    (
         "Compte les mots du texte (sans les mots courants)",
         "Zählt die Wörter des Textes (ohne häufige Wörter)",
     ),
@@ -3170,8 +3174,24 @@ pub static T: &[(&str, &str)] = &[
         "{lieu}: Diese Summe zählt die letzten {n} Werte ihrer Liste nicht mit ({cellules}).",
     ),
     (
+        "{lieu} : ce total ne compte pas les {n} premières valeurs de sa liste ({cellules}).",
+        "{lieu}: Diese Summe lässt die ersten {n} Werte ihrer Liste aus ({cellules}).",
+    ),
+    (
+        "{lieu} : ce total ne compte pas {cellule}, en tête de sa liste.",
+        "{lieu}: Diese Summe lässt {cellule} am Anfang ihrer Liste aus.",
+    ),
+    (
         "{lieu} : ce total ne compte pas {cellule}, tapée juste après sa liste.",
         "{lieu}: Diese Summe zählt {cellule} nicht mit, das direkt nach ihrer Liste eingegeben wurde.",
+    ),
+    (
+        "{lieu} : ce total ne compte pas {n} valeurs de sa liste ({cellules}).",
+        "{lieu}: Diese Summe lässt {n} Werte ihrer Liste aus ({cellules}).",
+    ),
+    (
+        "{lieu} : ce total saute {cellule}, au milieu de sa liste.",
+        "{lieu}: Diese Summe überspringt {cellule} mitten in ihrer Liste.",
     ),
     (
         "{lieu} : erreur {code} — {explication}",

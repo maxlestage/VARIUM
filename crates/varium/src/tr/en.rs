@@ -592,6 +592,10 @@ pub static T: &[(&str, &str)] = &[
         "Compared with the workbook as it was when opened (or at the last “Start from here”).",
     ),
     (
+        "Compléter le total : {formule}",
+        "Complete the total: {formule}",
+    ),
+    (
         "Compte les mots du texte (sans les mots courants)",
         "Counts the words of the text (without common words)",
     ),
@@ -3074,8 +3078,24 @@ pub static T: &[(&str, &str)] = &[
         "{lieu}: this total does not count the last {n} values of its list ({cellules}).",
     ),
     (
+        "{lieu} : ce total ne compte pas les {n} premières valeurs de sa liste ({cellules}).",
+        "{lieu}: this total leaves out the first {n} values of its list ({cellules}).",
+    ),
+    (
+        "{lieu} : ce total ne compte pas {cellule}, en tête de sa liste.",
+        "{lieu}: this total leaves out {cellule}, at the top of its list.",
+    ),
+    (
         "{lieu} : ce total ne compte pas {cellule}, tapée juste après sa liste.",
         "{lieu}: this total does not count {cellule}, typed just after its list.",
+    ),
+    (
+        "{lieu} : ce total ne compte pas {n} valeurs de sa liste ({cellules}).",
+        "{lieu}: this total leaves out {n} values of its list ({cellules}).",
+    ),
+    (
+        "{lieu} : ce total saute {cellule}, au milieu de sa liste.",
+        "{lieu}: this total skips {cellule}, in the middle of its list.",
     ),
     (
         "{lieu} : erreur {code} — {explication}",

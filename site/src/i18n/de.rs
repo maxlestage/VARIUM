@@ -166,7 +166,7 @@ pub const TEXTES: Textes = Textes {
         },
         Item {
             titre: "Die Summe folgt der Liste",
-            texte: "Geben Sie eine neue Ausgabe direkt unter der Liste ein, oder in einer über der Summe eingefügten Zeile: Die Summe zählt sie von selbst mit, aus =SUMME(B2:B40) wird =SUMME(B2:B41). Varium sagt es in einer kurzen Meldung, und Strg+Z macht es rückgängig. Ebenso, wenn Sie mehrere Zeilen am Ende der Liste einfügen, und „Arbeitsmappe prüfen“ findet eine Summe, die die letzten Werte vergisst.",
+            texte: "Geben Sie eine neue Ausgabe direkt unter der Liste ein, oder in einer über der Summe eingefügten Zeile: Die Summe zählt sie von selbst mit, aus =SUMME(B2:B40) wird =SUMME(B2:B41). Varium sagt es in einer kurzen Meldung, und Strg+Z macht es rückgängig. Ebenso, wenn Sie mehrere Zeilen am Ende der Liste einfügen, und „Arbeitsmappe prüfen“ findet eine Summe, die die letzten Werte, die erste Zeile unter der Überschrift oder eine in =B2+B3+B5 übersprungene Zeile vergisst.",
         },
         Item {
             titre: "Die Präsentation prüft sich selbst",
