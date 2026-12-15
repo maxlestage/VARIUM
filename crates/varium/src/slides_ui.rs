@@ -1564,6 +1564,24 @@ impl SlidesApp {
                             ui.close();
                         }
                     }
+                    ui.separator();
+                    ui.label(tr("Taille du texte"))
+                        .on_hover_text(tr(
+                            "Titres, sous-titres et contenu de toutes les diapositives. « Lisible du fond de la salle ? » choisit la bonne taille pour vous.",
+                        ));
+                    ui.horizontal_wrapped(|ui| {
+                        let actuelle = self.deck.echelle_texte();
+                        for e in varium_slides::ECHELLES_TEXTE {
+                            if ui
+                                .selectable_label(actuelle == e, echelle_texte_texte(e))
+                                .clicked()
+                                && actuelle != e
+                            {
+                                self.snapshot(now, false);
+                                self.deck.text_scale = e;
+                            }
+                        }
+                    });
                 });
             ui.separator();
             if ui
@@ -1988,6 +2006,23 @@ impl SlidesApp {
             }
         }
 
+        // « Plan de salle » : une fois la salle décrite, les formes dont le texte
+        // ne se lit pas du dernier rang sont entourées d'orange.
+        if self.salle_reglages.decrite {
+            let salle = self.salle_reglages.salle();
+            let painter = ui.painter_at(rect.expand(8.0));
+            for (k, o) in self.deck.slides[slide].objects.iter().enumerate() {
+                if self.deck.objet_trop_petit(slide, k, salle).is_some() {
+                    painter.rect_stroke(
+                        frame_rect(rect, o.frame).expand(3.0),
+                        3.0,
+                        Stroke::new(2.0, ORANGE_SALLE),
+                        egui::StrokeKind::Outside,
+                    );
+                }
+            }
+        }
+
         // Cadre de sélection et poignées.
         if let Some((s, k)) = self.selected
             && s == slide
@@ -2392,6 +2427,36 @@ impl SlidesApp {
         if o != before {
             self.snapshot(now, true);
             self.deck.slides[s].objects[k] = o;
+        }
+        // « Plan de salle » : prévenir dès que le texte passe sous le seuil du
+        // dernier rang de la salle décrite.
+        if self.salle_reglages.decrite {
+            let salle = self.salle_reglages.salle();
+            if let Some(min) = self.deck.objet_trop_petit(s, k, salle) {
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(
+                        RichText::new(trf!(
+                            "⚠ Trop petit pour le dernier rang ({d} m) : au moins {t}.",
+                            d = metres(salle.distance),
+                            t = format!("{:.1}", min * 100.0)
+                        ))
+                        .color(ORANGE_SALLE),
+                    );
+                    if ui
+                        .small_button(tr("Agrandir"))
+                        .on_hover_text(tr(
+                            "Donne au texte la taille qui se lit depuis le dernier rang",
+                        ))
+                        .clicked()
+                    {
+                        let mut essai = self.deck.clone();
+                        if essai.agrandir_objet_pour_salle(s, k, salle) {
+                            self.snapshot(now, false);
+                            self.deck = essai;
+                        }
+                    }
+                });
+            }
         }
         ui.horizontal_wrapped(|ui| {
             if ui.button(tr("Premier plan")).clicked() {
@@ -5699,7 +5764,7 @@ fn render_slide_avec(
             font: title_font,
             color: title,
             accent,
-            size: varium_slides::title_size(layout) * h,
+            size: varium_slides::title_size(layout) * h * deck.echelle_texte(),
         };
         let runs = varium_core::doc::inline(&slide.title, values);
         let mut job = runs_job(&runs, &ink, true, false, ink.size, title);
@@ -5733,7 +5798,7 @@ fn render_slide_avec(
             font: DocFont::Sans,
             color: text,
             accent,
-            size: varium_slides::subtitle_size(layout) * h,
+            size: varium_slides::subtitle_size(layout) * h * deck.echelle_texte(),
         };
         let runs = varium_core::doc::inline(&slide.subtitle, values);
         let mut job = runs_job(
@@ -5760,7 +5825,7 @@ fn render_slide_avec(
         },
         color: text,
         accent,
-        size: varium_slides::body_size(layout) * h,
+        size: varium_slides::body_size(layout) * h * deck.echelle_texte(),
     };
     for (f, src) in [(bx.body, &slide.body), (bx.body2, &slide.body2)] {
         if let Some(f) = f {
@@ -6885,10 +6950,17 @@ impl SlidesApp {
 
 // ---------------------------------------------------------- Lisible du fond de la salle
 
+/// Orange des alertes « trop petit pour le dernier rang ».
+const ORANGE_SALLE: Color32 = Color32::from_rgb(230, 130, 20);
+
 /// La salle décrite, mémorisée d'une session à l'autre.
 #[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
 struct ReglagesSalle {
+    /// La salle a été décrite au moins une fois (« Lisible du fond de la
+    /// salle ? » ouvert) : l'éditeur signale alors en orange les textes trop
+    /// petits pour le dernier rang (« Plan de salle »).
+    decrite: bool,
     /// Salle type choisie (`None` : mesures sur mesure) ; 0 réunion, 1 classe,
     /// 2 amphithéâtre.
     modele: Option<u8>,
@@ -6901,6 +6973,7 @@ impl Default for ReglagesSalle {
     fn default() -> Self {
         let s = SalleType::Classe.salle();
         ReglagesSalle {
+            decrite: false,
             modele: Some(1),
             distance: s.distance,
             ecran: s.ecran,
@@ -6930,12 +7003,58 @@ struct FenetreSalle {
     resultat: varium_slides::Lisibilite,
     /// Montrer la diapositive courante telle qu'on la voit du dernier rang.
     apercu: bool,
+    /// Ce qu'a fait le dernier « Adapter le thème à la salle ».
+    adaptation: Option<varium_slides::AdaptationSalle>,
 }
 
 /// Une correction proposée dans la fenêtre de la salle.
 enum CorrectionSalle {
     Agrandir(usize, usize),
     Contraster(usize, usize),
+}
+
+/// Nom d'un cran de la taille du texte du thème, avec son pourcentage.
+fn echelle_texte_texte(e: f32) -> String {
+    let nom = if e <= 1.0 {
+        tr("Normale")
+    } else if e <= 1.15 {
+        tr("Grande")
+    } else if e <= 1.3 {
+        tr("Très grande")
+    } else {
+        tr("Immense")
+    };
+    format!("{nom} ({} %)", (e * 100.0).round())
+}
+
+/// Ce qu'a fait « Adapter le thème à la salle », dans la langue de l'interface.
+fn adaptation_texte(a: &varium_slides::AdaptationSalle) -> String {
+    let mut parties = Vec::new();
+    if a.echelle_apres != a.echelle_avant {
+        parties.push(trf!(
+            "texte du thème passé à {taille}",
+            taille = echelle_texte_texte(a.echelle_apres)
+        ));
+    }
+    if a.objets > 0 {
+        parties.push(trf!("{n} forme(s) agrandie(s)", n = a.objets));
+    }
+    let fait = if parties.is_empty() {
+        tr("Rien à agrandir de plus.").to_string()
+    } else {
+        format!("✔ {}.", parties.join(", "))
+    };
+    if a.restent > 0 {
+        format!(
+            "{fait} {}",
+            trf!(
+                "{n} texte(s) remplissent déjà leur zone : raccourcissez-les ou répartissez-les sur deux diapositives.",
+                n = a.restent
+            )
+        )
+    } else {
+        fait
+    }
 }
 
 /// Nom de la salle type, dans la langue de l'interface.
@@ -6988,9 +7107,11 @@ fn remarque_salle_texte(r: &RemarqueSalle) -> String {
 impl SlidesApp {
     /// Ouvre « Lisible du fond de la salle ? » avec la dernière salle décrite.
     fn ouvrir_salle(&mut self) {
+        self.salle_reglages.decrite = true;
         self.salle = Some(FenetreSalle {
             resultat: self.deck.lisibilite(self.salle_reglages.salle()),
             apercu: true,
+            adaptation: None,
         });
     }
 
@@ -7089,6 +7210,7 @@ impl SlidesApp {
         let mut aller: Option<(usize, Option<usize>)> = None;
         let mut corriger: Option<CorrectionSalle> = None;
         let mut remesurer = false;
+        let mut adapter = false;
         let values = self.deck.values();
         crate::tactile::fenetre(egui::Window::new(tr("Lisible du fond de la salle ?")), ctx)
             .id(egui::Id::unique("slides-salle"))
@@ -7180,6 +7302,40 @@ impl SlidesApp {
                             ))
                             .weak(),
                         );
+                    }
+                }
+                if !r.remarques.is_empty() || fen.adaptation.is_some() {
+                    ui.horizontal_wrapped(|ui| {
+                        let trop_petit = r
+                            .remarques
+                            .iter()
+                            .any(|rq| matches!(rq, RemarqueSalle::TropPetit { .. }));
+                        if ui
+                            .add_enabled(
+                                trop_petit,
+                                egui::Button::new(tr("🏟 Adapter le thème à la salle")),
+                            )
+                            .on_hover_text(tr(
+                                "Agrandit d'un coup le texte de toutes les diapositives juste ce qu'il faut pour le dernier rang, et celui des formes trop petites. Annulable.",
+                            ))
+                            .clicked()
+                        {
+                            adapter = true;
+                        }
+                        ui.label(
+                            RichText::new(trf!(
+                                "Taille du texte : {taille}",
+                                taille = echelle_texte_texte(self.deck.echelle_texte())
+                            ))
+                            .weak(),
+                        );
+                    });
+                    if let Some(a) = fen.adaptation {
+                        ui.label(RichText::new(adaptation_texte(&a)).color(if a.restent > 0 {
+                            ORANGE_SALLE
+                        } else {
+                            Color32::from_rgb(40, 150, 70)
+                        }));
                     }
                 }
                 if !r.remarques.is_empty() {
@@ -7275,8 +7431,20 @@ impl SlidesApp {
             }
             remesurer = true;
         }
+        if adapter {
+            let now = ctx.input(|i| i.time);
+            let mut essai = self.deck.clone();
+            let a = essai.adapter_a_la_salle(reglages.salle());
+            if a.a_change() {
+                self.snapshot(now, false);
+                self.deck = essai;
+            }
+            fen.adaptation = Some(a);
+            remesurer = true;
+        }
         if reglages != self.salle_reglages {
             self.salle_reglages = reglages;
+            fen.adaptation = None;
             remesurer = true;
         }
         if ouvert {

@@ -182,7 +182,7 @@ pub const TEXTES: Textes = Textes {
         },
         Item {
             titre: "Legible desde el fondo de la sala",
-            texte: "Diapositiva → ¿Legible desde el fondo de la sala? Elija la sala (reuniones, aula, anfiteatro) o sus medidas: Varium indica hasta dónde se lee cada texto, detecta los colores que se desvanecen con la luz encendida y muestra la diapositiva como la ve la última fila. Un clic agranda o contrasta el texto.",
+            texte: "Diapositiva → ¿Legible desde el fondo de la sala? Elija la sala (reuniones, aula, anfiteatro) o sus medidas: Varium indica hasta dónde se lee cada texto, detecta los colores que se desvanecen con la luz encendida y muestra la diapositiva como la ve la última fila. Un clic agranda o contrasta el texto, y «Adaptar el tema a la sala» agranda toda la presentación lo justo; después, el editor rodea de naranja cualquier texto demasiado pequeño mientras lo escribe.",
         },
         Item {
             titre: "Historial de versiones",

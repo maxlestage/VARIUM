@@ -213,7 +213,7 @@ fn diapositive(out: &mut String, i: usize, total: usize, r: &Rendu, s: &Slide, d
             &format!("titre{centre}"),
             f,
             b.title_anchor,
-            title_size(s.layout),
+            title_size(s.layout) * r.echelle,
             &inner,
         );
     }
@@ -227,7 +227,7 @@ fn diapositive(out: &mut String, i: usize, total: usize, r: &Rendu, s: &Slide, d
             &format!("sous-titre{centre}"),
             f,
             b.subtitle_anchor,
-            subtitle_size(s.layout),
+            subtitle_size(s.layout) * r.echelle,
             &inner,
         );
     }
@@ -238,7 +238,7 @@ fn diapositive(out: &mut String, i: usize, total: usize, r: &Rendu, s: &Slide, d
                 "corps",
                 f,
                 b.body_anchor,
-                body_size(s.layout),
+                body_size(s.layout) * r.echelle,
                 &paras_html(paras),
             );
         }

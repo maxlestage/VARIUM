@@ -182,7 +182,7 @@ pub const TEXTES: Textes = Textes {
         },
         Item {
             titre: "Readable from the back of the room",
-            texte: "Slide → Readable from the back of the room? Pick the room (meeting room, classroom, auditorium) or enter its size: Varium tells how far each text can be read, spots colours that wash out with the lights on and shows the slide as the back row sees it. One click enlarges or darkens the text.",
+            texte: "Slide → Readable from the back of the room? Pick the room (meeting room, classroom, auditorium) or enter its size: Varium tells how far each text can be read, spots colours that wash out with the lights on and shows the slide as the back row sees it. One click enlarges or darkens the text, and “Fit the theme to the room” enlarges the whole presentation just enough; from then on, the editor outlines in orange any text too small as you type it.",
         },
         Item {
             titre: "Version history",

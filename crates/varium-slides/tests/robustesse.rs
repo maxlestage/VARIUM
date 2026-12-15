@@ -209,6 +209,7 @@ fn presentation(a: &mut Alea) -> Deck {
         slides: (0..a.sous(9)).map(|_| diapositive(a)).collect(),
         media: Default::default(),
         auto_advance: a.pile(),
+        text_scale: *a.choix(&varium_slides::ECHELLES_TEXTE),
     };
     for nom in ["entreprise", "ville", "a", "b", "x", "absent"] {
         if a.pile() {

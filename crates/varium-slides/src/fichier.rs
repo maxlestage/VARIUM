@@ -228,6 +228,19 @@ pub(crate) fn duree<'de, D: Deserializer<'de>>(d: D) -> Result<Option<f32>, D::E
         .map(|x| x.min(86_400.0)))
 }
 
+/// Taille du texte du thème : un nombre ramené entre les crans extrêmes de
+/// [`crate::ECHELLES_TEXTE`], normale (1) s'il est absent ou illisible.
+pub(crate) fn echelle_texte<'de, D: Deserializer<'de>>(d: D) -> Result<f32, D::Error> {
+    Ok(crate::salle::borne_echelle(
+        valeur_nombre(&Value::deserialize(d)?).unwrap_or(1.0),
+    ))
+}
+
+/// Taille du texte normale, pour ne pas l'écrire dans le fichier.
+pub(crate) fn echelle_normale(v: &f32) -> bool {
+    *v == 1.0
+}
+
 /// Nombre nul (rotation absente), pour ne pas l'écrire dans le fichier.
 pub(crate) fn nul(v: &f32) -> bool {
     *v == 0.0

@@ -182,7 +182,7 @@ pub const TEXTES: Textes = Textes {
         },
         Item {
             titre: "Lisible du fond de la salle",
-            texte: "Diapositive → Lisible du fond de la salle\u{a0}? Choisissez la salle (réunion, classe, amphithéâtre) ou ses mesures\u{a0}: Varium dit jusqu'où chaque texte se lit, repère les couleurs qui se délavent lumière allumée et montre la diapositive telle que la voit le dernier rang. Un clic agrandit ou contraste le texte.",
+            texte: "Diapositive → Lisible du fond de la salle\u{a0}? Choisissez la salle (réunion, classe, amphithéâtre) ou ses mesures\u{a0}: Varium dit jusqu'où chaque texte se lit, repère les couleurs qui se délavent lumière allumée et montre la diapositive telle que la voit le dernier rang. Un clic agrandit ou contraste le texte, et «\u{a0}Adapter le thème à la salle\u{a0}» agrandit toute la présentation juste ce qu'il faut\u{a0}; ensuite, l'éditeur entoure d'orange tout texte trop petit au moment où vous l'écrivez.",
         },
         Item {
             titre: "Historique des versions",

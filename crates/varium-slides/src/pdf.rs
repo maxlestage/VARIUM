@@ -1478,7 +1478,7 @@ fn page(
             titre: true,
             citation: false,
         };
-        let t = title_size(s.layout) * ph;
+        let t = title_size(s.layout) * ph * r.echelle;
         if let Some(a) = zone(&mut out, &r.title, f, t, &hab, b.title_anchor, pw, ph) {
             mesures.push((Zone::Titre, a));
         }
@@ -1486,7 +1486,7 @@ fn page(
     if let Some(f) = b.subtitle {
         let citation = s.layout == Layout::Quote;
         let mut base = titres(pal.muted, false);
-        let mut t = subtitle_size(s.layout) * ph;
+        let mut t = subtitle_size(s.layout) * ph * r.echelle;
         if citation {
             base.police.serif = false;
             base.majuscules = true;
@@ -1523,7 +1523,7 @@ fn page(
         titre: false,
         citation,
     };
-    let t = body_size(s.layout) * ph;
+    let t = body_size(s.layout) * ph * r.echelle;
     for (z, f, paras) in [
         (Zone::Contenu, b.body, &r.body),
         (Zone::Colonne2, b.body2, &r.body2),

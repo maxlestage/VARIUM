@@ -139,6 +139,10 @@ pub static T: &[(&str, &str)] = &[
     ("Afficher au démarrage", "Show at startup"),
     ("Afficher les modifications", "Show changes"),
     ("Agrandir", "Enlarge"),
+    (
+        "Agrandit d'un coup le texte de toutes les diapositives juste ce qu'il faut pour le dernier rang, et celui des formes trop petites. Annulable.",
+        "Enlarges the text of every slide in one go, just enough for the back row, and that of shapes that are too small. Can be undone.",
+    ),
     ("Agrume", "Citrus"),
     ("Aide", "Help"),
     (
@@ -905,6 +909,10 @@ pub static T: &[(&str, &str)] = &[
         "Documents, classeurs et présentations, dans tous les formats pris en charge",
         "Documents, spreadsheets and presentations, in every supported format",
     ),
+    (
+        "Donne au texte la taille qui se lit depuis le dernier rang",
+        "Gives the text the size that can be read from the back row",
+    ),
     ("Données", "Data"),
     ("Données : {range}", "Data: {range}"),
     ("Données : {source}", "Data: {source}"),
@@ -1206,6 +1214,7 @@ pub static T: &[(&str, &str)] = &[
         "Drag a file onto the window: it opens by itself in Documents, Spreadsheet or Presentation.",
     ),
     ("Grand chiffre", "Big number"),
+    ("Grande", "Large"),
     (
         "Grandes cibles, gestes (pincer, balayer, appui long) et tiroirs : automatique sur iPad",
         "Large targets, gestures (pinch, swipe, long press) and drawers: automatic on iPad",
@@ -1259,6 +1268,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Images par seconde", "Frames per second"),
     ("Image…", "Image…"),
+    ("Immense", "Huge"),
     (
         "Importer un dictionnaire (.aff et .dic, ou extension .oxt)",
         "Import a dictionary (.aff and .dic, or .oxt extension)",
@@ -1896,6 +1906,7 @@ pub static T: &[(&str, &str)] = &[
     ("Non", "No"),
     ("Non linéaire", "Non-linear"),
     ("Non merci", "No thanks"),
+    ("Normale", "Normal"),
     ("Notes", "Notes"),
     (
         "Notes de l'orateur (touche N pendant le diaporama)",
@@ -2351,6 +2362,7 @@ pub static T: &[(&str, &str)] = &[
         "Rien n'est modifié tant que vous ne cliquez pas sur « Appliquer ».",
         "Nothing is changed until you click “Apply”.",
     ),
+    ("Rien à agrandir de plus.", "Nothing more to enlarge."),
     ("Rien à lire ici", "Nothing to read here"),
     (
         "Rien à proposer : ni date, ni montant, ni e-mail, ni téléphone, ni nom répété.",
@@ -2580,6 +2592,8 @@ pub static T: &[(&str, &str)] = &[
     ("Tableau…", "Table…"),
     ("Taille", "Size"),
     ("Taille de l'interface", "Interface size"),
+    ("Taille du texte", "Text size"),
+    ("Taille du texte : {taille}", "Text size: {taille}"),
     ("Taille normale", "Normal size"),
     (
         "Tapez un nombre, par exemple 1 500, 12,5 ou 100 %.",
@@ -2650,6 +2664,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Titres numérotés 1, 1.1, 1.1.1… ; les renvois {@sec:nom} suivent",
         "Headings numbered 1, 1.1, 1.1.1…; cross-references {@sec:name} follow",
+    ),
+    (
+        "Titres, sous-titres et contenu de toutes les diapositives. « Lisible du fond de la salle ? » choisit la bonne taille pour vous.",
+        "Titles, subtitles and content of every slide. “Readable from the back of the room?” picks the right size for you.",
     ),
     ("Ton :", "Tone:"),
     ("Total", "Total"),
@@ -2728,6 +2746,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Très difficile", "Very difficult"),
     ("Très facile", "Very easy"),
+    ("Très grande", "Very large"),
     ("Type", "Type"),
     ("Typographie", "Typography"),
     (
@@ -3339,6 +3358,10 @@ pub static T: &[(&str, &str)] = &[
     ("tableau Markdown", "Markdown table"),
     ("tabulations", "tabs"),
     ("taux du {date}", "rates of {date}"),
+    (
+        "texte du thème passé à {taille}",
+        "theme text set to {taille}",
+    ),
     ("tiret cadratin", "em dash"),
     ("tiret demi-cadratin", "en dash"),
     (
@@ -3640,6 +3663,7 @@ pub static T: &[(&str, &str)] = &[
         "{n} fichier(s) dans l'archive",
         "{n} file(s) in the archive",
     ),
+    ("{n} forme(s) agrandie(s)", "{n} shape(s) enlarged"),
     ("{n} garde-fous franchis", "{n} guard rails crossed"),
     (
         "{n} garde-fous franchis, dont {texte} (Ctrl+Z pour annuler)",
@@ -3702,6 +3726,10 @@ pub static T: &[(&str, &str)] = &[
     ("{n} remarques", "{n} issues"),
     ("{n} réponse(s) à vérifier", "{n} answer(s) to check"),
     ("{n} s", "{n} s"),
+    (
+        "{n} texte(s) remplissent déjà leur zone : raccourcissez-les ou répartissez-les sur deux diapositives.",
+        "{n} text(s) already fill their area: shorten them or spread them over two slides.",
+    ),
     (
         "{n} totaux suivent la liste, dont {cellule} : {formule} (Ctrl+Z pour annuler)",
         "{n} totals follow the list, including {cellule}: {formule} (Ctrl+Z to undo)",
@@ -4000,6 +4028,10 @@ pub static T: &[(&str, &str)] = &[
         "⚠ Number {numero} has already been used: “{fichier}”.",
     ),
     (
+        "⚠ Trop petit pour le dernier rang ({d} m) : au moins {t}.",
+        "⚠ Too small for the back row ({d} m): at least {t}.",
+    ),
+    (
         "⚡ Remplissage instantané : {n} cellules proposées — Entrée pour accepter, Échap pour annuler",
         "⚡ Flash Fill: {n} cells suggested — Enter to accept, Esc to cancel",
     ),
@@ -4074,6 +4106,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "🎭 Répétition générale — diapositive {n} : rien à signaler",
         "🎭 Dress rehearsal — slide {n}: nothing to report",
+    ),
+    (
+        "🏟 Adapter le thème à la salle",
+        "🏟 Fit the theme to the room",
     ),
     (
         "💡 Ce virement règle {n} factures de {client} : les marquer toutes réglées",

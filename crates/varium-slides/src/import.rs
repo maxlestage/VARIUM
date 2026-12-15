@@ -402,6 +402,7 @@ pub(crate) fn construire(
         slides: Vec::new(),
         media,
         auto_advance: pages.iter().any(|p| p.duree.is_some()),
+        text_scale: 1.0,
     };
     for page in pages {
         let s = diapositive(&mut deck, page, theme, fond_theme);
