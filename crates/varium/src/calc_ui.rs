@@ -31,6 +31,9 @@ mod analyse;
 // « Garde-fou des totaux » (sous-module, fichier voisin).
 #[path = "calc_garde.rs"]
 mod garde;
+// « La facture qui se numérote » (sous-module, fichier voisin).
+#[path = "calc_numero.rs"]
+mod numero;
 
 pub const STORAGE_KEY: &str = "varium.calc";
 /// Clé d'enregistrement des questions fréquentes (« Poser une question »).
@@ -377,6 +380,8 @@ pub struct CalcApp {
     franchis: garde::GardesFranchis,
     /// Garde-fous que Varium propose d'épingler (cache), et « ne plus proposer ».
     devines: garde::GardesDevines,
+    /// « La facture qui se numérote » : registre des numéros et proposition.
+    numeros: numero::NumeroFacture,
 }
 
 /// Ce pour quoi l'aperçu de saisie a été calculé : feuille, cellule, saisie, génération.
@@ -479,6 +484,7 @@ impl CalcApp {
             garde_dlg: None,
             franchis: garde::GardesFranchis::default(),
             devines: garde::GardesDevines::default(),
+            numeros: numero::NumeroFacture::charger(storage),
         }
         .avec_repere()
     }
@@ -496,6 +502,7 @@ impl CalcApp {
         eframe::set_value(storage, TOTAL_SUIT_KEY, &self.total_suit);
         eframe::set_value(storage, COLONNE_PRESENTE_KEY, &self.colonne_presente);
         eframe::set_value(storage, TABLEAU_COMPLETE_KEY, &self.tableau_complete);
+        eframe::set_value(storage, numero::FACTURES_KEY, &self.numeros.registre);
     }
 
     pub fn title(&self) -> String {
@@ -580,6 +587,8 @@ impl CalcApp {
                     self.proposer_suite(self.cur, false);
                 }
             }
+            // « La facture qui se numérote » : numéro tapé ou intitulé écrit.
+            self.numero_apres_saisie();
         }
     }
 
@@ -770,6 +779,8 @@ impl CalcApp {
                 Event::Saved { path, project } => {
                     if project {
                         self.path = Some(path.clone());
+                        // « La facture qui se numérote » : le numéro est retenu.
+                        self.retenir_numero();
                     }
                     self.notify(
                         ctx,
@@ -986,6 +997,7 @@ impl CalcApp {
         self.presente_ui(&ctx);
         self.complete_ui(&ctx);
         self.suite_ui(&ctx);
+        self.numero_ui(&ctx);
         // Le système n'a rien donné à coller : la copie interne, s'il y en a une.
         if let Some((special, t)) = self.paste_request
             && self.now - t > 0.6
@@ -8036,6 +8048,8 @@ impl CalcApp {
         self.apercu_gardes.clear();
         self.garde_dlg = None;
         self.devines = garde::GardesDevines::default();
+        // « La facture qui se numérote » : modèle ou ancienne facture ouverte.
+        self.verifier_numero();
     }
 
     // ---------------- Modèles ----------------

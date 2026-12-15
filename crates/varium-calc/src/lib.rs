@@ -83,6 +83,7 @@ mod impact;
 mod import;
 mod lexer;
 mod nomme;
+mod numero;
 mod ods;
 mod ods_read;
 mod optim;
@@ -133,6 +134,10 @@ pub use garde::{AlerteGarde, GardeFou, MAX_GARDES, RegleGarde};
 pub use i18n::{loc, message_in, month_name};
 pub use impact::{Dependant, Impact, MAX_DEPENDANTS};
 pub use nomme::{GenreSuite, LigneSuite, SuiteDuTotal};
+pub use numero::{
+    CelluleNumero, MAX_REGISTRE, NumeroEnregistre, PropositionNumero, RegistreFactures,
+    numero_suivant, serie,
+};
 pub use parser::check_formula;
 pub use paste::{PasteOptions, PasteSource, PasteWhat, parse_table, smart_input};
 pub use pivot::{

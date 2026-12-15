@@ -173,6 +173,10 @@ pub const TEXTES: Textes = Textes {
             texte: "Type “Date”, “Quantity” or “Amount incl. VAT” at the top of a column: Varium offers the matching format in one click (date, whole number, currency, percentage). Next to a quantity and a unit price, it also offers each row's total, =B2*C2; next to a net amount and VAT, the gross amount, =B2*(1+C2). Headings are recognised in all six languages. At the end of the list, it offers the total row (sums of amounts and quantities, average discount) and freezes the header when the list is taller than the screen. Below a pre-tax total, it adds the VAT (with the rate in its own cell) and the total including VAT; next to a deposit, the balance due; between planned and actual, the variance.",
         },
         Item {
+            titre: "The invoice that numbers itself",
+            texte: "Open the invoice template or an old invoice: Varium recognises the “Invoice No.” cell and offers, in one click, the number after the last saved workbook — FAC-2026-014 becomes FAC-2026-015, and FAC-2027-001 when the year changes — together with today's date, which will no longer shift each time you reopen it. A number that has already been used is flagged with the name of the invoice that carries it. No more skipped or repeated numbers.",
+        },
+        Item {
             titre: "The slideshow proofreads itself",
             texte: "Before presenting, Slide → Review slideshow: empty slides, overflowing text, missing images, fields without a value, spelling mistakes and forgotten notes. One click takes you to the slide.",
         },

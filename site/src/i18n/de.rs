@@ -173,6 +173,10 @@ pub const TEXTES: Textes = Textes {
             texte: "Geben Sie „Datum“, „Menge“ oder „Betrag brutto“ oben in eine Spalte ein: Varium schlägt mit einem Klick das passende Format vor (Datum, ganze Zahl, Währung, Prozent). Neben einer Menge und einem Einzelpreis schlägt es auch die Summe jeder Zeile vor, =B2*C2; neben Netto und MwSt den Bruttobetrag, =B2*(1+C2). Überschriften werden in allen sechs Sprachen erkannt. Am Ende der Liste schlägt es die Summenzeile vor (Summen der Beträge und Mengen, durchschnittlicher Rabatt) und fixiert die Kopfzeile, wenn die Liste über den Bildschirm hinausgeht. Unter einer Nettosumme ergänzt es die MwSt. (mit dem Satz in einer eigenen Zelle) und die Bruttosumme; neben einer Anzahlung den Restbetrag; zwischen Plan und Ist die Abweichung.",
         },
         Item {
+            titre: "Die Rechnung, die sich selbst nummeriert",
+            texte: "Öffnen Sie die Rechnungsvorlage oder eine alte Rechnung: Varium erkennt die Zelle „Rechnungsnummer“ und schlägt mit einem Klick die Nummer nach der zuletzt gespeicherten Arbeitsmappe vor — aus FAC-2026-014 wird FAC-2026-015, beim Jahreswechsel FAC-2027-001 — zusammen mit dem heutigen Datum, das sich beim erneuten Öffnen nicht mehr ändert. Eine bereits verwendete Nummer wird mit dem Namen der Rechnung gemeldet, die sie trägt. Keine übersprungenen oder doppelten Nummern mehr.",
+        },
+        Item {
             titre: "Die Präsentation prüft sich selbst",
             texte: "Vor dem Vortrag: Folie → Präsentation prüfen: leere Folien, überlaufender Text, fehlende Bilder, Felder ohne Wert, Rechtschreibfehler und vergessene Notizen. Ein Klick springt zur Folie.",
         },
