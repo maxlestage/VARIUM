@@ -148,6 +148,10 @@ pub static T: &[(&str, &str)] = &[
     ("Afficher au démarrage", "Mostrar ao arrancar"),
     ("Afficher les modifications", "Mostrar as alterações"),
     ("Agrandir", "Aumentar"),
+    (
+        "Agrandit d'un coup le texte de toutes les diapositives juste ce qu'il faut pour le dernier rang, et celui des formes trop petites. Annulable.",
+        "Aumenta de uma vez o texto de todos os diapositivos apenas o necessário para a última fila, e o das formas demasiado pequenas. Pode ser anulado.",
+    ),
     ("Agrume", "Citrino"),
     ("Aide", "Ajuda"),
     ("Aide-mémoire des raccourcis", "Guia rápido de atalhos"),
@@ -950,6 +954,10 @@ pub static T: &[(&str, &str)] = &[
         "Documents, classeurs et présentations, dans tous les formats pris en charge",
         "Documentos, folhas de cálculo e apresentações, em todos os formatos suportados",
     ),
+    (
+        "Donne au texte la taille qui se lit depuis le dernier rang",
+        "Dá ao texto o tamanho que se lê da última fila",
+    ),
     ("Données", "Dados"),
     ("Données : {range}", "Dados: {range}"),
     ("Données : {source}", "Dados: {source}"),
@@ -1254,6 +1262,7 @@ pub static T: &[(&str, &str)] = &[
         "Arraste um ficheiro para a janela: abre sozinho em Documentos, Folha de cálculo ou Apresentação.",
     ),
     ("Grand chiffre", "Número grande"),
+    ("Grande", "Grande"),
     (
         "Grandes cibles, gestes (pincer, balayer, appui long) et tiroirs : automatique sur iPad",
         "Alvos grandes, gestos (pinçar, deslizar, toque longo) e gavetas: automático no iPad",
@@ -1310,6 +1319,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Images par seconde", "Imagens por segundo"),
     ("Image…", "Imagem…"),
+    ("Immense", "Enorme"),
     (
         "Importer un dictionnaire (.aff et .dic, ou extension .oxt)",
         "Importar um dicionário (.aff e .dic, ou extensão .oxt)",
@@ -1956,6 +1966,7 @@ pub static T: &[(&str, &str)] = &[
     ("Non", "Não"),
     ("Non linéaire", "Não linear"),
     ("Non merci", "Não, obrigado"),
+    ("Normale", "Normal"),
     ("Notes", "Notas"),
     (
         "Notes de l'orateur (touche N pendant le diaporama)",
@@ -2429,6 +2440,7 @@ pub static T: &[(&str, &str)] = &[
         "Rien n'est modifié tant que vous ne cliquez pas sur « Appliquer ».",
         "Nada é alterado até clicar em «Aplicar».",
     ),
+    ("Rien à agrandir de plus.", "Nada mais para aumentar."),
     ("Rien à lire ici", "Nada para ler aqui"),
     (
         "Rien à proposer : ni date, ni montant, ni e-mail, ni téléphone, ni nom répété.",
@@ -2664,6 +2676,8 @@ pub static T: &[(&str, &str)] = &[
     ("Tableau…", "Tabela…"),
     ("Taille", "Tamanho"),
     ("Taille de l'interface", "Tamanho da interface"),
+    ("Taille du texte", "Tamanho do texto"),
+    ("Taille du texte : {taille}", "Tamanho do texto: {taille}"),
     ("Taille normale", "Tamanho normal"),
     (
         "Tapez un nombre, par exemple 1 500, 12,5 ou 100 %.",
@@ -2737,6 +2751,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Titres numérotés 1, 1.1, 1.1.1… ; les renvois {@sec:nom} suivent",
         "Títulos numerados 1, 1.1, 1.1.1…; as referências {@sec:nome} acompanham",
+    ),
+    (
+        "Titres, sous-titres et contenu de toutes les diapositives. « Lisible du fond de la salle ? » choisit la bonne taille pour vous.",
+        "Títulos, subtítulos e conteúdo de todos os diapositivos. «Legível do fundo da sala?» escolhe o tamanho certo por si.",
     ),
     ("Ton :", "Tom:"),
     ("Total", "Total"),
@@ -2818,6 +2836,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Très difficile", "Muito difícil"),
     ("Très facile", "Muito fácil"),
+    ("Très grande", "Muito grande"),
     ("Type", "Tipo"),
     ("Typographie", "Tipografia"),
     (
@@ -3435,6 +3454,10 @@ pub static T: &[(&str, &str)] = &[
     ("tableau Markdown", "tabela Markdown"),
     ("tabulations", "tabulações"),
     ("taux du {date}", "taxas de {date}"),
+    (
+        "texte du thème passé à {taille}",
+        "texto do tema passado a {taille}",
+    ),
     ("tiret cadratin", "travessão"),
     ("tiret demi-cadratin", "meia-risca"),
     (
@@ -3748,6 +3771,7 @@ pub static T: &[(&str, &str)] = &[
         "{n} fichier(s) dans l'archive",
         "{n} ficheiro(s) no arquivo",
     ),
+    ("{n} forme(s) agrandie(s)", "{n} forma(s) aumentada(s)"),
     ("{n} garde-fous franchis", "{n} salvaguardas ultrapassadas"),
     (
         "{n} garde-fous franchis, dont {texte} (Ctrl+Z pour annuler)",
@@ -3810,6 +3834,10 @@ pub static T: &[(&str, &str)] = &[
     ("{n} remarques", "{n} observações"),
     ("{n} réponse(s) à vérifier", "{n} resposta(s) a verificar"),
     ("{n} s", "{n} s"),
+    (
+        "{n} texte(s) remplissent déjà leur zone : raccourcissez-les ou répartissez-les sur deux diapositives.",
+        "{n} texto(s) já preenchem a sua área: encurte-os ou reparta-os por dois diapositivos.",
+    ),
     (
         "{n} totaux suivent la liste, dont {cellule} : {formule} (Ctrl+Z pour annuler)",
         "{n} totais acompanham a lista, entre eles {cellule}: {formule} (Ctrl+Z para desfazer)",
@@ -4111,6 +4139,10 @@ pub static T: &[(&str, &str)] = &[
         "⚠ O n.º {numero} já foi usado: «{fichier}».",
     ),
     (
+        "⚠ Trop petit pour le dernier rang ({d} m) : au moins {t}.",
+        "⚠ Demasiado pequeno para a última fila ({d} m): pelo menos {t}.",
+    ),
+    (
         "⚡ Remplissage instantané : {n} cellules proposées — Entrée pour accepter, Échap pour annuler",
         "⚡ Preenchimento relâmpago: {n} células sugeridas — Enter para aceitar, Esc para cancelar",
     ),
@@ -4192,6 +4224,7 @@ pub static T: &[(&str, &str)] = &[
         "🎭 Répétition générale — diapositive {n} : rien à signaler",
         "🎭 Ensaio geral — diapositivo {n}: nada a assinalar",
     ),
+    ("🏟 Adapter le thème à la salle", "🏟 Adaptar o tema à sala"),
     (
         "💡 Ce virement règle {n} factures de {client} : les marquer toutes réglées",
         "💡 Esta transferência paga {n} faturas de {client}: marcá-las todas como pagas",

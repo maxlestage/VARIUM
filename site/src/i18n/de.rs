@@ -182,7 +182,7 @@ pub const TEXTES: Textes = Textes {
         },
         Item {
             titre: "Auch hinten im Saal lesbar",
-            texte: "Folie → Auch hinten im Saal lesbar? Wählen Sie den Raum (Besprechung, Klassenzimmer, Hörsaal) oder seine Maße: Varium sagt, bis wohin jeder Text lesbar ist, findet Farben, die bei Licht verblassen, und zeigt die Folie so, wie die letzte Reihe sie sieht. Ein Klick vergrößert den Text oder erhöht den Kontrast.",
+            texte: "Folie → Auch hinten im Saal lesbar? Wählen Sie den Raum (Besprechung, Klassenzimmer, Hörsaal) oder seine Maße: Varium sagt, bis wohin jeder Text lesbar ist, findet Farben, die bei Licht verblassen, und zeigt die Folie so, wie die letzte Reihe sie sieht. Ein Klick vergrößert den Text oder erhöht den Kontrast, und „Design an den Raum anpassen“ vergrößert die ganze Präsentation gerade so viel wie nötig; danach umrandet der Editor jeden zu kleinen Text orange, während Sie ihn schreiben.",
         },
         Item {
             titre: "Versionsverlauf",

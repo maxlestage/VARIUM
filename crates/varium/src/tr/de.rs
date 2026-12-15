@@ -148,6 +148,10 @@ pub static T: &[(&str, &str)] = &[
     ("Afficher au démarrage", "Beim Start anzeigen"),
     ("Afficher les modifications", "Änderungen anzeigen"),
     ("Agrandir", "Vergrößern"),
+    (
+        "Agrandit d'un coup le texte de toutes les diapositives juste ce qu'il faut pour le dernier rang, et celui des formes trop petites. Annulable.",
+        "Vergrößert auf einen Schlag den Text aller Folien gerade so viel, wie die letzte Reihe braucht, und den zu kleiner Formen. Rückgängig machbar.",
+    ),
     ("Agrume", "Zitrus"),
     ("Aide", "Hilfe"),
     ("Aide-mémoire des raccourcis", "Tastenkürzel-Übersicht"),
@@ -929,6 +933,10 @@ pub static T: &[(&str, &str)] = &[
         "Documents, classeurs et présentations, dans tous les formats pris en charge",
         "Dokumente, Tabellen und Präsentationen in allen unterstützten Formaten",
     ),
+    (
+        "Donne au texte la taille qui se lit depuis le dernier rang",
+        "Gibt dem Text die Größe, die aus der letzten Reihe lesbar ist",
+    ),
     ("Données", "Daten"),
     ("Données : {range}", "Daten: {range}"),
     ("Données : {source}", "Daten: {source}"),
@@ -1233,6 +1241,7 @@ pub static T: &[(&str, &str)] = &[
         "Ziehen Sie eine Datei auf das Fenster: Sie öffnet sich automatisch in Dokumente, Tabelle oder Präsentation.",
     ),
     ("Grand chiffre", "Große Zahl"),
+    ("Grande", "Groß"),
     (
         "Grandes cibles, gestes (pincer, balayer, appui long) et tiroirs : automatique sur iPad",
         "Große Schaltflächen, Gesten (Zusammenziehen, Wischen, langes Drücken) und Schubladen: automatisch auf dem iPad",
@@ -1292,6 +1301,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Images par seconde", "Bilder pro Sekunde"),
     ("Image…", "Bild…"),
+    ("Immense", "Riesig"),
     (
         "Importer un dictionnaire (.aff et .dic, ou extension .oxt)",
         "Wörterbuch importieren (.aff und .dic oder .oxt-Erweiterung)",
@@ -1941,6 +1951,7 @@ pub static T: &[(&str, &str)] = &[
     ("Non", "Nein"),
     ("Non linéaire", "Nichtlinear"),
     ("Non merci", "Nein danke"),
+    ("Normale", "Normal"),
     ("Notes", "Notizen"),
     (
         "Notes de l'orateur (touche N pendant le diaporama)",
@@ -2414,6 +2425,7 @@ pub static T: &[(&str, &str)] = &[
         "Rien n'est modifié tant que vous ne cliquez pas sur « Appliquer ».",
         "Nichts wird geändert, bevor Sie auf „Anwenden“ klicken.",
     ),
+    ("Rien à agrandir de plus.", "Nichts mehr zu vergrößern."),
     ("Rien à lire ici", "Hier gibt es nichts vorzulesen"),
     (
         "Rien à proposer : ni date, ni montant, ni e-mail, ni téléphone, ni nom répété.",
@@ -2649,6 +2661,8 @@ pub static T: &[(&str, &str)] = &[
     ("Tableau…", "Tabelle…"),
     ("Taille", "Größe"),
     ("Taille de l'interface", "Größe der Oberfläche"),
+    ("Taille du texte", "Textgröße"),
+    ("Taille du texte : {taille}", "Textgröße: {taille}"),
     ("Taille normale", "Normalgröße"),
     (
         "Tapez un nombre, par exemple 1 500, 12,5 ou 100 %.",
@@ -2722,6 +2736,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Titres numérotés 1, 1.1, 1.1.1… ; les renvois {@sec:nom} suivent",
         "Überschriften nummeriert 1, 1.1, 1.1.1…; Querverweise {@sec:name} folgen",
+    ),
+    (
+        "Titres, sous-titres et contenu de toutes les diapositives. « Lisible du fond de la salle ? » choisit la bonne taille pour vous.",
+        "Titel, Untertitel und Inhalt aller Folien. „Von der letzten Reihe lesbar?“ wählt die passende Größe für Sie.",
     ),
     ("Ton :", "Ton:"),
     ("Total", "Summe"),
@@ -2803,6 +2821,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Très difficile", "Sehr schwer"),
     ("Très facile", "Sehr leicht"),
+    ("Très grande", "Sehr groß"),
     ("Type", "Typ"),
     ("Typographie", "Typografie"),
     (
@@ -3429,6 +3448,10 @@ pub static T: &[(&str, &str)] = &[
     ("tableau Markdown", "Markdown-Tabelle"),
     ("tabulations", "Tabulatoren"),
     ("taux du {date}", "Kurse vom {date}"),
+    (
+        "texte du thème passé à {taille}",
+        "Designtext auf {taille} gesetzt",
+    ),
     ("tiret cadratin", "Geviertstrich"),
     ("tiret demi-cadratin", "Halbgeviertstrich"),
     (
@@ -3742,6 +3765,7 @@ pub static T: &[(&str, &str)] = &[
         "{n} Rechnungen von {client} als bezahlt markiert",
     ),
     ("{n} fichier(s) dans l'archive", "{n} Datei(en) im Archiv"),
+    ("{n} forme(s) agrandie(s)", "{n} Form(en) vergrößert"),
     ("{n} garde-fous franchis", "{n} Schutzregeln verletzt"),
     (
         "{n} garde-fous franchis, dont {texte} (Ctrl+Z pour annuler)",
@@ -3804,6 +3828,10 @@ pub static T: &[(&str, &str)] = &[
     ("{n} remarques", "{n} Hinweise"),
     ("{n} réponse(s) à vérifier", "{n} Antwort(en) zu prüfen"),
     ("{n} s", "{n} s"),
+    (
+        "{n} texte(s) remplissent déjà leur zone : raccourcissez-les ou répartissez-les sur deux diapositives.",
+        "{n} Text(e) füllen ihren Bereich bereits: kürzen Sie sie oder verteilen Sie sie auf zwei Folien.",
+    ),
     (
         "{n} totaux suivent la liste, dont {cellule} : {formule} (Ctrl+Z pour annuler)",
         "{n} Summen folgen der Liste, darunter {cellule}: {formule} (Strg+Z zum Rückgängigmachen)",
@@ -4105,6 +4133,10 @@ pub static T: &[(&str, &str)] = &[
         "⚠ Die Nr. {numero} wurde bereits verwendet: „{fichier}“.",
     ),
     (
+        "⚠ Trop petit pour le dernier rang ({d} m) : au moins {t}.",
+        "⚠ Zu klein für die letzte Reihe ({d} m): mindestens {t}.",
+    ),
+    (
         "⚡ Remplissage instantané : {n} cellules proposées — Entrée pour accepter, Échap pour annuler",
         "⚡ Blitzvorschau: {n} Zellen vorgeschlagen — Eingabe zum Übernehmen, Esc zum Abbrechen",
     ),
@@ -4185,6 +4217,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "🎭 Répétition générale — diapositive {n} : rien à signaler",
         "🎭 Generalprobe — Folie {n}: nichts zu melden",
+    ),
+    (
+        "🏟 Adapter le thème à la salle",
+        "🏟 Design an den Raum anpassen",
     ),
     (
         "💡 Ce virement règle {n} factures de {client} : les marquer toutes réglées",

@@ -122,8 +122,8 @@ pub use quiz::{
 pub use relecture::{ECHELLE_LISIBLE, MAX_REMARQUES, MOTS_MAX, Remarque, Zone};
 pub use repetition::Repetition;
 pub use salle::{
-    CONTRASTE_SALLE, Endroit, FACTEUR_LECTURE, Lisibilite, MAX_REMARQUES_SALLE, RemarqueSalle,
-    Salle, SalleType,
+    AdaptationSalle, CONTRASTE_SALLE, ECHELLES_TEXTE, Endroit, FACTEUR_LECTURE, Lisibilite,
+    MAX_REMARQUES_SALLE, RemarqueSalle, Salle, SalleType,
 };
 pub use texte::{MISSING_COLOR, hex_color, parse_color, readable_on, text_lines};
 pub use theme::{Palette, Theme};
@@ -412,6 +412,14 @@ pub struct Deck {
         skip_serializing_if = "std::ops::Not::not"
     )]
     pub auto_advance: bool,
+    /// Taille du texte du thème (titres, sous-titres, contenu) : 1 = normale ;
+    /// voir [`ECHELLES_TEXTE`] et [`Deck::adapter_a_la_salle`]. Absente des
+    /// anciens fichiers (normale), bornée à la lecture.
+    #[serde(
+        deserialize_with = "fichier::echelle_texte",
+        skip_serializing_if = "fichier::echelle_normale"
+    )]
+    pub text_scale: f32,
 }
 
 impl Default for Deck {
@@ -433,6 +441,7 @@ impl Deck {
             slides: vec![Slide::new(Layout::Title)],
             media: BTreeMap::new(),
             auto_advance: false,
+            text_scale: 1.0,
         }
     }
 
@@ -532,6 +541,7 @@ impl Deck {
             slides,
             media: BTreeMap::new(),
             auto_advance: false,
+            text_scale: 1.0,
         }
     }
 
@@ -727,6 +737,8 @@ pub(crate) struct Rendu {
     pub objets: Vec<Vec<varium_core::Para>>,
     /// Code QR de chaque objet (pour les objets QR), dans l'ordre.
     pub qrs: Vec<Option<varium_core::qr::QrCode>>,
+    /// Taille du texte du thème ([`Deck::echelle_texte`]).
+    pub echelle: f32,
 }
 
 impl Deck {
@@ -782,6 +794,7 @@ impl Deck {
                         })
                         .collect(),
                     qrs: s.objects.iter().map(|o| o.qr_code(&values)).collect(),
+                    echelle: self.echelle_texte(),
                 }
             })
             .collect()

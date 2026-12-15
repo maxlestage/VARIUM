@@ -983,7 +983,7 @@ fn page_xml(
     }
     if let Some(f) = b.title {
         let hab = Habillage {
-            taille: title_size(s.layout) * ph,
+            taille: title_size(s.layout) * ph * r.echelle,
             couleur: pal.title,
             serif: pal.serif_titles,
             gras: true,
@@ -1008,7 +1008,7 @@ fn page_xml(
     }
     if let Some(f) = b.subtitle {
         let citation = s.layout == Layout::Quote;
-        let taille = subtitle_size(s.layout) * ph * if citation { 0.8 } else { 1.0 };
+        let taille = subtitle_size(s.layout) * ph * r.echelle * if citation { 0.8 } else { 1.0 };
         let hab = Habillage {
             taille,
             couleur: pal.muted,
@@ -1037,7 +1037,7 @@ fn page_xml(
     for (f, paras) in [(b.body, &r.body), (b.body2, &r.body2)] {
         if let Some(f) = f {
             let hab = Habillage {
-                taille: body_size(s.layout) * ph,
+                taille: body_size(s.layout) * ph * r.echelle,
                 couleur: if citation { pal.title } else { pal.text },
                 serif: citation,
                 italique: citation,

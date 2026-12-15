@@ -38,6 +38,40 @@ pub const MAX_REMARQUES_SALLE: usize = 300;
 /// Taille de texte maximale proposée pour un objet (fraction de la hauteur).
 const TAILLE_OBJET_MAX: f32 = 0.2;
 
+/// Crans de la taille du texte du thème ([`Deck::text_scale`]) : normale,
+/// grande, très grande, immense.
+pub const ECHELLES_TEXTE: [f32; 4] = [1.0, 1.15, 1.3, 1.5];
+
+/// Taille du texte du thème ramenée entre le premier et le dernier cran
+/// (normale si elle n'est pas un nombre).
+pub(crate) fn borne_echelle(v: f32) -> f32 {
+    if v.is_finite() {
+        v.clamp(ECHELLES_TEXTE[0], ECHELLES_TEXTE[ECHELLES_TEXTE.len() - 1])
+    } else {
+        1.0
+    }
+}
+
+/// Ce qu'a fait [`Deck::adapter_a_la_salle`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AdaptationSalle {
+    /// Taille du texte du thème avant et après.
+    pub echelle_avant: f32,
+    pub echelle_apres: f32,
+    /// Nombre de formes dont le texte a été agrandi.
+    pub objets: usize,
+    /// Textes du thème encore trop petits (trop longs pour leur zone : à
+    /// raccourcir ou à répartir sur deux diapositives).
+    pub restent: usize,
+}
+
+impl AdaptationSalle {
+    /// Vrai si la présentation a changé.
+    pub fn a_change(&self) -> bool {
+        self.echelle_apres != self.echelle_avant || self.objets > 0
+    }
+}
+
 /// Salles types, pour ne pas avoir à mesurer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SalleType {
@@ -241,6 +275,7 @@ impl Deck {
                         (body_size(s.layout) * tableau, encre)
                     }
                 };
+                let base = base * self.echelle_texte();
                 let echelle = if a.echelle.is_finite() {
                     a.echelle.clamp(0.0, 1.0)
                 } else {
@@ -308,6 +343,86 @@ impl Deck {
             salle,
             distance_max,
             remarques,
+        }
+    }
+
+    /// Taille du texte du thème, bornée (1 = normale).
+    pub fn echelle_texte(&self) -> f32 {
+        borne_echelle(self.text_scale)
+    }
+
+    /// Si le texte de la forme `k` de la diapositive `i` ne se lit pas depuis le
+    /// dernier rang : la taille minimale à lui donner (fraction de la hauteur).
+    /// `None` si elle se lit, n'a pas de texte ou n'existe pas.
+    pub fn objet_trop_petit(&self, i: usize, k: usize, salle: Salle) -> Option<f32> {
+        let o = self.slides.get(i)?.objects.get(k)?;
+        let forme = matches!(
+            o.kind,
+            ObjectKind::Rect | ObjectKind::RoundRect | ObjectKind::Ellipse
+        );
+        if !forme || o.text.trim().is_empty() || !o.text_size.is_finite() {
+            return None;
+        }
+        let salle = salle.bornee();
+        let hauteur_ecran = salle.ecran / self.aspect.ratio();
+        let portee = o.text_size.max(0.0) * CAPITALE * hauteur_ecran * FACTEUR_LECTURE;
+        (portee < salle.distance).then(|| self.taille_pour_salle(salle))
+    }
+
+    /// « Adapter le thème à la salle » : monte la taille du texte du thème au
+    /// premier cran où tous ses textes se lisent du dernier rang (sinon à celui
+    /// qui en laisse le moins de trop petits, les textes réduits pour tenir dans
+    /// leur zone ne grandissant plus), sans jamais la baisser, puis agrandit le
+    /// texte des formes trop petit.
+    pub fn adapter_a_la_salle(&mut self, salle: Salle) -> AdaptationSalle {
+        let avant = self.echelle_texte();
+        let trop_petits = |d: &Deck| {
+            d.lisibilite(salle)
+                .remarques
+                .iter()
+                .filter(|r| {
+                    matches!(
+                        r,
+                        RemarqueSalle::TropPetit {
+                            endroit: Endroit::Zone(_),
+                            ..
+                        }
+                    )
+                })
+                .count()
+        };
+        let mut meilleur = (trop_petits(self), avant);
+        if meilleur.0 > 0 {
+            for &e in ECHELLES_TEXTE.iter().filter(|&&e| e > avant) {
+                let mut essai = self.clone();
+                essai.text_scale = e;
+                let n = trop_petits(&essai);
+                if n < meilleur.0 {
+                    meilleur = (n, e);
+                }
+                if n == 0 {
+                    break;
+                }
+            }
+        }
+        if meilleur.1 != avant {
+            self.text_scale = meilleur.1;
+        }
+        let mut objets = 0;
+        for i in 0..self.slides.len() {
+            for k in 0..self.slides[i].objects.len() {
+                if self.objet_trop_petit(i, k, salle).is_some()
+                    && self.agrandir_objet_pour_salle(i, k, salle)
+                {
+                    objets += 1;
+                }
+            }
+        }
+        AdaptationSalle {
+            echelle_avant: avant,
+            echelle_apres: self.echelle_texte(),
+            objets,
+            restent: meilleur.0,
         }
     }
 
@@ -626,5 +741,120 @@ mod tests {
             SalleType::Amphitheatre.salle().largeur_apercu()
                 < SalleType::Reunion.salle().largeur_apercu()
         );
+    }
+
+    #[test]
+    fn taille_du_texte_dans_le_fichier() {
+        // Un ancien fichier, sans la taille du texte : normale.
+        let ancien = Deck::sample().to_json().replace("\"text_scale\"", "\"x\"");
+        let d = Deck::from_json(&ancien).expect("ancien fichier");
+        assert_eq!(d.text_scale, 1.0);
+        // Normale : rien d'écrit ; sinon relue à l'identique.
+        assert!(!d.to_json().contains("text_scale"));
+        let mut grand = d.clone();
+        grand.text_scale = 1.3;
+        assert_eq!(Deck::from_json(&grand.to_json()).unwrap(), grand);
+        // Valeurs abîmées : bornées, jamais de panique.
+        for (v, attendu) in [
+            ("\"abc\"", 1.0),
+            ("null", 1.0),
+            ("9", 1.5),
+            ("-4", 1.0),
+            ("\"1,15\"", 1.15),
+        ] {
+            let json = grand.to_json().replace("1.3", v);
+            let relu = Deck::from_json(&json).expect(v);
+            assert_eq!(relu.echelle_texte(), attendu, "{v}");
+        }
+        let mut abime = d;
+        abime.text_scale = f32::NAN;
+        assert_eq!(abime.echelle_texte(), 1.0);
+        let _ = abime.lisibilite(Salle::default());
+        let _ = abime.to_pdf();
+    }
+
+    #[test]
+    fn la_taille_du_texte_agrandit_tous_les_exports() {
+        let normal = Deck::sample();
+        let mut grand = normal.clone();
+        grand.text_scale = 1.5;
+        assert_ne!(normal.to_html(), grand.to_html());
+        assert_ne!(normal.to_pdf(), grand.to_pdf());
+        assert_ne!(normal.to_odp(), grand.to_odp());
+        // Le titre de la première diapositive se lit 1,5 fois plus loin.
+        let portee = |d: &Deck| {
+            d.lisibilite(Salle {
+                distance: 0.5,
+                ..SalleType::Classe.salle()
+            })
+            .distance_max
+            .unwrap()
+        };
+        assert!(portee(&grand) > portee(&normal));
+    }
+
+    #[test]
+    fn adapter_le_theme_a_la_salle() {
+        // Un peu plus loin que la salle de classe, le tableau de l'exemple ne se
+        // lit plus : un cran suffit.
+        let salle = Salle {
+            distance: 7.7,
+            ..SalleType::Classe.salle()
+        };
+        let mut d = Deck::sample();
+        assert!(!d.lisibilite(salle).remarques.is_empty());
+        let a = d.adapter_a_la_salle(salle);
+        assert_eq!((a.echelle_avant, a.echelle_apres), (1.0, 1.15));
+        assert_eq!((a.objets, a.restent), (0, 0));
+        assert!(a.a_change());
+        assert!(d.lisibilite(salle).remarques.is_empty());
+        // Une deuxième fois : plus rien à faire.
+        let b = d.adapter_a_la_salle(salle);
+        assert!(!b.a_change());
+        assert_eq!(b.echelle_apres, 1.15);
+        // Dans une petite salle, on ne baisse jamais la taille choisie.
+        let c = d.adapter_a_la_salle(SalleType::Reunion.salle());
+        assert!(!c.a_change());
+        assert_eq!(d.text_scale, 1.15);
+    }
+
+    #[test]
+    fn adapter_agrandit_les_formes() {
+        let amphi = SalleType::Amphitheatre.salle();
+        let mut d = deck(vec![diapo("Titre", "Court")]);
+        d.slides[0].objects.push(texte("Petit", 0.02));
+        d.slides[0].objects.push(texte("Grand", 0.15));
+        d.slides[0].objects.push(texte("", 0.01));
+        let min = d.objet_trop_petit(0, 0, amphi).expect("trop petit");
+        assert_eq!(min, d.taille_pour_salle(amphi));
+        assert_eq!(d.objet_trop_petit(0, 1, amphi), None);
+        assert_eq!(d.objet_trop_petit(0, 2, amphi), None, "sans texte");
+        assert_eq!(d.objet_trop_petit(0, 9, amphi), None);
+        assert_eq!(d.objet_trop_petit(5, 0, amphi), None);
+        let a = d.adapter_a_la_salle(amphi);
+        assert_eq!(a.objets, 1);
+        assert_eq!(d.slides[0].objects[0].text_size, min);
+        assert_eq!(d.slides[0].objects[1].text_size, 0.15);
+        assert_eq!(d.objet_trop_petit(0, 0, amphi), None);
+        assert!(
+            !d.lisibilite(amphi)
+                .remarques
+                .iter()
+                .any(|r| r.endroit() == Endroit::Objet(0))
+        );
+    }
+
+    #[test]
+    fn un_texte_trop_long_reste_signale() {
+        // Un contenu qui remplit déjà sa zone ne grandit plus : on le dit.
+        let long = (0..14)
+            .map(|i| format!("- Point numéro {i} avec un peu de texte"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        let mut d = deck(vec![diapo("Titre", &long)]);
+        let amphi = SalleType::Amphitheatre.salle();
+        let a = d.adapter_a_la_salle(amphi);
+        assert!(a.restent > 0, "{a:?}");
+        assert!(a.echelle_apres >= a.echelle_avant);
     }
 }
