@@ -33,7 +33,7 @@ pub const TEXTES: Textes = Textes {
                 "Títulos, listas, tablas y páginas reales en A4, A5 o Carta",
                 "Campos {{…}} globales, calculados y condicionales; combinación de correspondencia; detección automática de campos",
                 "Barra de herramientas al estilo de Writer, inspector al estilo de Pages",
-                "Exportación a PDF, DOCX, ODT, RTF, EPUB, HTML y LaTeX, un control «Listo para enviar» antes del PDF, el correo ya redactado y el recordatorio propuesto en el momento justo (quince días, o el plazo habitual del cliente aprendido de sus pagos), cada vez más firme hasta el requerimiento de pago, y el extracto de cuenta de cada cliente en un clic, adjuntado solo al recordatorio cuando hay varias facturas pendientes",
+                "Exportación a PDF, DOCX, ODT, RTF, EPUB, HTML y LaTeX, un control «Listo para enviar» antes del PDF, el correo ya redactado y el recordatorio propuesto en el momento justo (quince días, o el plazo habitual del cliente aprendido de sus pagos), cada vez más firme hasta el requerimiento de pago, y el extracto de cuenta de cada cliente en un clic, adjuntado solo al recordatorio cuando hay varias facturas pendientes — y una sola transferencia que salda toda la cuenta marca de golpe todas las facturas como pagadas",
                 "Ortografía en seis idiomas, con verdaderos diccionarios Hunspell",
             ],
         },
