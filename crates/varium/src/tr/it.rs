@@ -488,6 +488,10 @@ pub static T: &[(&str, &str)] = &[
         "Questo documento non ha ancora campi, e Varium non vi ha trovato né date, né importi, né e-mail, né nomi ripetuti. Scrivi dei {{campi}} (F2) e riprova.",
     ),
     (
+        "Ce montant dépasse de {m} ce qui est dû : la facture sera marquée réglée.",
+        "Questo importo supera di {m} il dovuto: la fattura sarà segnata come pagata.",
+    ),
+    (
         "Ce montant ne correspond à aucune combinaison des factures en attente : seule cette facture sera marquée réglée.",
         "Questo importo non corrisponde ad alcuna combinazione delle fatture in sospeso: solo questa fattura sarà segnata come pagata.",
     ),
@@ -998,6 +1002,10 @@ pub static T: &[(&str, &str)] = &[
     ("Définir…", "Imposta…"),
     ("Dégradé", "Sfumatura"),
     (
+        "Déjà reçu sur cette facture : {m}",
+        "Già ricevuto per questa fattura: {m}",
+    ),
+    (
         "Déposer pour insérer l'image dans la diapositive",
         "Rilasciate per inserire l'immagine nella diapositiva",
     ),
@@ -1122,6 +1130,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Facile", "Facile"),
     ("Facture", "Fattura"),
+    (
+        "Facture réglée, écart de {m} accepté",
+        "Fattura pagata, differenza di {m} accettata",
+    ),
     ("Fenêtre", "Finestra"),
     ("Ferme", "Fermo"),
     ("Fermer", "Chiudi"),
@@ -1192,6 +1204,10 @@ pub static T: &[(&str, &str)] = &[
         "Formule, senza formattazione",
     ),
     ("Forêt", "Foresta"),
+    (
+        "Frais bancaires retenus, escompte pour paiement rapide, arrondi : on ne réclame pas la différence",
+        "Commissioni bancarie trattenute, sconto per pagamento rapido, arrotondamento: la differenza non viene richiesta",
+    ),
     ("Français (France)", "Francese (Francia)"),
     ("G", "G"),
     ("GIF animé", "GIF animata"),
@@ -1283,6 +1299,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Il faut les deux fichiers « {stem}.aff » et « {stem}.dic » dans le même dossier.",
         "Servono entrambi i file «{stem}.aff» e «{stem}.dic» nella stessa cartella.",
+    ),
+    (
+        "Il manque {reste} par rapport à ce qui est dû.",
+        "Mancano {reste} rispetto al dovuto.",
     ),
     ("Il y a une semaine", "Una settimana fa"),
     ("Image", "Immagine"),
@@ -1575,6 +1595,10 @@ pub static T: &[(&str, &str)] = &[
         "L'importo ricevuto è esattamente la somma di queste fatture: vengono segnate come pagate alla stessa data e il cliente non viene più sollecitato per nessuna",
     ),
     (
+        "Le montant réellement reçu : s'il couvre plusieurs factures de ce client, Varium les reconnaît ; s'il en manque, Varium propose un règlement partiel ou d'accepter l'écart",
+        "L'importo effettivamente ricevuto: se copre più fatture di questo cliente, Varium le riconosce; se manca qualcosa, Varium propone un pagamento parziale o di accettare la differenza",
+    ),
+    (
         "Le plus petit texte se lit jusqu'à {m} m ; le dernier rang est à {d} m.",
         "Il testo più piccolo si legge fino a {m} m; l'ultima fila è a {d} m.",
     ),
@@ -1590,6 +1614,7 @@ pub static T: &[(&str, &str)] = &[
         "Le publipostage produit une lettre par ligne d'un tableau CSV, sans rien recopier.",
         "La stampa unione produce una lettera per ogni riga di una tabella CSV, senza ricopiare nulla.",
     ),
+    ("Le reste dû ({m})", "Il residuo ({m})"),
     ("Le soir, passer en", "La sera, passa a"),
     (
         "Le tableau a sa ligne de total en ligne {ligne} (Ctrl+Z pour annuler)",
@@ -2121,6 +2146,10 @@ pub static T: &[(&str, &str)] = &[
         "Durante la presentazione, un clic, un tocco o il tasto R rivela la risposta corretta",
     ),
     (
+        "Petit écart : souvent des frais bancaires ou un arrondi.",
+        "Piccola differenza: spesso commissioni bancarie o un arrotondamento.",
+    ),
+    (
         "Peut-être un simple oubli : un rappel poli",
         "Forse una semplice dimenticanza: un promemoria cortese",
     ),
@@ -2405,6 +2434,14 @@ pub static T: &[(&str, &str)] = &[
         "Rythme régulier : aucune diapositive ne s'éternise ni ne passe en coup de vent.",
         "Ritmo regolare: nessuna diapositiva si dilunga né passa in un lampo.",
     ),
+    (
+        "Règlement partiel : la facture reste suivie pour les {reste} restants",
+        "Pagamento parziale: la fattura resta seguita per i {reste} restanti",
+    ),
+    (
+        "Règlement partiel noté : il reste {reste} à régler. Varium vous proposera de relancer {client} le {date}",
+        "Pagamento parziale registrato: restano {reste} da saldare. Varium le proporrà di sollecitare {client} il {date}",
+    ),
     ("Règles de catégories", "Regole delle categorie"),
     ("Règles de catégories…", "Regole delle categorie…"),
     ("Règles par défaut", "Regole predefinite"),
@@ -2494,10 +2531,6 @@ pub static T: &[(&str, &str)] = &[
     (
         "Seulement ce qui est à corriger",
         "Solo ciò che va corretto",
-    ),
-    (
-        "Si le virement couvre plusieurs factures de ce client, Varium les reconnaît et les marque toutes réglées",
-        "Se il bonifico copre più fatture di questo cliente, Varium le riconosce e le segna tutte come pagate",
     ),
     ("Signature", "Firma"),
     ("Signatures enregistrées", "Firme salvate"),
@@ -2799,6 +2832,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Téléchargement…", "Scaricamento…"),
     ("Téléphone", "Telefono"),
+    (
+        "Un acompte ou un paiement en plusieurs fois : la prochaine relance (courriel ou lettre) réclame le reste exact et remercie pour ce qui a été reçu",
+        "Un acconto o un pagamento a rate: il prossimo sollecito (e-mail o lettera) chiede il residuo esatto e ringrazia per quanto ricevuto",
+    ),
     (
         "Un client d'habitude ponctuel qui tarde, ou qui paie de plus en plus tard, traverse parfois une difficulté de trésorerie : un appel aimable vaut souvent mieux qu'un rappel écrit.",
         "Un cliente di solito puntuale che tarda, o che paga sempre più tardi, a volte attraversa una difficoltà di liquidità: una telefonata cortese spesso vale più di un sollecito scritto.",
@@ -3350,6 +3387,7 @@ pub static T: &[(&str, &str)] = &[
         "reste de la division de {a} par {b}",
         "resto della divisione di {a} per {b}",
     ),
+    ("reste {reste} sur {m}", "restano {reste} su {m}"),
     (
         "retard inhabituel : {client} règle d'habitude en {n} jours",
         "ritardo insolito: {client} di solito paga in {n} giorni",
@@ -3925,6 +3963,10 @@ pub static T: &[(&str, &str)] = &[
     ("À propos de Varium", "Informazioni su Varium"),
     ("À relancer", "Da sollecitare"),
     ("À voix haute", "Ad alta voce"),
+    (
+        "Écart accepté : la facture est soldée malgré les {reste} manquants",
+        "Differenza accettata: la fattura è saldata nonostante i {reste} mancanti",
+    ),
     ("Échap", "Esc"),
     ("Échap pour quitter", "Esc per uscire"),
     ("Échelle de couleurs", "Scala di colori"),
@@ -4003,6 +4045,7 @@ pub static T: &[(&str, &str)] = &[
         "Studiare la cella selezionata nella griglia.",
     ),
     ("× {n}", "× {n}"),
+    ("écart de {m} accepté", "differenza di {m} accettata"),
     (
         "écriture impossible sur le disque",
         "impossibile scrivere sul disco",

@@ -27,6 +27,8 @@ pub struct Ligne {
     pub attente: i64,
     /// Relances déjà faites.
     pub relances: u32,
+    /// Déjà reçu en règlements partiels (facture en attente).
+    pub deja: f64,
 }
 
 /// Le relevé de compte d'un client.
@@ -101,6 +103,7 @@ pub fn releve(envois: &[Envoi], e: &Envoi, aujourdhui: Jour) -> Option<Releve> {
             },
             attente: x.jours_depuis_envoi(aujourdhui),
             relances: x.relances,
+            deja: if x.clos { 0.0 } else { x.deja_recu() },
         })
         .collect();
     let somme = |f: &dyn Fn(&Ligne) -> bool| {
@@ -112,6 +115,14 @@ pub fn releve(envois: &[Envoi], e: &Envoi, aujourdhui: Jour) -> Option<Releve> {
                 .sum(),
         )
     };
+    // Les règlements partiels des factures en attente comptent dans le déjà réglé.
+    let partiels = arrondi(
+        lignes
+            .iter()
+            .filter(|l| !l.reglee && l.montant.is_some())
+            .map(|l| l.deja)
+            .sum(),
+    );
     // Le nom et l'adresse les plus récents : un client peut changer d'adresse.
     let a = factures
         .iter()
@@ -125,7 +136,7 @@ pub fn releve(envois: &[Envoi], e: &Envoi, aujourdhui: Jour) -> Option<Releve> {
         a,
         langue: recente.langue,
         facture: somme(&|_| true),
-        regle: somme(&|l| l.reglee),
+        regle: arrondi(somme(&|l| l.reglee) + partiels),
         lignes,
     })
 }
@@ -140,6 +151,7 @@ struct Mots {
     reglee: &'static str,
     attente: &'static str,
     relancee: &'static str,
+    acompte: &'static str,
     total: &'static str,
     deja: &'static str,
     reste: &'static str,
@@ -160,6 +172,7 @@ fn mots(l: Lang) -> Mots {
             reglee: "Réglée",
             attente: "En attente depuis {n} jours",
             relancee: "relancée {n} fois",
+            acompte: "{recu} déjà reçus, reste {reste}",
             total: "Total facturé",
             deja: "Déjà réglé",
             reste: "Reste à payer",
@@ -177,6 +190,7 @@ fn mots(l: Lang) -> Mots {
             reglee: "Paid",
             attente: "Outstanding for {n} days",
             relancee: "reminded {n} time(s)",
+            acompte: "{recu} already received, {reste} remaining",
             total: "Total invoiced",
             deja: "Already paid",
             reste: "Balance due",
@@ -194,6 +208,7 @@ fn mots(l: Lang) -> Mots {
             reglee: "Pagada",
             attente: "Pendiente desde hace {n} días",
             relancee: "recordada {n} vez/veces",
+            acompte: "{recu} ya recibidos, quedan {reste}",
             total: "Total facturado",
             deja: "Ya pagado",
             reste: "Saldo pendiente",
@@ -211,6 +226,7 @@ fn mots(l: Lang) -> Mots {
             reglee: "Bezahlt",
             attente: "Offen seit {n} Tagen",
             relancee: "{n}× erinnert",
+            acompte: "{recu} bereits erhalten, noch {reste} offen",
             total: "Insgesamt berechnet",
             deja: "Bereits bezahlt",
             reste: "Offener Betrag",
@@ -228,6 +244,7 @@ fn mots(l: Lang) -> Mots {
             reglee: "Pagata",
             attente: "In sospeso da {n} giorni",
             relancee: "sollecitata {n} volta/e",
+            acompte: "{recu} già ricevuti, restano {reste}",
             total: "Totale fatturato",
             deja: "Già pagato",
             reste: "Saldo da pagare",
@@ -245,6 +262,7 @@ fn mots(l: Lang) -> Mots {
             reglee: "Paga",
             attente: "Pendente há {n} dias",
             relancee: "lembrada {n} vez(es)",
+            acompte: "{recu} já recebidos, faltam {reste}",
             total: "Total faturado",
             deja: "Já pago",
             reste: "Saldo em dívida",
@@ -322,6 +340,14 @@ impl Releve {
                         " ({})",
                         m.relancee.replace("{n}", &x.relances.to_string())
                     ));
+                }
+                if let Some(t) = x.montant.filter(|_| x.deja >= 0.005) {
+                    e.push_str(" — ");
+                    e.push_str(
+                        &m.acompte
+                            .replace("{recu}", &argent(x.deja))
+                            .replace("{reste}", &argent(arrondi((t - x.deja).max(0.0)))),
+                    );
                 }
                 e
             };
@@ -506,7 +532,8 @@ pub fn reglement_recu(envois: &[Envoi], i: usize, recu: f64) -> Reglement {
         return Reglement::Inconnu;
     };
     let recu = centimes(recu);
-    let montant = |x: &Envoi| crate::filters::parse_number(&x.montant).map(centimes);
+    // Ce qui reste dû : une facture déjà payée en partie ne compte que pour son reste.
+    let montant = |x: &Envoi| x.reste_du().map(centimes);
     if e.genre != Genre::Facture || recu <= 0 {
         return Reglement::Inconnu;
     }
@@ -583,6 +610,50 @@ pub fn reglement_recu(envois: &[Envoi], i: usize, recu: f64) -> Reglement {
     }
 }
 
+/// « Le virement qui ne tombe pas juste » : un montant reçu inférieur à ce qui reste
+/// dû sur une facture.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Manque {
+    /// Ce qui resterait dû après ce virement.
+    pub reste: f64,
+    /// Un petit écart (frais bancaires, arrondi, petit escompte) : « Écart accepté »
+    /// est proposé d'abord ; sinon « Règlement partiel ».
+    pub petit: bool,
+}
+
+/// Au plus, un petit écart : 1 € en toutes circonstances, sinon 3 % du reste dû
+/// dans la limite de 25 €.
+const PETIT_ECART_FIXE: f64 = 1.0;
+const PETIT_ECART_TAUX: f64 = 0.03;
+const PETIT_ECART_MAX: f64 = 25.0;
+
+/// Le montant `recu` pour la facture `e` est-il inférieur à son reste dû ? `None`
+/// pour un devis, un montant inconnu, ou un virement qui couvre la facture.
+pub fn manque(e: &Envoi, recu: f64) -> Option<Manque> {
+    if e.genre != Genre::Facture || !recu.is_finite() || recu <= 0.0 {
+        return None;
+    }
+    let du = e.reste_du()?;
+    let ecart = centimes(du) - centimes(recu);
+    if ecart <= 0 {
+        return None;
+    }
+    let ecart = ecart as f64 / 100.0;
+    let petit = ecart <= PETIT_ECART_FIXE
+        || (ecart <= PETIT_ECART_MAX && ecart <= du * PETIT_ECART_TAUX + 0.005);
+    Some(Manque {
+        reste: ecart,
+        petit,
+    })
+}
+
+/// Ce que `recu` dépasse le reste dû de la facture `e` (trop-perçu), s'il le dépasse.
+pub fn trop_percu(e: &Envoi, recu: f64) -> Option<f64> {
+    let du = e.reste_du()?;
+    let exces = centimes(recu) - centimes(du);
+    (e.genre == Genre::Facture && recu.is_finite() && exces > 0).then(|| exces as f64 / 100.0)
+}
+
 /// Le solde de toutes les factures en attente du client de `envois[i]` (montants
 /// connus), s'il en a au moins deux ; sinon `None`.
 pub fn solde_en_attente(envois: &[Envoi], i: usize) -> Option<f64> {
@@ -594,7 +665,7 @@ pub fn solde_en_attente(envois: &[Envoi], i: usize) -> Option<f64> {
         .iter()
         .enumerate()
         .filter(|(j, x)| *j == i || (x.genre == Genre::Facture && !x.clos && x.meme_client(e)))
-        .filter_map(|(_, x)| crate::filters::parse_number(&x.montant))
+        .filter_map(|(_, x)| x.reste_du())
         .collect();
     (montants.len() >= 2).then(|| arrondi(montants.iter().sum()))
 }
@@ -968,5 +1039,74 @@ mod tests {
             matches!(reglement_recu(&v, 5, 60.0), Reglement::Plusieurs(l) if l == (0..6).collect::<Vec<_>>())
         );
         assert_eq!(reglement_recu(&v, 5, 30.0), Reglement::Inconnu);
+    }
+
+    #[test]
+    fn le_virement_qui_ne_tombe_pas_juste() {
+        let aujourdhui = jour("2026-12-14");
+        let mut v = trois_en_attente();
+        // 500 € reçus sur la facture n° 3 (1 200 €) : un vrai règlement partiel.
+        let m = manque(&v[1], 500.0).unwrap();
+        assert_eq!(m.reste, 700.0);
+        assert!(!m.petit);
+        v[1].encaisser(500.0, jour("2026-12-10"), aujourdhui, false);
+        assert!(!v[1].clos);
+        assert_eq!(v[1].reste_du(), Some(700.0));
+        assert_eq!(v[1].rappel_le, aujourdhui.plus(crate::relance::DELAI).iso());
+        assert_eq!(v[1].paiements[0].le, "2026-12-10");
+        // Le solde et les combinaisons ne comptent plus que le reste dû.
+        assert_eq!(solde_en_attente(&v, 0), Some(1230.1));
+        assert_eq!(reglement_recu(&v, 1, 700.0), Reglement::Seule);
+        assert_eq!(
+            reglement_recu(&v, 0, 1230.10),
+            Reglement::Plusieurs(vec![1, 0, 3])
+        );
+        // Le relevé : 500 € déjà réglés, reste exact sur la ligne.
+        let r = releve(&v, &v[1], aujourdhui).unwrap();
+        assert_eq!(r.regle, 500.0);
+        assert_eq!(r.du(), 1230.1);
+        let texte = r.source("", aujourdhui);
+        assert!(
+            texte
+                .replace('\u{a0}', " ")
+                .contains("500,00 € déjà reçus, reste 700,00 €"),
+            "{texte}"
+        );
+        // 699 € reçus ensuite : 1 € d'écart, petit ; on l'accepte.
+        let m = manque(&v[1], 699.0).unwrap();
+        assert!(m.petit && (m.reste - 1.0).abs() < 1e-9);
+        v[1].encaisser(699.0, aujourdhui, aujourdhui, true);
+        assert!(v[1].clos);
+        assert_eq!(v[1].regle_le, aujourdhui.iso());
+        assert_eq!(v[1].ecart_accepte(), Some(1.0));
+        // Close, la facture compte pour son montant entier dans le relevé.
+        let r = releve(&v, &v[1], aujourdhui).unwrap();
+        assert_eq!(r.du(), 530.1);
+    }
+
+    #[test]
+    fn petit_ecart_ou_trop_percu() {
+        let v = trois_en_attente();
+        // 3 % de 1 200 € = 36 € : plafonné à 25 €.
+        assert!(manque(&v[1], 1180.0).unwrap().petit);
+        assert!(!manque(&v[1], 1170.0).unwrap().petit);
+        // 80,10 € : 3 % = 2,40 € ; 0,80 € passe toujours.
+        assert!(manque(&v[3], 79.30).unwrap().petit);
+        assert!(manque(&v[3], 77.70).unwrap().petit);
+        assert!(!manque(&v[3], 77.0).unwrap().petit);
+        // Le compte juste ou plus : pas de manque.
+        assert_eq!(manque(&v[1], 1200.0), None);
+        assert_eq!(manque(&v[1], 1500.0), None);
+        assert_eq!(trop_percu(&v[1], 1250.0), Some(50.0));
+        assert_eq!(trop_percu(&v[1], 1200.0), None);
+        // Montant inconnu, devis, montant absurde : rien.
+        let mut sans = v[1].clone();
+        sans.montant.clear();
+        assert_eq!(manque(&sans, 10.0), None);
+        let mut devis = v[1].clone();
+        devis.genre = Genre::Devis;
+        assert_eq!(manque(&devis, 10.0), None);
+        assert_eq!(manque(&v[1], f64::NAN), None);
+        assert_eq!(manque(&v[1], -5.0), None);
     }
 }
