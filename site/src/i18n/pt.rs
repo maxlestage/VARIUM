@@ -173,6 +173,10 @@ pub const TEXTES: Textes = Textes {
             texte: "Escreva «\u{a0}Data\u{a0}», «\u{a0}Quantidade\u{a0}» ou «\u{a0}Valor com IVA\u{a0}» no topo de uma coluna: o Varium propõe com um clique o formato adequado (data, número inteiro, moeda, percentagem). Ao lado de uma quantidade e de um preço unitário, propõe também o total de cada linha, =B2*C2; ao lado de um valor sem IVA e do IVA, o valor com IVA, =B2*(1+C2). Os títulos são reconhecidos nas seis línguas. No fim da lista, propõe a linha de total (somas dos valores e das quantidades, desconto médio) e fixa o cabeçalho quando a lista ultrapassa o ecrã. Sob um total sem IVA, acrescenta o IVA (com a taxa na sua própria célula) e o total com IVA; ao lado de um adiantamento, o que falta pagar; entre o previsto e o real, a diferença.",
         },
         Item {
+            titre: "A fatura que se numera sozinha",
+            texte: "Abra o modelo de fatura ou uma fatura antiga: o Varium reconhece a célula «N.º da fatura» e propõe com um clique o número seguinte ao do último livro guardado — FAC-2026-014 passa a FAC-2026-015, e a FAC-2027-001 quando o ano muda — com a data de hoje, que já não mudará sempre que a reabrir. Um número já usado é assinalado com o nome da fatura que o tem. Nenhum número saltado nem repetido.",
+        },
+        Item {
             titre: "A apresentação revê-se sozinha",
             texte: "Antes de apresentar, Diapositivo → Rever a apresentação: diapositivos vazios, texto que transborda, imagens em falta, campos sem valor, erros ortográficos e notas esquecidas. Um clique leva ao diapositivo.",
         },

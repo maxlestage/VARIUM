@@ -149,6 +149,10 @@ pub static T: &[(&str, &str)] = &[
         "Aide-mémoire des raccourcis ({k})",
         "Keyboard shortcuts cheat sheet ({k})",
     ),
+    (
+        "Ainsi aucun numéro n'est sauté ni répété.",
+        "That way no number is skipped or repeated.",
+    ),
     ("Aires", "Area"),
     ("Ajout", "Insertion"),
     (
@@ -1372,6 +1376,10 @@ pub static T: &[(&str, &str)] = &[
         "The “curl” command was not found on this computer: download the dictionary with a browser, then use “Import…”.",
     ),
     (
+        "La date de la facture sera celle d'aujourd'hui, et ne changera plus quand on rouvrira la facture.",
+        "The invoice date will be today's date, and will no longer change when the invoice is reopened.",
+    ),
+    (
         "La date sert à apprendre le délai habituel du client : le premier rappel de ses prochaines factures s'y cale.",
         "The date is used to learn the client's usual delay: the first reminder for their next invoices is timed to match.",
     ),
@@ -1851,6 +1859,10 @@ pub static T: &[(&str, &str)] = &[
         "Stop showing the suggestion in the status bar for this workbook.",
     ),
     (
+        "Ne plus le proposer pour ce classeur pendant cette séance",
+        "Don't suggest it again for this workbook during this session",
+    ),
+    (
         "Ne plus le proposer pour ce tableau pendant cette séance",
         "Don't suggest it again for this table during this session",
     ),
@@ -1930,6 +1942,10 @@ pub static T: &[(&str, &str)] = &[
         "Page numbers “Page 1 of 3”",
     ),
     ("Numérotation des titres", "Heading numbering"),
+    (
+        "N° {numero} pris (Ctrl+Z pour annuler)",
+        "Number {numero} used (Ctrl+Z to undo)",
+    ),
     ("OK", "OK"),
     ("Objectif", "Goal"),
     (
@@ -2143,6 +2159,11 @@ pub static T: &[(&str, &str)] = &[
     (
         "Prendre la sélection de la feuille",
         "Use the sheet selection",
+    ),
+    ("Prendre le n° {propose}", "Use number {propose}"),
+    (
+        "Prendre le n° {propose} et la date du jour",
+        "Use number {propose} and today's date",
     ),
     ("Prix fictif", "Shadow price"),
     (
@@ -3971,6 +3992,14 @@ pub static T: &[(&str, &str)] = &[
         "⚠ Already crossed right now: {regle_txt}",
     ),
     (
+        "⚠ Le n° {numero} a déjà servi : « {fichier} », enregistré le {date}.",
+        "⚠ Number {numero} has already been used: “{fichier}”, saved on {date}.",
+    ),
+    (
+        "⚠ Le n° {numero} a déjà servi : « {fichier} ».",
+        "⚠ Number {numero} has already been used: “{fichier}”.",
+    ),
+    (
         "⚡ Remplissage instantané : {n} cellules proposées — Entrée pour accepter, Échap pour annuler",
         "⚡ Flash Fill: {n} cells suggested — Enter to accept, Esc to cancel",
     ),
@@ -4061,6 +4090,14 @@ pub static T: &[(&str, &str)] = &[
     (
         "💡 Le tableau se complète : {detail}",
         "💡 The table completes itself: {detail}",
+    ),
+    (
+        "💡 Nouvelle année : le numéro de facture peut repartir à 1.",
+        "💡 New year: the invoice number can start again at 1.",
+    ),
+    (
+        "💡 Nouvelle facture ? Le dernier numéro enregistré est {dernier}.",
+        "💡 New invoice? The last saved number is {dernier}.",
     ),
     (
         "💡 Sous le total, à partir de la ligne {ligne} : {lignes}",

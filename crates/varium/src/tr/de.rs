@@ -155,6 +155,10 @@ pub static T: &[(&str, &str)] = &[
         "Aide-mémoire des raccourcis ({k})",
         "Tastenkürzel-Übersicht ({k})",
     ),
+    (
+        "Ainsi aucun numéro n'est sauté ni répété.",
+        "So wird keine Nummer übersprungen oder wiederholt.",
+    ),
     ("Aires", "Fläche"),
     ("Ajout", "Einfügung"),
     (
@@ -1411,6 +1415,10 @@ pub static T: &[(&str, &str)] = &[
         "Der Befehl „curl“ wurde auf diesem Computer nicht gefunden: Laden Sie das Wörterbuch mit einem Browser herunter und verwenden Sie dann „Importieren…“.",
     ),
     (
+        "La date de la facture sera celle d'aujourd'hui, et ne changera plus quand on rouvrira la facture.",
+        "Das Rechnungsdatum wird das heutige sein und ändert sich beim erneuten Öffnen der Rechnung nicht mehr.",
+    ),
+    (
         "La date sert à apprendre le délai habituel du client : le premier rappel de ses prochaines factures s'y cale.",
         "Das Datum dient dazu, die übliche Frist des Kunden zu lernen: Die erste Erinnerung für seine nächsten Rechnungen richtet sich danach.",
     ),
@@ -1896,6 +1904,10 @@ pub static T: &[(&str, &str)] = &[
         "Den Vorschlag für diese Arbeitsmappe nicht mehr in der Statusleiste anzeigen.",
     ),
     (
+        "Ne plus le proposer pour ce classeur pendant cette séance",
+        "Für diese Arbeitsmappe in dieser Sitzung nicht mehr vorschlagen",
+    ),
+    (
         "Ne plus le proposer pour ce tableau pendant cette séance",
         "Für diese Tabelle in dieser Sitzung nicht mehr vorschlagen",
     ),
@@ -1975,6 +1987,10 @@ pub static T: &[(&str, &str)] = &[
         "Seitenzahlen „Seite 1 von 3“",
     ),
     ("Numérotation des titres", "Überschriftennummerierung"),
+    (
+        "N° {numero} pris (Ctrl+Z pour annuler)",
+        "Nr. {numero} übernommen (Strg+Z zum Rückgängigmachen)",
+    ),
     ("OK", "OK"),
     ("Objectif", "Ziel"),
     (
@@ -2197,6 +2213,11 @@ pub static T: &[(&str, &str)] = &[
     (
         "Prendre la sélection de la feuille",
         "Auswahl aus dem Blatt übernehmen",
+    ),
+    ("Prendre le n° {propose}", "Nr. {propose} übernehmen"),
+    (
+        "Prendre le n° {propose} et la date du jour",
+        "Nr. {propose} und heutiges Datum übernehmen",
     ),
     ("Prix fictif", "Schattenpreis"),
     (
@@ -4076,6 +4097,14 @@ pub static T: &[(&str, &str)] = &[
         "⚠ Derzeit bereits verletzt: {regle_txt}",
     ),
     (
+        "⚠ Le n° {numero} a déjà servi : « {fichier} », enregistré le {date}.",
+        "⚠ Die Nr. {numero} wurde bereits verwendet: „{fichier}“, gespeichert am {date}.",
+    ),
+    (
+        "⚠ Le n° {numero} a déjà servi : « {fichier} ».",
+        "⚠ Die Nr. {numero} wurde bereits verwendet: „{fichier}“.",
+    ),
+    (
         "⚡ Remplissage instantané : {n} cellules proposées — Entrée pour accepter, Échap pour annuler",
         "⚡ Blitzvorschau: {n} Zellen vorgeschlagen — Eingabe zum Übernehmen, Esc zum Abbrechen",
     ),
@@ -4172,6 +4201,14 @@ pub static T: &[(&str, &str)] = &[
     (
         "💡 Le tableau se complète : {detail}",
         "💡 Die Tabelle vervollständigt sich: {detail}",
+    ),
+    (
+        "💡 Nouvelle année : le numéro de facture peut repartir à 1.",
+        "💡 Neues Jahr: Die Rechnungsnummer kann wieder bei 1 beginnen.",
+    ),
+    (
+        "💡 Nouvelle facture ? Le dernier numéro enregistré est {dernier}.",
+        "💡 Neue Rechnung? Die zuletzt gespeicherte Nummer ist {dernier}.",
     ),
     (
         "💡 Sous le total, à partir de la ligne {ligne} : {lignes}",

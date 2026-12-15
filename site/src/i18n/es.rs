@@ -173,6 +173,10 @@ pub const TEXTES: Textes = Textes {
             texte: "Escriba «\u{a0}Fecha\u{a0}», «\u{a0}Cantidad\u{a0}» o «\u{a0}Importe con IVA\u{a0}» al principio de una columna: Varium propone con un clic el formato adecuado (fecha, número entero, moneda, porcentaje). Junto a una cantidad y un precio unitario, propone también el total de cada fila, =B2*C2; junto a una base y un IVA, el total con IVA, =B2*(1+C2). Los encabezados se reconocen en los seis idiomas. Al final de la lista, propone la fila de total (sumas de importes y cantidades, descuento medio) y fija el encabezado cuando la lista no cabe en la pantalla. Bajo un total sin IVA, añade el IVA (con el tipo en su propia celda) y el total con IVA; junto a un anticipo, lo pendiente de pago; entre lo previsto y lo real, la diferencia.",
         },
         Item {
+            titre: "La factura que se numera sola",
+            texte: "Abra la plantilla de factura o una factura antigua: Varium reconoce la celda «N.º de factura» y propone con un clic el número siguiente al del último libro guardado — FAC-2026-014 pasa a FAC-2026-015, y a FAC-2027-001 cuando cambia el año — con la fecha de hoy, que ya no cambiará cada vez que la vuelva a abrir. Un número ya usado se señala con el nombre de la factura que lo lleva. Ningún número saltado ni repetido.",
+        },
+        Item {
             titre: "La presentación se revisa sola",
             texte: "Antes de presentar, Diapositiva → Revisar la presentación: diapositivas vacías, texto que desborda, imágenes perdidas, campos sin valor, faltas de ortografía y notas olvidadas. Un clic lleva a la diapositiva.",
         },

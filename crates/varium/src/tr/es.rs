@@ -161,6 +161,10 @@ pub static T: &[(&str, &str)] = &[
         "Aide-mémoire des raccourcis ({k})",
         "Chuleta de atajos de teclado ({k})",
     ),
+    (
+        "Ainsi aucun numéro n'est sauté ni répété.",
+        "Así ningún número se salta ni se repite.",
+    ),
     ("Aires", "Áreas"),
     ("Ajout", "Añadido"),
     (
@@ -1453,6 +1457,10 @@ pub static T: &[(&str, &str)] = &[
         "No se encuentra el comando «curl» en este equipo: descargue el diccionario con un navegador y luego use «Importar…».",
     ),
     (
+        "La date de la facture sera celle d'aujourd'hui, et ne changera plus quand on rouvrira la facture.",
+        "La fecha de la factura será la de hoy y ya no cambiará al volver a abrir la factura.",
+    ),
+    (
         "La date sert à apprendre le délai habituel du client : le premier rappel de ses prochaines factures s'y cale.",
         "La fecha sirve para aprender el plazo habitual del cliente: el primer recordatorio de sus próximas facturas se ajusta a él.",
     ),
@@ -1932,6 +1940,10 @@ pub static T: &[(&str, &str)] = &[
         "No volver a mostrar la sugerencia en la barra de estado para este libro.",
     ),
     (
+        "Ne plus le proposer pour ce classeur pendant cette séance",
+        "No volver a proponerlo para este libro durante esta sesión",
+    ),
+    (
         "Ne plus le proposer pour ce tableau pendant cette séance",
         "No volver a proponerlo para esta tabla durante esta sesión",
     ),
@@ -2026,6 +2038,10 @@ pub static T: &[(&str, &str)] = &[
         "Números de página «Página 1 de 3»",
     ),
     ("Numérotation des titres", "Numeración de títulos"),
+    (
+        "N° {numero} pris (Ctrl+Z pour annuler)",
+        "N.º {numero} aplicado (Ctrl+Z para deshacer)",
+    ),
     ("OK", "Aceptar"),
     ("Objectif", "Objetivo"),
     (
@@ -2248,6 +2264,11 @@ pub static T: &[(&str, &str)] = &[
     (
         "Prendre la sélection de la feuille",
         "Usar la selección de la hoja",
+    ),
+    ("Prendre le n° {propose}", "Usar el n.º {propose}"),
+    (
+        "Prendre le n° {propose} et la date du jour",
+        "Usar el n.º {propose} y la fecha de hoy",
     ),
     ("Prix fictif", "Precio sombra"),
     (
@@ -4121,6 +4142,14 @@ pub static T: &[(&str, &str)] = &[
         "⚠ Ya superado ahora mismo: {regle_txt}",
     ),
     (
+        "⚠ Le n° {numero} a déjà servi : « {fichier} », enregistré le {date}.",
+        "⚠ El n.º {numero} ya se ha usado: «{fichier}», guardado el {date}.",
+    ),
+    (
+        "⚠ Le n° {numero} a déjà servi : « {fichier} ».",
+        "⚠ El n.º {numero} ya se ha usado: «{fichier}».",
+    ),
+    (
         "⚡ Remplissage instantané : {n} cellules proposées — Entrée pour accepter, Échap pour annuler",
         "⚡ Relleno rápido: {n} celdas sugeridas — Intro para aceptar, Esc para cancelar",
     ),
@@ -4217,6 +4246,14 @@ pub static T: &[(&str, &str)] = &[
     (
         "💡 Le tableau se complète : {detail}",
         "💡 La tabla se completa: {detail}",
+    ),
+    (
+        "💡 Nouvelle année : le numéro de facture peut repartir à 1.",
+        "💡 Año nuevo: el número de factura puede volver a empezar en 1.",
+    ),
+    (
+        "💡 Nouvelle facture ? Le dernier numéro enregistré est {dernier}.",
+        "💡 ¿Factura nueva? El último número guardado es {dernier}.",
     ),
     (
         "💡 Sous le total, à partir de la ligne {ligne} : {lignes}",

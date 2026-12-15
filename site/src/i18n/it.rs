@@ -173,6 +173,10 @@ pub const TEXTES: Textes = Textes {
             texte: "Digitate «\u{a0}Data\u{a0}», «\u{a0}Quantità\u{a0}» o «\u{a0}Importo IVA inclusa\u{a0}» in cima a una colonna: Varium propone con un clic il formato giusto (data, numero intero, valuta, percentuale). Accanto a una quantità e a un prezzo unitario propone anche il totale di ogni riga, =B2*C2; accanto a un imponibile e all'IVA, il lordo, =B2*(1+C2). Le intestazioni sono riconosciute in tutte e sei le lingue. Alla fine dell'elenco, propone la riga del totale (somme di importi e quantità, sconto medio) e blocca l'intestazione quando l'elenco supera lo schermo. Sotto un imponibile aggiunge l'IVA (con l'aliquota nella sua cella) e il totale IVA inclusa; accanto a un acconto, quanto resta da pagare; tra previsto ed effettivo, lo scostamento.",
         },
         Item {
+            titre: "La fattura che si numera da sola",
+            texte: "Aprite il modello di fattura o una vecchia fattura: Varium riconosce la cella «Numero fattura» e propone con un clic il numero successivo a quello dell'ultima cartella salvata — FAC-2026-014 diventa FAC-2026-015, e FAC-2027-001 quando cambia l'anno — con la data di oggi, che non cambierà più a ogni riapertura. Un numero già usato viene segnalato con il nome della fattura che lo porta. Nessun numero saltato o ripetuto.",
+        },
+        Item {
             titre: "La presentazione si rilegge",
             texte: "Prima di presentare, Diapositiva → Rivedi la presentazione: diapositive vuote, testo che trabocca, immagini mancanti, campi senza valore, errori di ortografia e note dimenticate. Un clic porta alla diapositiva.",
         },
