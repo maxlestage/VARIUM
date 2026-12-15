@@ -1396,6 +1396,10 @@ impl Suite {
                 self.switch(Module::Documents);
                 self.doc.ouvrir_relances(Some(i));
             }
+            Choix::Bilan(annee) => {
+                self.switch(Module::Documents);
+                self.doc.ouvrir_bilan(Some(annee));
+            }
             Choix::Fermer => self.show_accueil = false,
         }
     }
@@ -1763,10 +1767,17 @@ impl eframe::App for Suite {
         if self.show_accueil && !presenting {
             let relances = self.doc.relances_dues();
             let sereines = self.doc.relances_sereines();
-            if let Some(c) =
-                self.accueil
-                    .show(ui, &mut self.slides, &self.recents, &relances, &sereines)
-            {
+            let bilan = self.doc.bilan_a_l_accueil();
+            if let Some(c) = self.accueil.show(
+                ui,
+                &mut self.slides,
+                &self.recents,
+                &crate::accueil::Rappels {
+                    relances: &relances,
+                    sereines: &sereines,
+                    bilan: bilan.as_ref(),
+                },
+            ) {
                 self.accueil_choice(&ctx, c);
             }
             let t = "Varium".to_string();

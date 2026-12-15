@@ -241,6 +241,7 @@ pub static T: &[(&str, &str)] = &[
     ("Annuler", "Annulla"),
     ("Annuler (Ctrl+Z)", "Annulla (Ctrl+Z)"),
     ("Annuler le dernier trait", "Annulla l'ultimo tratto"),
+    ("Année", "Anno"),
     ("Anomalies", "Anomalie"),
     ("Anomalies et doublons", "Anomalie e duplicati"),
     ("Anomalies et doublons…", "Anomalie e duplicati…"),
@@ -363,6 +364,10 @@ pub static T: &[(&str, &str)] = &[
         "Nessuna differenza nel testo.",
     ),
     (
+        "Aucune facture suivie en {annee}. Les factures envoyées avec Fichier → Prêt à envoyer… apparaissent ici.",
+        "Nessuna fattura seguita nel {annee}. Le fatture inviate con File → Pronto per l'invio… compaiono qui.",
+    ),
+    (
         "Aucune faute d'orthographe ✔",
         "Nessun errore di ortografia ✔",
     ),
@@ -448,6 +453,8 @@ pub static T: &[(&str, &str)] = &[
     ("Barres horizontales", "Barre orizzontali"),
     ("Barré", "Barrato"),
     ("Bienvenue dans Varium", "Benvenuti in Varium"),
+    ("Bilan de l'année", "Bilancio dell'anno"),
+    ("Bilan de l'année…", "Bilancio dell'anno…"),
     ("Blanc", "Bianco"),
     ("Bleu", "Blu"),
     (
@@ -575,6 +582,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Chiffre en pastille", "Cifra nel cerchio"),
     (
+        "Chiffre et délai de règlement par client, meilleur payeur, clients à surveiller, et un remerciement tout prêt pour les plus fidèles",
+        "Fatturato e tempi di pagamento per cliente, miglior pagatore, clienti da tenere d'occhio e un ringraziamento pronto per i più fedeli",
+    ),
+    (
         "Choisir les données du publipostage",
         "Scegli i dati della stampa in serie",
     ),
@@ -615,6 +626,7 @@ pub static T: &[(&str, &str)] = &[
         "Classeur → nouveau document",
         "Foglio di calcolo → nuovo documento",
     ),
+    ("Client", "Cliente"),
     (
         "Cliquez pour aller à la cellule.",
         "Fai clic per andare alla cella.",
@@ -777,6 +789,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Courriel de relance prêt, avec le relevé de compte en pièce jointe",
         "E-mail di sollecito pronta, con l'estratto conto in allegato",
+    ),
+    (
+        "Courriel de remerciement à {client} prêt",
+        "E-mail di ringraziamento a {client} pronta",
     ),
     (
         "Courriel prêt : glissez le PDF du dossier ouvert dans le message",
@@ -1017,6 +1033,7 @@ pub static T: &[(&str, &str)] = &[
         "Déjà reçu sur cette facture : {m}",
         "Già ricevuto per questa fattura: {m}",
     ),
+    ("Délai moyen", "Tempo medio"),
     (
         "Déposer pour insérer l'image dans la diapositive",
         "Rilasciate per inserire l'immagine nella diapositiva",
@@ -1146,6 +1163,8 @@ pub static T: &[(&str, &str)] = &[
         "Facture réglée, écart de {m} accepté",
         "Fattura pagata, differenza di {m} accettata",
     ),
+    ("Factures", "Fatture"),
+    ("Facturé", "Fatturato"),
     ("Fenêtre", "Finestra"),
     ("Ferme", "Fermo"),
     ("Fermer", "Chiudi"),
@@ -1617,6 +1636,10 @@ pub static T: &[(&str, &str)] = &[
         "L'importo effettivamente ricevuto: se copre più fatture di questo cliente, Varium le riconosce; se manca qualcosa, Varium propone un pagamento parziale o di accettare la differenza",
     ),
     (
+        "Le même remerciement, prêt dans votre messagerie, pour {a}",
+        "Lo stesso ringraziamento, pronto nella vostra posta, per {a}",
+    ),
+    (
         "Le plus petit texte se lit jusqu'à {m} m ; le dernier rang est à {d} m.",
         "Il testo più piccolo si legge fino a {m} m; l'ultima fila è a {d} m.",
     ),
@@ -1730,6 +1753,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Lettre", "Lettera"),
     ("Lettre US", "Lettera USA"),
+    (
+        "Lettre de remerciement à {client} · Fichier → Prêt à envoyer… pour l'envoyer · Ctrl+Z pour revenir",
+        "Lettera di ringraziamento a {client} · File → Pronto per l'invio… per inviarla · Ctrl+Z per tornare indietro",
+    ),
     (
         "Lettres types et modèles intelligents",
         "Lettere tipo e modelli intelligenti",
@@ -2416,6 +2443,7 @@ pub static T: &[(&str, &str)] = &[
         "Restaurer la sauvegarde de secours ?",
         "Ripristinare la copia di sicurezza?",
     ),
+    ("Reste à payer", "Da pagare"),
     (
         "Retire le commentaire, garde le texte",
         "Rimuove il commento, mantiene il testo",
@@ -2484,6 +2512,7 @@ pub static T: &[(&str, &str)] = &[
         "Référence de cellule incorrecte : {r}",
         "Riferimento di cella errato: {r}",
     ),
+    ("Réglé", "Pagato"),
     ("Réglée le :", "Pagata il:"),
     (
         "Répondez aux questions : la page se remplit à mesure. Tab passe à la question suivante.",
@@ -2820,6 +2849,10 @@ pub static T: &[(&str, &str)] = &[
         "Toutes les factures de {client} sur une page : réglées avec leur date, en attente avec leur ancienneté, et le reste à payer — à joindre à la relance ou à imprimer",
         "Tutte le fatture di {client} in una pagina: pagate con la data, in sospeso con la loro anzianità e il saldo da pagare — da allegare al sollecito o stampare",
     ),
+    (
+        "Toutes les factures du client sur une page, avec le reste à payer",
+        "Tutte le fatture del cliente in una pagina, con il saldo da pagare",
+    ),
     ("Trait", "Contorno"),
     (
         "Tramage (dégradés plus doux)",
@@ -2938,6 +2971,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Une fenêtre pour le public (à glisser sur le projecteur, F pour le plein écran), les notes, la suivante et le chronomètre ici",
         "Una finestra per il pubblico (da trascinare sul proiettore, F per lo schermo intero); qui le note, la successiva e il cronometro",
+    ),
+    (
+        "Une lettre de remerciement déjà rédigée dans la langue du client s'ouvre comme nouveau document",
+        "Una lettera di ringraziamento già scritta nella lingua del cliente si apre come nuovo documento",
     ),
     (
         "Une ligne par diapositive ; Tab pour une puce, Maj+Tab pour en faire une diapositive, Alt+↑ / Alt+↓ pour déplacer, || pour la seconde colonne.",
@@ -3067,6 +3104,15 @@ pub static T: &[(&str, &str)] = &[
         "Voir la diapositive depuis le dernier rang",
         "Vedi la diapositiva dall'ultima fila",
     ),
+    ("Voir le bilan", "Vedi il bilancio"),
+    (
+        "Vos factures suivies, client par client : qui a le plus travaillé avec vous, qui règle vite, et qui surveiller.",
+        "Le vostre fatture seguite, cliente per cliente: chi ha lavorato di più con voi, chi paga in fretta e chi tenere d'occhio.",
+    ),
+    (
+        "Votre année {annee} : {resume}",
+        "Il vostro {annee}: {resume}",
+    ),
     ("Votre nom", "Il tuo nome"),
     ("Votre question ?", "La tua domanda?"),
     ("Votre remarque…", "La tua osservazione…"),
@@ -3153,6 +3199,14 @@ pub static T: &[(&str, &str)] = &[
         "délai dépassé (connexion trop lente ?)",
         "tempo scaduto (connessione troppo lenta?)",
     ),
+    (
+        "délai moyen de règlement : {n} jours",
+        "tempo medio di pagamento: {n} giorni",
+    ),
+    (
+        "délais qui s'allongent ({a} → {b} → {c} jours)",
+        "tempi sempre più lunghi ({a} → {b} → {c} giorni)",
+    ),
     ("elle est vide.", "è vuota."),
     ("en pourcentage", "in percentuale"),
     (
@@ -3182,6 +3236,14 @@ pub static T: &[(&str, &str)] = &[
     (
         "ex. {{entreprise}} — Confidentiel",
         "es. {{azienda}} — Riservato",
+    ),
+    (
+        "facture en attente depuis {n} jours",
+        "fattura in sospeso da {n} giorni",
+    ),
+    (
+        "facture n° {numero} en attente depuis {n} jours",
+        "fattura n. {numero} in sospeso da {n} giorni",
     ),
     ("facultative", "facoltativa"),
     ("faux", "falso"),
@@ -3630,6 +3692,10 @@ pub static T: &[(&str, &str)] = &[
         "{client} vede in un colpo d'occhio tutto ciò che deve e può saldare tutto in una volta: l'estratto viene salvato in PDF accanto alla fattura e allegato all'e-mail",
     ),
     (
+        "{client} — {n} facture(s), {montant}",
+        "{client} — {n} fattura/e, {montant}",
+    ),
+    (
         "{code} : l'erreur vient de la cellule {cell}",
         "{code}: l'errore proviene dalla cella {cell}",
     ),
@@ -3728,6 +3794,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("{lieu} : {quoi}", "{lieu}: {quoi}"),
     ("{list} et {last}", "{list} e {last}"),
+    ("{montant} déjà réglés", "{montant} già pagati"),
     ("{mots} / {obj} mots", "{mots} / {obj} parole"),
     (
         "{mots} mots : trop pour être lus pendant que vous parlez.",
@@ -3788,6 +3855,10 @@ pub static T: &[(&str, &str)] = &[
         "{n} diapositiva/e uniformata/e",
     ),
     (
+        "{n} facture(s) · {c} client(s) · {montant} facturés",
+        "{n} fattura/e · {c} cliente/i · {montant} fatturati",
+    ),
+    (
         "{n} factures de {client} marquées réglées",
         "{n} fatture di {client} segnate come pagate",
     ),
@@ -3811,6 +3882,7 @@ pub static T: &[(&str, &str)] = &[
         "{n} image(s) enregistrée(s) dans {dossier}",
         "{n} immagine/i salvata/e in {dossier}",
     ),
+    ("{n} jours", "{n} giorni"),
     ("{n} ko", "{n} kB"),
     (
         "{n} ligne(s) en double supprimée(s)",
@@ -4160,11 +4232,13 @@ pub static T: &[(&str, &str)] = &[
         "⚠ Trop petit pour le dernier rang ({d} m) : au moins {t}.",
         "⚠ Troppo piccolo per l'ultima fila ({d} m): almeno {t}.",
     ),
+    ("⚠ À surveiller", "⚠ Da tenere d'occhio"),
     (
         "⚡ Remplissage instantané : {n} cellules proposées — Entrée pour accepter, Échap pour annuler",
         "⚡ Anteprima suggerimenti: {n} celle proposte — Invio per accettare, Esc per annullare",
     ),
     ("✂ Scinder en deux", "✂ Dividi in due"),
+    ("✉ Lettre de remerciement", "✉ Lettera di ringraziamento"),
     ("✉ Ouvrir la messagerie", "✉ Apri la posta"),
     ("✉ Préparer le courriel…", "✉ Prepara l'e-mail…"),
     ("✉ Publipostage", "✉ Stampa in serie"),
@@ -4239,10 +4313,12 @@ pub static T: &[(&str, &str)] = &[
         "🎭 Répétition générale — diapositive {n} : rien à signaler",
         "🎭 Prova generale — diapositiva {n}: niente da segnalare",
     ),
+    ("🏆 Bilan de l'année", "🏆 Bilancio dell'anno"),
     (
         "🏟 Adapter le thème à la salle",
         "🏟 Adatta il tema alla sala",
     ),
+    ("💛 Les plus fidèles", "💛 I più fedeli"),
     (
         "💡 Ce virement règle {n} factures de {client} : les marquer toutes réglées",
         "💡 Questo bonifico salda {n} fatture di {client}: segnarle tutte come pagate",
@@ -4293,6 +4369,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("📝 Lettre de relance…", "📝 Lettera di sollecito…"),
     ("📝 Remplir le formulaire", "📝 Compila il modulo"),
+    ("📧 Courriel", "📧 E-mail"),
     ("📮 Mise en demeure…", "📮 Diffida ad adempiere…"),
     ("🔊 Phrase {i} sur {n}", "🔊 Frase {i} di {n}"),
     (
@@ -4311,6 +4388,7 @@ pub static T: &[(&str, &str)] = &[
         "🔔 Me proposer de relancer si le devis reste sans réponse dans {n} jours",
         "🔔 Proponimi un sollecito se il preventivo resta senza risposta entro {n} giorni",
     ),
+    ("🔔 Suivi", "🔔 Solleciti"),
     (
         "🔗 Fusionner les diapositives {a} et {b}",
         "🔗 Unisci le diapositive {a} e {b}",
@@ -4324,5 +4402,9 @@ pub static T: &[(&str, &str)] = &[
     (
         "🛡 Garde-fou franchi : {regle}",
         "🛡 Salvaguardia superata: {regle}",
+    ),
+    (
+        "🥇 Meilleur payeur : {client}, en {n} jours en moyenne",
+        "🥇 Miglior pagatore: {client}, in {n} giorni in media",
     ),
 ];
