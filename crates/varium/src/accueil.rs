@@ -74,7 +74,20 @@ pub enum Choix {
     Recent(Module, String),
     /// « Relancer Marc pour le devis n° 3 ? » (indice de l'envoi suivi).
     Relancer(usize),
+    /// « Le client de l'année » : le bilan de cette année.
+    Bilan(i32),
     Fermer,
+}
+
+/// Ce que l'accueil rappelle au-dessus des modèles : factures et devis à relancer,
+/// envois sans inquiétude, et (en fin d'année) le bilan des clients.
+pub struct Rappels<'a> {
+    /// (indice, question, détails) des envois à relancer.
+    pub relances: &'a [(usize, String, String)],
+    /// (indice, message) des envois dont le client règle d'habitude plus tard.
+    pub sereines: &'a [(usize, String)],
+    /// (année, message) du bilan de l'année à proposer.
+    pub bilan: Option<&'a (i32, String)>,
 }
 
 pub struct Accueil {
@@ -104,8 +117,7 @@ impl Accueil {
         ui: &mut egui::Ui,
         slides: &mut SlidesApp,
         recents: &[(Module, String)],
-        relances: &[(usize, String, String)],
-        sereines: &[(usize, String)],
+        rappels: &Rappels,
     ) -> Option<Choix> {
         let mut choix = None;
         egui::CentralPanel::default().show(ui, |ui| {
@@ -118,7 +130,7 @@ impl Accueil {
                         ui.add_space(marge);
                         ui.vertical(|ui| {
                             ui.set_width(w);
-                            self.contenu(ui, slides, recents, relances, sereines, &mut choix);
+                            self.contenu(ui, slides, recents, rappels, &mut choix);
                         });
                     });
                 });
@@ -134,10 +146,10 @@ impl Accueil {
         ui: &mut egui::Ui,
         slides: &mut SlidesApp,
         recents: &[(Module, String)],
-        relances: &[(usize, String, String)],
-        sereines: &[(usize, String)],
+        rappels: &Rappels,
         choix: &mut Option<Choix>,
     ) {
+        let (relances, sereines, bilan) = (rappels.relances, rappels.sereines, rappels.bilan);
         ui.add_space(18.0);
         ui.horizontal(|ui| {
             ui.label(
@@ -239,6 +251,27 @@ impl Accueil {
                     }
                 });
             }
+        }
+
+        // Le client de l'année : de mi-décembre à fin janvier, tant qu'il n'a pas été vu.
+        if let Some((annee, message)) = bilan {
+            ui.add_space(if relances.is_empty() && sereines.is_empty() {
+                22.0
+            } else {
+                10.0
+            });
+            ui.horizontal_wrapped(|ui| {
+                ui.label(RichText::new(format!("🏆 {message}")).strong());
+                if ui
+                    .button(tr("Voir le bilan"))
+                    .on_hover_text(tr(
+                        "Chiffre et délai de règlement par client, meilleur payeur, clients à surveiller, et un remerciement tout prêt pour les plus fidèles",
+                    ))
+                    .clicked()
+                {
+                    *choix = Some(Choix::Bilan(*annee));
+                }
+            });
         }
 
         ui.add_space(22.0);

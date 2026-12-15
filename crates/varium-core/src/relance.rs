@@ -484,7 +484,12 @@ pub fn retard_inhabituel(envois: &[Envoi], e: &Envoi, aujourdhui: Jour) -> Optio
 /// (chacun plus long que le précédent, le dernier au moins une fois et demie le
 /// premier et une semaine de plus) : « 10 → 18 → 27 jours ».
 pub fn ralentit(envois: &[Envoi], e: &Envoi) -> Option<[i64; 3]> {
-    let d = delais_passes(envois, e);
+    s_allonge(&delais_passes(envois, e))
+}
+
+/// Les trois derniers délais de `d` (du plus ancien au plus récent règlement) s'ils
+/// s'allongent nettement : voir [`ralentit`].
+pub(crate) fn s_allonge(d: &[i64]) -> Option<[i64; 3]> {
     let [a, b, c] = *d.get(d.len().checked_sub(3)?..)? else {
         return None;
     };

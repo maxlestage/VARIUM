@@ -277,7 +277,7 @@ fn mots(l: Lang) -> Mots {
 /// Un texte libre (nom du client, numéro, signataire) au fil d'une ligne ou dans une
 /// cellule : ni champ `{{…}}`, ni séparateur de colonne `|`, ni marque d'emphase, ni
 /// retour à la ligne.
-fn libre(s: &str) -> String {
+pub(crate) fn libre(s: &str) -> String {
     let mut t = String::with_capacity(s.len());
     for c in s.split_whitespace().collect::<Vec<_>>().join(" ").chars() {
         if matches!(c, '*' | '_' | '~' | '|') {

@@ -21,6 +21,8 @@ use crate::secours;
 use crate::templates;
 
 // Outils d'écriture du module Documents (sous-modules de `app`, fichiers voisins).
+#[path = "doc_bilan.rs"]
+mod bilan;
 #[path = "doc_comparer.rs"]
 mod comparer;
 #[path = "doc_detection.rs"]
@@ -123,6 +125,8 @@ pub enum Act {
     PretAEnvoyer,
     /// « Relances… » : factures et devis envoyés, à relancer.
     Relances,
+    /// « Bilan de l'année… » : le client de l'année, d'après les factures suivies.
+    Bilan,
     /// Export sous un nom de fichier propre (sans accents ni espaces).
     ExportPropre(Format),
     ToggleAutocorrect,
@@ -276,6 +280,8 @@ struct Prefs {
     export_marques: bool,
     /// Factures et devis envoyés par courriel, suivis pour la relance.
     relances: Vec<varium_core::relance::Envoi>,
+    /// L'année dont le bilan a déjà été ouvert (il n'est plus proposé à l'accueil).
+    bilan_vu: i32,
 }
 
 impl Default for Prefs {
@@ -297,6 +303,7 @@ impl Default for Prefs {
             suivi: false,
             export_marques: false,
             relances: Vec::new(),
+            bilan_vu: 0,
         }
     }
 }
@@ -344,6 +351,8 @@ enum Dialog {
     Envoi(Box<envoi::Saisie>),
     /// « Relances » : les envois suivis et le courriel de relance.
     Relances(Box<relance::Suivi>),
+    /// « Bilan de l'année » : l'année montrée.
+    Bilan(bilan::BilanUi),
     /// « Commenter la sélection » (texte du commentaire).
     Commentaire(String),
     /// « Créer un modèle à partir de ce document ».
@@ -1040,6 +1049,7 @@ impl VariumApp {
             Act::ExportPropre(f) => self.export(ctx, f, true),
             Act::PretAEnvoyer => self.ouvrir_envoi(),
             Act::Relances => self.ouvrir_relances(None),
+            Act::Bilan => self.ouvrir_bilan(None),
             Act::Print => {
                 let html = export::html(&self.title, &self.rendered(), &self.page);
                 self.io
@@ -1428,6 +1438,7 @@ impl VariumApp {
             self.item(ui, tr("Enregistrer sous…"), Act::SaveAs);
             self.item(ui, tr("Prêt à envoyer…"), Act::PretAEnvoyer);
             self.item(ui, tr("Relances…"), Act::Relances);
+            self.item(ui, tr("Bilan de l'année…"), Act::Bilan);
             ui.menu_button(tr("Exporter"), |ui| {
                 self.item(ui, tr("PDF (.pdf)"), Act::Export(Format::Pdf));
                 self.item(
@@ -3629,6 +3640,7 @@ impl VariumApp {
                 Dialog::Detection(saisie) => keep = self.detection_dialogue(ui, saisie),
                 Dialog::Envoi(saisie) => keep = self.envoi_dialogue(ui, saisie),
                 Dialog::Relances(s) => keep = self.relances_dialogue(ui, s),
+                Dialog::Bilan(s) => keep = self.bilan_dialogue(ui, s),
                 Dialog::Commentaire(texte) => keep = self.commentaire_dialogue(ui, texte),
                 Dialog::Decouper(d) => keep = self.decoupe_dialogue(ui, d),
                 Dialog::Assistant(a) => keep = self.assistant_dialogue(ui, a),
@@ -4772,6 +4784,7 @@ fn act_label(a: Act) -> &'static str {
         Act::Export(Format::Pdf) => tr("Exporter en PDF"),
         Act::PretAEnvoyer => tr("Prêt à envoyer…"),
         Act::Relances => tr("Relances…"),
+        Act::Bilan => tr("Bilan de l'année…"),
         Act::Export(_) | Act::ExportPropre(_) => tr("Exporter"),
         Act::Print => tr("Imprimer"),
         Act::Undo => tr("Annuler"),
@@ -4845,6 +4858,7 @@ pub fn native_menus(b: &mut crate::menubar::Builder) -> muda::Result<Vec<muda::S
             &sep(),
             &export,
             &b.item(tr("Relances…"), Act::Relances, None),
+            &b.item(tr("Bilan de l'année…"), Act::Bilan, None),
             &b.item(tr("Publipostage…"), Act::Merge, None),
             &sep(),
             &b.item(
@@ -5035,7 +5049,7 @@ impl VariumApp {
         let format = n_("Format");
         let affichage = n_("Affichage");
         let aide = n_("Aide");
-        let list: [(Act, &'static str, &'static str); 70] = [
+        let list: [(Act, &'static str, &'static str); 71] = [
             (Act::New, n_("Nouveau document"), fichier),
             (Act::Templates, n_("Nouveau à partir d'un modèle…"), fichier),
             (Act::Open, n_("Ouvrir…"), fichier),
@@ -5132,6 +5146,7 @@ impl VariumApp {
             (Act::DetectFields, n_("Détecter les champs…"), n_("Outils")),
             (Act::PretAEnvoyer, n_("Prêt à envoyer…"), fichier),
             (Act::Relances, n_("Relances…"), fichier),
+            (Act::Bilan, n_("Bilan de l'année…"), fichier),
             (
                 Act::FillForm,
                 n_("Remplir comme un formulaire"),

@@ -235,6 +235,7 @@ pub static T: &[(&str, &str)] = &[
     ("Annuler", "Deshacer"),
     ("Annuler (Ctrl+Z)", "Deshacer (Ctrl+Z)"),
     ("Annuler le dernier trait", "Deshacer el último trazo"),
+    ("Année", "Año"),
     ("Anomalies", "Anomalías"),
     ("Anomalies et doublons", "Anomalías y duplicados"),
     ("Anomalies et doublons…", "Anomalías y duplicados…"),
@@ -351,6 +352,10 @@ pub static T: &[(&str, &str)] = &[
         "Ninguna diferencia en el texto.",
     ),
     (
+        "Aucune facture suivie en {annee}. Les factures envoyées avec Fichier → Prêt à envoyer… apparaissent ici.",
+        "Ninguna factura seguida en {annee}. Las facturas enviadas con Archivo → Listo para enviar… aparecen aquí.",
+    ),
+    (
         "Aucune faute d'orthographe ✔",
         "Ninguna falta de ortografía ✔",
     ),
@@ -436,6 +441,8 @@ pub static T: &[(&str, &str)] = &[
     ("Barres horizontales", "Barras horizontales"),
     ("Barré", "Tachado"),
     ("Bienvenue dans Varium", "Bienvenido a Varium"),
+    ("Bilan de l'année", "Balance del año"),
+    ("Bilan de l'année…", "Balance del año…"),
     ("Blanc", "Blanco"),
     ("Bleu", "Azul"),
     (
@@ -563,6 +570,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Chiffre en pastille", "Cifra en círculo"),
     (
+        "Chiffre et délai de règlement par client, meilleur payeur, clients à surveiller, et un remerciement tout prêt pour les plus fidèles",
+        "Facturación y plazo de pago por cliente, mejor pagador, clientes a vigilar y un agradecimiento listo para los más fieles",
+    ),
+    (
         "Choisir les données du publipostage",
         "Elegir los datos de la combinación de correspondencia",
     ),
@@ -603,6 +614,7 @@ pub static T: &[(&str, &str)] = &[
         "Classeur → nouveau document",
         "Hoja de cálculo → nuevo documento",
     ),
+    ("Client", "Cliente"),
     (
         "Cliquez pour aller à la cellule.",
         "Haga clic para ir a la celda.",
@@ -762,6 +774,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Courriel de relance prêt, avec le relevé de compte en pièce jointe",
         "Correo de recordatorio listo, con el extracto de cuenta adjunto",
+    ),
+    (
+        "Courriel de remerciement à {client} prêt",
+        "Correo de agradecimiento a {client} listo",
     ),
     (
         "Courriel prêt : glissez le PDF du dossier ouvert dans le message",
@@ -1017,6 +1033,7 @@ pub static T: &[(&str, &str)] = &[
         "Déjà reçu sur cette facture : {m}",
         "Ya recibido por esta factura: {m}",
     ),
+    ("Délai moyen", "Plazo medio"),
     (
         "Déposer pour insérer l'image dans la diapositive",
         "Suelte para insertar la imagen en la diapositiva",
@@ -1152,6 +1169,8 @@ pub static T: &[(&str, &str)] = &[
         "Facture réglée, écart de {m} accepté",
         "Factura pagada, diferencia de {m} aceptada",
     ),
+    ("Factures", "Facturas"),
+    ("Facturé", "Facturado"),
     ("Fenêtre", "Ventana"),
     ("Ferme", "Firme"),
     ("Fermer", "Cerrar"),
@@ -1626,6 +1645,10 @@ pub static T: &[(&str, &str)] = &[
         "El importe realmente recibido: si cubre varias facturas de este cliente, Varium las reconoce; si falta algo, Varium propone un pago parcial o aceptar la diferencia",
     ),
     (
+        "Le même remerciement, prêt dans votre messagerie, pour {a}",
+        "El mismo agradecimiento, listo en su correo, para {a}",
+    ),
+    (
         "Le plus petit texte se lit jusqu'à {m} m ; le dernier rang est à {d} m.",
         "El texto más pequeño se lee hasta {m} m; la última fila está a {d} m.",
     ),
@@ -1739,6 +1762,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Lettre", "Carta"),
     ("Lettre US", "Carta EE. UU."),
+    (
+        "Lettre de remerciement à {client} · Fichier → Prêt à envoyer… pour l'envoyer · Ctrl+Z pour revenir",
+        "Carta de agradecimiento a {client} · Archivo → Listo para enviar… para enviarla · Ctrl+Z para volver",
+    ),
     (
         "Lettres types et modèles intelligents",
         "Cartas tipo y plantillas inteligentes",
@@ -2434,6 +2461,7 @@ pub static T: &[(&str, &str)] = &[
         "Restaurer la sauvegarde de secours ?",
         "¿Restaurar la copia de seguridad?",
     ),
+    ("Reste à payer", "Pendiente"),
     (
         "Retire le commentaire, garde le texte",
         "Quita el comentario y conserva el texto",
@@ -2502,6 +2530,7 @@ pub static T: &[(&str, &str)] = &[
         "Référence de cellule incorrecte : {r}",
         "Referencia de celda incorrecta: {r}",
     ),
+    ("Réglé", "Pagado"),
     ("Réglée le :", "Pagada el:"),
     (
         "Répondez aux questions : la page se remplit à mesure. Tab passe à la question suivante.",
@@ -2838,6 +2867,10 @@ pub static T: &[(&str, &str)] = &[
         "Toutes les factures de {client} sur une page : réglées avec leur date, en attente avec leur ancienneté, et le reste à payer — à joindre à la relance ou à imprimer",
         "Todas las facturas de {client} en una página: pagadas con su fecha, pendientes con su antigüedad y el saldo pendiente — para adjuntar al recordatorio o imprimir",
     ),
+    (
+        "Toutes les factures du client sur une page, avec le reste à payer",
+        "Todas las facturas del cliente en una página, con el saldo pendiente",
+    ),
     ("Trait", "Contorno"),
     (
         "Tramage (dégradés plus doux)",
@@ -2956,6 +2989,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Une fenêtre pour le public (à glisser sur le projecteur, F pour le plein écran), les notes, la suivante et le chronomètre ici",
         "Una ventana para el público (arrástrela al proyector, F para pantalla completa); aquí, las notas, la siguiente y el cronómetro",
+    ),
+    (
+        "Une lettre de remerciement déjà rédigée dans la langue du client s'ouvre comme nouveau document",
+        "Se abre como documento nuevo una carta de agradecimiento ya redactada en el idioma del cliente",
     ),
     (
         "Une ligne par diapositive ; Tab pour une puce, Maj+Tab pour en faire une diapositive, Alt+↑ / Alt+↓ pour déplacer, || pour la seconde colonne.",
@@ -3085,6 +3122,12 @@ pub static T: &[(&str, &str)] = &[
         "Voir la diapositive depuis le dernier rang",
         "Ver la diapositiva desde la última fila",
     ),
+    ("Voir le bilan", "Ver el balance"),
+    (
+        "Vos factures suivies, client par client : qui a le plus travaillé avec vous, qui règle vite, et qui surveiller.",
+        "Sus facturas seguidas, cliente por cliente: quién trabajó más con usted, quién paga rápido y a quién vigilar.",
+    ),
+    ("Votre année {annee} : {resume}", "Su año {annee}: {resume}"),
     ("Votre nom", "Su nombre"),
     ("Votre question ?", "¿Su pregunta?"),
     ("Votre remarque…", "Su observación…"),
@@ -3168,6 +3211,14 @@ pub static T: &[(&str, &str)] = &[
         "délai dépassé (connexion trop lente ?)",
         "tiempo de espera agotado (¿conexión demasiado lenta?)",
     ),
+    (
+        "délai moyen de règlement : {n} jours",
+        "plazo medio de pago: {n} días",
+    ),
+    (
+        "délais qui s'allongent ({a} → {b} → {c} jours)",
+        "plazos cada vez más largos ({a} → {b} → {c} días)",
+    ),
     ("elle est vide.", "está vacía."),
     ("en pourcentage", "en porcentaje"),
     (
@@ -3197,6 +3248,14 @@ pub static T: &[(&str, &str)] = &[
     (
         "ex. {{entreprise}} — Confidentiel",
         "p. ej. {{empresa}} — Confidencial",
+    ),
+    (
+        "facture en attente depuis {n} jours",
+        "factura pendiente desde hace {n} días",
+    ),
+    (
+        "facture n° {numero} en attente depuis {n} jours",
+        "factura n.º {numero} pendiente desde hace {n} días",
     ),
     ("facultative", "opcional"),
     ("faux", "falso"),
@@ -3642,6 +3701,10 @@ pub static T: &[(&str, &str)] = &[
         "{client} ve de un vistazo todo lo que debe y puede pagarlo todo de una vez: el extracto se guarda en PDF junto a la factura y se adjunta al correo",
     ),
     (
+        "{client} — {n} facture(s), {montant}",
+        "{client} — {n} factura(s), {montant}",
+    ),
+    (
         "{code} : l'erreur vient de la cellule {cell}",
         "{code}: el error viene de la celda {cell}",
     ),
@@ -3740,6 +3803,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("{lieu} : {quoi}", "{lieu}: {quoi}"),
     ("{list} et {last}", "{list} y {last}"),
+    ("{montant} déjà réglés", "{montant} ya pagados"),
     ("{mots} / {obj} mots", "{mots} / {obj} palabras"),
     (
         "{mots} mots : trop pour être lus pendant que vous parlez.",
@@ -3800,6 +3864,10 @@ pub static T: &[(&str, &str)] = &[
         "{n} diapositiva(s) armonizada(s)",
     ),
     (
+        "{n} facture(s) · {c} client(s) · {montant} facturés",
+        "{n} factura(s) · {c} cliente(s) · {montant} facturados",
+    ),
+    (
         "{n} factures de {client} marquées réglées",
         "{n} facturas de {client} marcadas como pagadas",
     ),
@@ -3826,6 +3894,7 @@ pub static T: &[(&str, &str)] = &[
         "{n} image(s) enregistrée(s) dans {dossier}",
         "{n} imagen(es) guardada(s) en {dossier}",
     ),
+    ("{n} jours", "{n} días"),
     ("{n} ko", "{n} KB"),
     (
         "{n} ligne(s) en double supprimée(s)",
@@ -4181,11 +4250,13 @@ pub static T: &[(&str, &str)] = &[
         "⚠ Trop petit pour le dernier rang ({d} m) : au moins {t}.",
         "⚠ Demasiado pequeño para la última fila ({d} m): al menos {t}.",
     ),
+    ("⚠ À surveiller", "⚠ A vigilar"),
     (
         "⚡ Remplissage instantané : {n} cellules proposées — Entrée pour accepter, Échap pour annuler",
         "⚡ Relleno rápido: {n} celdas sugeridas — Intro para aceptar, Esc para cancelar",
     ),
     ("✂ Scinder en deux", "✂ Dividir en dos"),
+    ("✉ Lettre de remerciement", "✉ Carta de agradecimiento"),
     ("✉ Ouvrir la messagerie", "✉ Abrir el correo"),
     ("✉ Préparer le courriel…", "✉ Preparar el correo…"),
     ("✉ Publipostage", "✉ Combinar correspondencia"),
@@ -4263,10 +4334,12 @@ pub static T: &[(&str, &str)] = &[
         "🎭 Répétition générale — diapositive {n} : rien à signaler",
         "🎭 Ensayo general — diapositiva {n}: nada que señalar",
     ),
+    ("🏆 Bilan de l'année", "🏆 Balance del año"),
     (
         "🏟 Adapter le thème à la salle",
         "🏟 Adaptar el tema a la sala",
     ),
+    ("💛 Les plus fidèles", "💛 Los más fieles"),
     (
         "💡 Ce virement règle {n} factures de {client} : les marquer toutes réglées",
         "💡 Esta transferencia paga {n} facturas de {client}: marcarlas todas como pagadas",
@@ -4314,6 +4387,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("📝 Lettre de relance…", "📝 Carta de recordatorio…"),
     ("📝 Remplir le formulaire", "📝 Rellenar el formulario"),
+    ("📧 Courriel", "📧 Correo"),
     ("📮 Mise en demeure…", "📮 Requerimiento de pago…"),
     ("🔊 Phrase {i} sur {n}", "🔊 Frase {i} de {n}"),
     (
@@ -4332,6 +4406,7 @@ pub static T: &[(&str, &str)] = &[
         "🔔 Me proposer de relancer si le devis reste sans réponse dans {n} jours",
         "🔔 Proponerme un recordatorio si el presupuesto sigue sin respuesta en {n} días",
     ),
+    ("🔔 Suivi", "🔔 Seguimiento"),
     (
         "🔗 Fusionner les diapositives {a} et {b}",
         "🔗 Combinar las diapositivas {a} y {b}",
@@ -4345,5 +4420,9 @@ pub static T: &[(&str, &str)] = &[
     (
         "🛡 Garde-fou franchi : {regle}",
         "🛡 Salvaguarda superada: {regle}",
+    ),
+    (
+        "🥇 Meilleur payeur : {client}, en {n} jours en moyenne",
+        "🥇 Mejor pagador: {client}, en {n} días de media",
     ),
 ];

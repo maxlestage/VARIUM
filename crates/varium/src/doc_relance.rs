@@ -296,7 +296,7 @@ impl VariumApp {
 
     /// Ouvre le relevé de compte d'un client comme nouveau document, dans la langue de
     /// ses factures (Ctrl+Z ramène le document précédent).
-    fn ouvrir_releve(&mut self, ctx: &egui::Context, r: &Releve, aujourdhui: Jour) {
+    pub(super) fn ouvrir_releve(&mut self, ctx: &egui::Context, r: &Releve, aujourdhui: Jour) {
         let mut p = varium_core::project::Project::new(
             r.titre(),
             r.source(&self.auteur(), aujourdhui),
@@ -550,9 +550,26 @@ impl VariumApp {
             s.joindre = joindre_d_office(&self.prefs.relances, i, s.ton);
             s.courriel = Some(self.courriel_de_relance(i, s.ton, s.joindre));
         }
-        if self.prefs.relances.iter().any(|e| e.clos) {
-            ui.checkbox(&mut s.montrer_clos, tr("Montrer les affaires réglées"));
-        }
+        ui.horizontal_wrapped(|ui| {
+            if self.prefs.relances.iter().any(|e| e.clos) {
+                ui.checkbox(&mut s.montrer_clos, tr("Montrer les affaires réglées"));
+            }
+            if self
+                .prefs
+                .relances
+                .iter()
+                .any(|e| e.genre == Genre::Facture)
+                && ui
+                    .small_button(tr("🏆 Bilan de l'année"))
+                    .on_hover_text(tr(
+                        "Chiffre et délai de règlement par client, meilleur payeur, clients à surveiller, et un remerciement tout prêt pour les plus fidèles",
+                    ))
+                    .clicked()
+            {
+                // Le bilan remplace ce dialogue.
+                self.ouvrir_bilan(None);
+            }
+        });
 
         let Some(i) = s.choisi.filter(|&i| i < self.prefs.relances.len()) else {
             ui.add_space(6.0);

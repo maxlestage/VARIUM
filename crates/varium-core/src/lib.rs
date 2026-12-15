@@ -13,6 +13,7 @@
 //! ```
 
 pub mod autocorrect;
+pub mod bilan;
 pub mod calc;
 pub mod check;
 pub mod collage;

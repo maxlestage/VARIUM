@@ -223,6 +223,7 @@ pub static T: &[(&str, &str)] = &[
     ("Annuler", "Undo"),
     ("Annuler (Ctrl+Z)", "Undo (Ctrl+Z)"),
     ("Annuler le dernier trait", "Undo last stroke"),
+    ("Année", "Year"),
     ("Anomalies", "Anomalies"),
     ("Anomalies et doublons", "Anomalies and duplicates"),
     ("Anomalies et doublons…", "Anomalies and duplicates…"),
@@ -329,6 +330,10 @@ pub static T: &[(&str, &str)] = &[
         "Aucune différence dans le texte.",
         "No difference in the text.",
     ),
+    (
+        "Aucune facture suivie en {annee}. Les factures envoyées avec Fichier → Prêt à envoyer… apparaissent ici.",
+        "No tracked invoices in {annee}. Invoices sent with File → Ready to send… appear here.",
+    ),
     ("Aucune faute d'orthographe ✔", "No spelling mistakes ✔"),
     (
         "Aucune image PNG ou JPEG dans ce dossier",
@@ -406,6 +411,8 @@ pub static T: &[(&str, &str)] = &[
     ("Barres horizontales", "Horizontal bars"),
     ("Barré", "Strikethrough"),
     ("Bienvenue dans Varium", "Welcome to Varium"),
+    ("Bilan de l'année", "Year in review"),
+    ("Bilan de l'année…", "Year in review…"),
     ("Blanc", "White"),
     ("Bleu", "Blue"),
     (
@@ -530,6 +537,10 @@ pub static T: &[(&str, &str)] = &[
     ("Chercher : somme, date, texte…", "Search: sum, date, text…"),
     ("Chiffre en pastille", "Number in a circle"),
     (
+        "Chiffre et délai de règlement par client, meilleur payeur, clients à surveiller, et un remerciement tout prêt pour les plus fidèles",
+        "Revenue and payment time per client, best payer, clients to watch, and a ready-made thank-you for the most loyal",
+    ),
+    (
         "Choisir les données du publipostage",
         "Choose the Mail Merge Data",
     ),
@@ -567,6 +578,7 @@ pub static T: &[(&str, &str)] = &[
         "Spreadsheet → Document (table at cursor)",
     ),
     ("Classeur → nouveau document", "Spreadsheet → New Document"),
+    ("Client", "Client"),
     (
         "Cliquez pour aller à la cellule.",
         "Click to go to the cell.",
@@ -723,6 +735,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Courriel de relance prêt, avec le relevé de compte en pièce jointe",
         "Reminder email ready, with the statement of account attached",
+    ),
+    (
+        "Courriel de remerciement à {client} prêt",
+        "Thank-you email to {client} ready",
     ),
     (
         "Courriel prêt : glissez le PDF du dossier ouvert dans le message",
@@ -954,6 +970,7 @@ pub static T: &[(&str, &str)] = &[
         "Déjà reçu sur cette facture : {m}",
         "Already received on this invoice: {m}",
     ),
+    ("Délai moyen", "Average time"),
     (
         "Déposer pour insérer l'image dans la diapositive",
         "Drop to insert the image into the slide",
@@ -1086,6 +1103,8 @@ pub static T: &[(&str, &str)] = &[
         "Facture réglée, écart de {m} accepté",
         "Invoice paid, {m} difference accepted",
     ),
+    ("Factures", "Invoices"),
+    ("Facturé", "Invoiced"),
     ("Fenêtre", "Window"),
     ("Ferme", "Firm"),
     ("Fermer", "Close"),
@@ -1548,6 +1567,10 @@ pub static T: &[(&str, &str)] = &[
         "The amount actually received: if it covers several of this customer's invoices, Varium recognises them; if some is missing, Varium offers a partial payment or accepting the difference",
     ),
     (
+        "Le même remerciement, prêt dans votre messagerie, pour {a}",
+        "The same thank-you, ready in your email app, for {a}",
+    ),
+    (
         "Le plus petit texte se lit jusqu'à {m} m ; le dernier rang est à {d} m.",
         "The smallest text is readable up to {m} m; the back row is at {d} m.",
     ),
@@ -1661,6 +1684,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Lettre", "Letter"),
     ("Lettre US", "US Letter"),
+    (
+        "Lettre de remerciement à {client} · Fichier → Prêt à envoyer… pour l'envoyer · Ctrl+Z pour revenir",
+        "Thank-you letter to {client} · File → Ready to send… to send it · Ctrl+Z to go back",
+    ),
     (
         "Lettres types et modèles intelligents",
         "Standard letters and smart templates",
@@ -2329,6 +2356,7 @@ pub static T: &[(&str, &str)] = &[
         "Restaurer la sauvegarde de secours ?",
         "Restore the backup copy?",
     ),
+    ("Reste à payer", "Balance due"),
     (
         "Retire le commentaire, garde le texte",
         "Removes the comment, keeps the text",
@@ -2391,6 +2419,7 @@ pub static T: &[(&str, &str)] = &[
         "Référence de cellule incorrecte : {r}",
         "Invalid cell reference: {r}",
     ),
+    ("Réglé", "Paid"),
     ("Réglée le :", "Paid on:"),
     (
         "Répondez aux questions : la page se remplit à mesure. Tab passe à la question suivante.",
@@ -2715,6 +2744,10 @@ pub static T: &[(&str, &str)] = &[
         "Toutes les factures de {client} sur une page : réglées avec leur date, en attente avec leur ancienneté, et le reste à payer — à joindre à la relance ou à imprimer",
         "All of {client}'s invoices on one page: paid ones with their date, outstanding ones with their age, and the balance due — to attach to the reminder or print",
     ),
+    (
+        "Toutes les factures du client sur une page, avec le reste à payer",
+        "All the client's invoices on one page, with the balance due",
+    ),
     ("Trait", "Line"),
     (
         "Tramage (dégradés plus doux)",
@@ -2827,6 +2860,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Une fenêtre pour le public (à glisser sur le projecteur, F pour le plein écran), les notes, la suivante et le chronomètre ici",
         "A window for the audience (drag it to the projector, F for full screen), the notes, the next slide and the timer here",
+    ),
+    (
+        "Une lettre de remerciement déjà rédigée dans la langue du client s'ouvre comme nouveau document",
+        "A ready-written thank-you letter in the client's language opens as a new document",
     ),
     (
         "Une ligne par diapositive ; Tab pour une puce, Maj+Tab pour en faire une diapositive, Alt+↑ / Alt+↓ pour déplacer, || pour la seconde colonne.",
@@ -2950,6 +2987,12 @@ pub static T: &[(&str, &str)] = &[
         "Voir la diapositive depuis le dernier rang",
         "See the slide from the back row",
     ),
+    ("Voir le bilan", "See the review"),
+    (
+        "Vos factures suivies, client par client : qui a le plus travaillé avec vous, qui règle vite, et qui surveiller.",
+        "Your tracked invoices, client by client: who worked with you most, who pays fast, and whom to keep an eye on.",
+    ),
+    ("Votre année {annee} : {resume}", "Your {annee}: {resume}"),
     ("Votre nom", "Your name"),
     ("Votre question ?", "Your question?"),
     ("Votre remarque…", "Your remark…"),
@@ -3036,6 +3079,14 @@ pub static T: &[(&str, &str)] = &[
         "délai dépassé (connexion trop lente ?)",
         "timed out (connection too slow?)",
     ),
+    (
+        "délai moyen de règlement : {n} jours",
+        "average payment time: {n} days",
+    ),
+    (
+        "délais qui s'allongent ({a} → {b} → {c} jours)",
+        "paying more and more slowly ({a} → {b} → {c} days)",
+    ),
     ("elle est vide.", "it is empty."),
     ("en pourcentage", "as a percentage"),
     (
@@ -3065,6 +3116,14 @@ pub static T: &[(&str, &str)] = &[
     (
         "ex. {{entreprise}} — Confidentiel",
         "e.g. {{company}} — Confidential",
+    ),
+    (
+        "facture en attente depuis {n} jours",
+        "invoice unpaid for {n} days",
+    ),
+    (
+        "facture n° {numero} en attente depuis {n} jours",
+        "invoice no. {numero} unpaid for {n} days",
     ),
     ("facultative", "optional"),
     ("faux", "false"),
@@ -3501,6 +3560,10 @@ pub static T: &[(&str, &str)] = &[
         "{client} sees at a glance everything owed and can settle it all in one payment: the statement is saved as a PDF next to the invoice and attached to the email",
     ),
     (
+        "{client} — {n} facture(s), {montant}",
+        "{client} — {n} invoice(s), {montant}",
+    ),
+    (
         "{code} : l'erreur vient de la cellule {cell}",
         "{code}: the error comes from cell {cell}",
     ),
@@ -3599,6 +3662,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("{lieu} : {quoi}", "{lieu}: {quoi}"),
     ("{list} et {last}", "{list} and {last}"),
+    ("{montant} déjà réglés", "{montant} already paid"),
     ("{mots} / {obj} mots", "{mots} / {obj} words"),
     (
         "{mots} mots : trop pour être lus pendant que vous parlez.",
@@ -3656,6 +3720,10 @@ pub static T: &[(&str, &str)] = &[
         "{n} slide(s) made consistent",
     ),
     (
+        "{n} facture(s) · {c} client(s) · {montant} facturés",
+        "{n} invoice(s) · {c} client(s) · {montant} invoiced",
+    ),
+    (
         "{n} factures de {client} marquées réglées",
         "{n} invoices from {client} marked as paid",
     ),
@@ -3682,6 +3750,7 @@ pub static T: &[(&str, &str)] = &[
         "{n} image(s) enregistrée(s) dans {dossier}",
         "{n} image(s) saved in {dossier}",
     ),
+    ("{n} jours", "{n} days"),
     ("{n} ko", "{n} KB"),
     (
         "{n} ligne(s) en double supprimée(s)",
@@ -4031,11 +4100,13 @@ pub static T: &[(&str, &str)] = &[
         "⚠ Trop petit pour le dernier rang ({d} m) : au moins {t}.",
         "⚠ Too small for the back row ({d} m): at least {t}.",
     ),
+    ("⚠ À surveiller", "⚠ Keep an eye on"),
     (
         "⚡ Remplissage instantané : {n} cellules proposées — Entrée pour accepter, Échap pour annuler",
         "⚡ Flash Fill: {n} cells suggested — Enter to accept, Esc to cancel",
     ),
     ("✂ Scinder en deux", "✂ Split in two"),
+    ("✉ Lettre de remerciement", "✉ Thank-you letter"),
     ("✉ Ouvrir la messagerie", "✉ Open mail app"),
     ("✉ Préparer le courriel…", "✉ Prepare the email…"),
     ("✉ Publipostage", "✉ Mail Merge"),
@@ -4107,10 +4178,12 @@ pub static T: &[(&str, &str)] = &[
         "🎭 Répétition générale — diapositive {n} : rien à signaler",
         "🎭 Dress rehearsal — slide {n}: nothing to report",
     ),
+    ("🏆 Bilan de l'année", "🏆 Year in review"),
     (
         "🏟 Adapter le thème à la salle",
         "🏟 Fit the theme to the room",
     ),
+    ("💛 Les plus fidèles", "💛 Most loyal clients"),
     (
         "💡 Ce virement règle {n} factures de {client} : les marquer toutes réglées",
         "💡 This transfer pays {n} invoices from {client}: mark them all as paid",
@@ -4158,6 +4231,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("📝 Lettre de relance…", "📝 Reminder letter…"),
     ("📝 Remplir le formulaire", "📝 Fill In the Form"),
+    ("📧 Courriel", "📧 Email"),
     ("📮 Mise en demeure…", "📮 Formal notice…"),
     ("🔊 Phrase {i} sur {n}", "🔊 Sentence {i} of {n}"),
     (
@@ -4176,6 +4250,7 @@ pub static T: &[(&str, &str)] = &[
         "🔔 Me proposer de relancer si le devis reste sans réponse dans {n} jours",
         "🔔 Offer a follow-up if the quote gets no answer within {n} days",
     ),
+    ("🔔 Suivi", "🔔 Follow-up"),
     (
         "🔗 Fusionner les diapositives {a} et {b}",
         "🔗 Merge slides {a} and {b}",
@@ -4189,5 +4264,9 @@ pub static T: &[(&str, &str)] = &[
     (
         "🛡 Garde-fou franchi : {regle}",
         "🛡 Guard rail crossed: {regle}",
+    ),
+    (
+        "🥇 Meilleur payeur : {client}, en {n} jours en moyenne",
+        "🥇 Best payer: {client}, in {n} days on average",
     ),
 ];
