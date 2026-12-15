@@ -17,6 +17,11 @@
 //! montant reçu est demandé ; s'il solde plusieurs factures du client (tout le solde,
 //! les plus anciennes, ou la seule combinaison exacte), elles sont toutes marquées
 //! réglées à la même date (`varium_core::releve::reglement_recu`).
+//! « Le virement qui ne tombe pas juste » : un montant reçu inférieur au reste dû
+//! propose « Règlement partiel » (la facture reste suivie pour le reste, que la
+//! relance suivante cite au centime près) ou « Écart accepté » (frais bancaires,
+//! escompte : la facture est soldée) ; un petit écart choisit d'office la seconde
+//! (`varium_core::releve::manque`, `Envoi::encaisser`).
 //!
 //! Sous-module de `app` : il prolonge `VariumApp`.
 
@@ -44,6 +49,21 @@ pub(super) struct Suivi {
     pub recu: String,
     /// Marquer réglées toutes les factures que ce montant solde (proposé d'office).
     pub tout_regler: bool,
+    /// « Le virement qui ne tombe pas juste » : accepter l'écart (`Some(true)`) ou
+    /// garder la facture suivie pour le reste (`Some(false)`) ; `None` : le choix
+    /// proposé d'office selon la taille de l'écart.
+    pub ecart: Option<bool>,
+}
+
+/// Ce que fait « Valider » sous « Réglée le », selon le montant reçu.
+enum Encaissement {
+    /// Pas de montant lisible (ou montant inconnu) : la facture est réglée.
+    Simple,
+    /// Ce virement règle plusieurs factures du client.
+    Groupe(Vec<usize>),
+    /// Un montant reçu, compté sur la facture ; `solder` : la facture est close même
+    /// s'il manque quelque chose (écart accepté).
+    Montant { recu: f64, solder: bool },
 }
 
 /// Joindre d'office le relevé ? Oui à partir de la relance ferme, quand le client a
@@ -100,6 +120,15 @@ fn aide_ton(t: Ton, g: Genre) -> &'static str {
     }
 }
 
+/// Ce qui reste dû sur une facture suivie, tel qu'on le tape : « 700,00 » ; le
+/// montant entier sans règlement partiel, vide s'il est inconnu.
+fn reste_tape(e: &Envoi) -> String {
+    match e.reste_du() {
+        Some(r) if !e.paiements.is_empty() => varium_core::filters::format_number(r, Some(2)),
+        _ => montant_tape(&e.montant),
+    }
+}
+
 /// Un montant suivi (« 1200 ») tel qu'on le tape : « 1 200,00 » ; vide s'il est
 /// inconnu.
 fn montant_tape(m: &str) -> String {
@@ -144,7 +173,15 @@ pub(crate) fn details(e: &Envoi, aujourdhui: Jour) -> String {
             varium_core::filters::apply_one(&e.montant, "money", None)
         });
         s.push_str(" · ");
-        s.push_str(&m);
+        // Après un règlement partiel, le reste dû d'abord.
+        match e.reste_du() {
+            Some(r) if !e.clos && !e.paiements.is_empty() => s.push_str(&trf!(
+                "reste {reste} sur {m}",
+                reste = en_euros(r, e.langue),
+                m
+            )),
+            _ => s.push_str(&m),
+        }
     }
     if e.relances > 0 {
         s.push_str(" · ");
@@ -253,6 +290,7 @@ impl VariumApp {
             joindre,
             recu: String::new(),
             tout_regler: true,
+            ecart: None,
         })));
     }
 
@@ -474,14 +512,23 @@ impl VariumApp {
                             choix = Some(i);
                         }
                         let etat = if e.clos {
-                            match (e.delai_de_reglement(), Jour::depuis_iso(&e.regle_le)) {
-                                (Some(n), Some(j)) => trf!(
-                                    "réglé le {date}, en {n} jours",
-                                    date = j.en_lettres(crate::tr::lang()),
-                                    n
-                                ),
-                                _ => tr("réglé").to_string(),
+                            let mut t =
+                                match (e.delai_de_reglement(), Jour::depuis_iso(&e.regle_le)) {
+                                    (Some(n), Some(j)) => trf!(
+                                        "réglé le {date}, en {n} jours",
+                                        date = j.en_lettres(crate::tr::lang()),
+                                        n
+                                    ),
+                                    _ => tr("réglé").to_string(),
+                                };
+                            if let Some(x) = e.ecart_accepte() {
+                                t.push_str(" · ");
+                                t.push_str(&trf!(
+                                    "écart de {m} accepté",
+                                    m = en_euros(x, e.langue)
+                                ));
                             }
+                            t
                         } else if e.a_relancer(aujourdhui) {
                             details(e, aujourdhui)
                         } else {
@@ -498,6 +545,7 @@ impl VariumApp {
             s.choisi = Some(i);
             s.reglement = None;
             s.recu.clear();
+            s.ecart = None;
             s.ton = relance::ton(&self.prefs.relances[i]);
             s.joindre = joindre_d_office(&self.prefs.relances, i, s.ton);
             s.courriel = Some(self.courriel_de_relance(i, s.ton, s.joindre));
@@ -765,11 +813,11 @@ impl VariumApp {
             );
             // « Un seul virement, une seule ligne » : le client a d'autres factures
             // en attente ; le montant reçu dit lesquelles il vient de régler.
-            let groupe = self.virement_groupe(ui, i, &mut s.recu, &mut s.tout_regler);
+            let jour = Jour::depuis_iso(date).unwrap_or(aujourdhui);
+            let encaissement = self.montant_recu(ui, i, s);
             if valider {
-                let jour = Jour::depuis_iso(date).unwrap_or(aujourdhui);
-                match groupe.filter(|_| s.tout_regler) {
-                    Some(v) => {
+                match encaissement {
+                    Encaissement::Groupe(v) => {
                         for &j in &v {
                             self.prefs.relances[j].regler_le(jour, aujourdhui);
                         }
@@ -783,7 +831,32 @@ impl VariumApp {
                             false,
                         );
                     }
-                    None => self.prefs.relances[i].regler_le(jour, aujourdhui),
+                    Encaissement::Montant { recu, solder } => {
+                        let f = &mut self.prefs.relances[i];
+                        f.encaisser(recu, jour, aujourdhui, solder);
+                        let message = if !f.clos {
+                            let date = Jour::depuis_iso(&f.rappel_le)
+                                .map(|j| j.en_lettres(crate::tr::lang()))
+                                .unwrap_or_default();
+                            Some(trf!(
+                                "Règlement partiel noté : il reste {reste} à régler. Varium vous proposera de relancer {client} le {date}",
+                                reste = en_euros(f.reste_du().unwrap_or_default(), f.langue),
+                                client = f.client,
+                                date
+                            ))
+                        } else {
+                            f.ecart_accepte().map(|x| {
+                                trf!(
+                                    "Facture réglée, écart de {m} accepté",
+                                    m = en_euros(x, f.langue)
+                                )
+                            })
+                        };
+                        if let Some(m) = message {
+                            self.notify(ui.ctx(), m, false);
+                        }
+                    }
+                    Encaissement::Simple => self.prefs.relances[i].regler_le(jour, aujourdhui),
                 }
                 s.choisi = None;
                 s.courriel = None;
@@ -808,8 +881,9 @@ impl VariumApp {
                     .clicked()
             {
                 s.reglement = Some(aujourdhui.iso());
-                s.recu = montant_tape(&e.montant);
+                s.recu = reste_tape(&e);
                 s.tout_regler = true;
+                s.ecart = None;
             }
             if !e.clos && ui.button(tr("⏰ Rappeler dans 7 jours")).clicked() {
                 self.prefs.relances[i].reporter(aujourdhui, 7);
@@ -859,90 +933,164 @@ impl VariumApp {
         garder
     }
 
-    /// « Un seul virement, une seule ligne » : sous « Réglée le », le montant reçu
-    /// quand le client de la facture `i` en a d'autres en attente, avec « Cette
-    /// facture » et « Tout le solde » en un clic. Rend les factures que ce montant
-    /// solde (toujours plusieurs), sinon `None`.
-    fn virement_groupe(
-        &self,
-        ui: &mut egui::Ui,
-        i: usize,
-        recu: &mut String,
-        tout_regler: &mut bool,
-    ) -> Option<Vec<usize>> {
+    /// Sous « Réglée le » : le montant reçu (déjà rempli avec ce qui reste dû), avec
+    /// « Cette facture » et, quand le client en a d'autres en attente, « Tout le
+    /// solde » en un clic.
+    /// - « Un seul virement, une seule ligne » : un montant qui solde plusieurs
+    ///   factures du client les marque toutes réglées (case cochée d'office) ;
+    /// - « Le virement qui ne tombe pas juste » : un montant inférieur au reste dû
+    ///   propose « Règlement partiel » ou « Écart accepté ».
+    fn montant_recu(&self, ui: &mut egui::Ui, i: usize, s: &mut Suivi) -> Encaissement {
         let envois = &self.prefs.relances;
         let e = &envois[i];
-        let solde = varium_core::releve::solde_en_attente(envois, i)?;
+        let (Genre::Facture, Some(du)) = (e.genre, e.reste_du()) else {
+            return Encaissement::Simple;
+        };
+        let solde = varium_core::releve::solde_en_attente(envois, i);
+        let lu = |recu: &str| varium_core::releve::montant_saisi(recu);
         ui.horizontal_wrapped(|ui| {
             ui.label(tr("Montant reçu :"));
             ui.add(
-                egui::TextEdit::singleline(recu)
+                egui::TextEdit::singleline(&mut s.recu)
                     .desired_width(110.0)
                     .hint_text(tr("montant du virement")),
             )
             .on_hover_text(tr(
-                "Si le virement couvre plusieurs factures de ce client, Varium les reconnaît et les marque toutes réglées",
+                "Le montant réellement reçu : s'il couvre plusieurs factures de ce client, Varium les reconnaît ; s'il en manque, Varium propose un règlement partiel ou d'accepter l'écart",
             ));
-            if let Some(m) = varium_core::filters::parse_number(&e.montant)
-                && ui
-                    .selectable_label(
-                        varium_core::releve::montant_saisi(recu)
-                            .is_some_and(|r| (r - m).abs() < 0.005),
-                        trf!("Cette facture ({m})", m = en_euros(m, e.langue)),
-                    )
-                    .clicked()
-            {
-                *recu = montant_tape(&e.montant);
-            }
+            let cette = if e.paiements.is_empty() {
+                trf!("Cette facture ({m})", m = en_euros(du, e.langue))
+            } else {
+                trf!("Le reste dû ({m})", m = en_euros(du, e.langue))
+            };
             if ui
-                .selectable_label(
-                    varium_core::releve::montant_saisi(recu)
-                        .is_some_and(|r| (r - solde).abs() < 0.005),
-                    trf!("Tout le solde ({m})", m = en_euros(solde, e.langue)),
-                )
-                .on_hover_text(tr(
-                    "Le client a réglé toutes ses factures en attente d'un seul virement",
-                ))
+                .selectable_label(lu(&s.recu).is_some_and(|r| (r - du).abs() < 0.005), cette)
                 .clicked()
             {
-                *recu = varium_core::filters::format_number(solde, Some(2));
-                *tout_regler = true;
+                s.recu = reste_tape(e);
+            }
+            if let Some(solde) = solde
+                && ui
+                    .selectable_label(
+                        lu(&s.recu).is_some_and(|r| (r - solde).abs() < 0.005),
+                        trf!("Tout le solde ({m})", m = en_euros(solde, e.langue)),
+                    )
+                    .on_hover_text(tr(
+                        "Le client a réglé toutes ses factures en attente d'un seul virement",
+                    ))
+                    .clicked()
+            {
+                s.recu = varium_core::filters::format_number(solde, Some(2));
+                s.tout_regler = true;
             }
         });
-        let montant = varium_core::releve::montant_saisi(recu)?;
-        match varium_core::releve::reglement_recu(envois, i, montant) {
-            Reglement::Plusieurs(v) => {
-                let numeros: Vec<String> = v
-                    .iter()
-                    .map(|&j| envois[j].numero.trim())
-                    .filter(|n| !n.is_empty())
-                    .map(|n| trf!("n° {n}", n))
-                    .collect();
-                let mut libelle = trf!(
-                    "💡 Ce virement règle {n} factures de {client} : les marquer toutes réglées",
-                    n = v.len(),
-                    client = e.client
-                );
-                if !numeros.is_empty() {
-                    libelle.push_str(&format!(" ({})", numeros.join(", ")));
-                }
-                ui.checkbox(tout_regler, RichText::new(libelle).color(Color32::from_rgb(40, 120, 170)))
-                    .on_hover_text(tr(
-                        "Le montant reçu est exactement la somme de ces factures : elles sont marquées réglées à la même date, et le client n'est plus relancé pour aucune",
-                    ));
-                Some(v)
+        if !e.paiements.is_empty() {
+            ui.label(
+                RichText::new(trf!(
+                    "Déjà reçu sur cette facture : {m}",
+                    m = en_euros(e.deja_recu(), e.langue)
+                ))
+                .small()
+                .weak(),
+            );
+        }
+        let Some(recu) = lu(&s.recu) else {
+            return Encaissement::Simple;
+        };
+        let bleu = Color32::from_rgb(40, 120, 170);
+        let orange = Color32::from_rgb(200, 120, 20);
+        if solde.is_some()
+            && let Reglement::Plusieurs(v) = varium_core::releve::reglement_recu(envois, i, recu)
+        {
+            let numeros: Vec<String> = v
+                .iter()
+                .map(|&j| envois[j].numero.trim())
+                .filter(|n| !n.is_empty())
+                .map(|n| trf!("n° {n}", n))
+                .collect();
+            let mut libelle = trf!(
+                "💡 Ce virement règle {n} factures de {client} : les marquer toutes réglées",
+                n = v.len(),
+                client = e.client
+            );
+            if !numeros.is_empty() {
+                libelle.push_str(&format!(" ({})", numeros.join(", ")));
             }
-            Reglement::Seule => None,
-            Reglement::Inconnu => {
+            ui.checkbox(&mut s.tout_regler, RichText::new(libelle).color(bleu))
+                .on_hover_text(tr(
+                    "Le montant reçu est exactement la somme de ces factures : elles sont marquées réglées à la même date, et le client n'est plus relancé pour aucune",
+                ));
+            if s.tout_regler {
+                return Encaissement::Groupe(v);
+            }
+            return Encaissement::Montant {
+                recu: recu.min(du),
+                solder: true,
+            };
+        }
+        // Le virement qui ne tombe pas juste.
+        if let Some(m) = varium_core::releve::manque(e, recu) {
+            let reste = en_euros(m.reste, e.langue);
+            ui.label(
+                RichText::new(trf!(
+                    "Il manque {reste} par rapport à ce qui est dû.",
+                    reste
+                ))
+                .color(orange),
+            );
+            let mut solder = s.ecart.unwrap_or(m.petit);
+            ui.radio_value(
+                &mut solder,
+                false,
+                trf!(
+                    "Règlement partiel : la facture reste suivie pour les {reste} restants",
+                    reste
+                ),
+            )
+            .on_hover_text(tr(
+                "Un acompte ou un paiement en plusieurs fois : la prochaine relance (courriel ou lettre) réclame le reste exact et remercie pour ce qui a été reçu",
+            ));
+            ui.radio_value(
+                &mut solder,
+                true,
+                trf!(
+                    "Écart accepté : la facture est soldée malgré les {reste} manquants",
+                    reste
+                ),
+            )
+            .on_hover_text(tr(
+                "Frais bancaires retenus, escompte pour paiement rapide, arrondi : on ne réclame pas la différence",
+            ));
+            if m.petit {
                 ui.label(
                     RichText::new(tr(
-                        "Ce montant ne correspond à aucune combinaison des factures en attente : seule cette facture sera marquée réglée.",
+                        "Petit écart : souvent des frais bancaires ou un arrondi.",
                     ))
                     .small()
-                    .color(Color32::from_rgb(200, 120, 20)),
+                    .weak(),
                 );
-                None
             }
+            // Le choix d'office suit la frappe ; seul un clic de l'utilisateur le fige.
+            if solder != s.ecart.unwrap_or(m.petit) {
+                s.ecart = Some(solder);
+            }
+            return Encaissement::Montant { recu, solder };
         }
+        if let Some(x) = varium_core::releve::trop_percu(e, recu) {
+            let message = if solde.is_some() {
+                tr("Ce montant ne correspond à aucune combinaison des factures en attente : seule cette facture sera marquée réglée.").to_string()
+            } else {
+                trf!(
+                    "Ce montant dépasse de {m} ce qui est dû : la facture sera marquée réglée.",
+                    m = en_euros(x, e.langue)
+                )
+            };
+            ui.label(RichText::new(message).small().color(orange));
+            return Encaissement::Montant {
+                recu: du,
+                solder: true,
+            };
+        }
+        Encaissement::Montant { recu, solder: true }
     }
 }

@@ -446,6 +446,10 @@ pub static T: &[(&str, &str)] = &[
         "This document has no fields yet, and Varium found no date, amount, email or repeated name in it. Write some {{fields}} (F2) and try again.",
     ),
     (
+        "Ce montant dépasse de {m} ce qui est dû : la facture sera marquée réglée.",
+        "This amount is {m} more than what is due: the invoice will be marked as paid.",
+    ),
+    (
         "Ce montant ne correspond à aucune combinaison des factures en attente : seule cette facture sera marquée réglée.",
         "This amount matches no combination of the outstanding invoices: only this invoice will be marked as paid.",
     ),
@@ -935,6 +939,10 @@ pub static T: &[(&str, &str)] = &[
     ("Définir…", "Set…"),
     ("Dégradé", "Gradient"),
     (
+        "Déjà reçu sur cette facture : {m}",
+        "Already received on this invoice: {m}",
+    ),
+    (
         "Déposer pour insérer l'image dans la diapositive",
         "Drop to insert the image into the slide",
     ),
@@ -1062,6 +1070,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Facile", "Easy"),
     ("Facture", "Invoice"),
+    (
+        "Facture réglée, écart de {m} accepté",
+        "Invoice paid, {m} difference accepted",
+    ),
     ("Fenêtre", "Window"),
     ("Ferme", "Firm"),
     ("Fermer", "Close"),
@@ -1132,6 +1144,10 @@ pub static T: &[(&str, &str)] = &[
         "Formulas, without formatting",
     ),
     ("Forêt", "Forest"),
+    (
+        "Frais bancaires retenus, escompte pour paiement rapide, arrondi : on ne réclame pas la différence",
+        "Bank charges deducted, early-payment discount, rounding: the difference is not claimed",
+    ),
     ("Français (France)", "French (France)"),
     ("G", "B"),
     ("GIF animé", "Animated GIF"),
@@ -1220,6 +1236,10 @@ pub static T: &[(&str, &str)] = &[
     (
         "Il faut les deux fichiers « {stem}.aff » et « {stem}.dic » dans le même dossier.",
         "Both files “{stem}.aff” and “{stem}.dic” are needed in the same folder.",
+    ),
+    (
+        "Il manque {reste} par rapport à ce qui est dû.",
+        "{reste} short of what is due.",
     ),
     ("Il y a une semaine", "A week ago"),
     ("Image", "Image"),
@@ -1506,6 +1526,10 @@ pub static T: &[(&str, &str)] = &[
         "The amount received is exactly the sum of these invoices: they are marked as paid on the same date, and the client is no longer reminded about any of them",
     ),
     (
+        "Le montant réellement reçu : s'il couvre plusieurs factures de ce client, Varium les reconnaît ; s'il en manque, Varium propose un règlement partiel ou d'accepter l'écart",
+        "The amount actually received: if it covers several of this customer's invoices, Varium recognises them; if some is missing, Varium offers a partial payment or accepting the difference",
+    ),
+    (
         "Le plus petit texte se lit jusqu'à {m} m ; le dernier rang est à {d} m.",
         "The smallest text is readable up to {m} m; the back row is at {d} m.",
     ),
@@ -1521,6 +1545,7 @@ pub static T: &[(&str, &str)] = &[
         "Le publipostage produit une lettre par ligne d'un tableau CSV, sans rien recopier.",
         "Mail merge produces one letter per row of a CSV table, with no copying.",
     ),
+    ("Le reste dû ({m})", "Balance due ({m})"),
     ("Le soir, passer en", "In the evening, switch to"),
     (
         "Le tableau a sa ligne de total en ligne {ligne} (Ctrl+Z pour annuler)",
@@ -2043,6 +2068,10 @@ pub static T: &[(&str, &str)] = &[
         "During the slide show, a click, a tap or the R key reveals the correct answer",
     ),
     (
+        "Petit écart : souvent des frais bancaires ou un arrondi.",
+        "Small difference: often bank charges or rounding.",
+    ),
+    (
         "Peut-être un simple oubli : un rappel poli",
         "Perhaps a simple oversight: a polite reminder",
     ),
@@ -2312,6 +2341,14 @@ pub static T: &[(&str, &str)] = &[
         "Rythme régulier : aucune diapositive ne s'éternise ni ne passe en coup de vent.",
         "Steady pace: no slide drags on or flashes by.",
     ),
+    (
+        "Règlement partiel : la facture reste suivie pour les {reste} restants",
+        "Partial payment: the invoice stays tracked for the remaining {reste}",
+    ),
+    (
+        "Règlement partiel noté : il reste {reste} à régler. Varium vous proposera de relancer {client} le {date}",
+        "Partial payment recorded: {reste} is still due. Varium will suggest reminding {client} on {date}",
+    ),
     ("Règles de catégories", "Category rules"),
     ("Règles de catégories…", "Category rules…"),
     ("Règles par défaut", "Default rules"),
@@ -2399,10 +2436,6 @@ pub static T: &[(&str, &str)] = &[
     ("Section", "Section"),
     ("Services", "Services"),
     ("Seulement ce qui est à corriger", "Only what needs fixing"),
-    (
-        "Si le virement couvre plusieurs factures de ce client, Varium les reconnaît et les marque toutes réglées",
-        "If the transfer covers several invoices from this client, Varium recognises them and marks them all as paid",
-    ),
     ("Signature", "Signature"),
     ("Signatures enregistrées", "Saved signatures"),
     ("Signature…", "Signature…"),
@@ -2691,6 +2724,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Téléchargement…", "Downloading…"),
     ("Téléphone", "Phone"),
+    (
+        "Un acompte ou un paiement en plusieurs fois : la prochaine relance (courriel ou lettre) réclame le reste exact et remercie pour ce qui a été reçu",
+        "A deposit or an instalment: the next reminder (email or letter) asks for the exact balance and thanks the customer for what was received",
+    ),
     (
         "Un client d'habitude ponctuel qui tarde, ou qui paie de plus en plus tard, traverse parfois une difficulté de trésorerie : un appel aimable vaut souvent mieux qu'un rappel écrit.",
         "A usually punctual client who is late, or who pays later and later, is sometimes going through cash-flow trouble: a friendly call is often better than a written reminder.",
@@ -3233,6 +3270,7 @@ pub static T: &[(&str, &str)] = &[
         "reste de la division de {a} par {b}",
         "remainder of {a} divided by {b}",
     ),
+    ("reste {reste} sur {m}", "{reste} left of {m}"),
     (
         "retard inhabituel : {client} règle d'habitude en {n} jours",
         "unusual delay: {client} usually pays within {n} days",
@@ -3799,6 +3837,10 @@ pub static T: &[(&str, &str)] = &[
     ("À propos de Varium", "About Varium"),
     ("À relancer", "To follow up"),
     ("À voix haute", "Aloud"),
+    (
+        "Écart accepté : la facture est soldée malgré les {reste} manquants",
+        "Difference accepted: the invoice is settled despite the missing {reste}",
+    ),
     ("Échap", "Esc"),
     ("Échap pour quitter", "Esc to quit"),
     ("Échelle de couleurs", "Color scale"),
@@ -3880,6 +3922,7 @@ pub static T: &[(&str, &str)] = &[
         "Study the cell selected in the grid.",
     ),
     ("× {n}", "× {n}"),
+    ("écart de {m} accepté", "{m} difference accepted"),
     ("écriture impossible sur le disque", "cannot write to disk"),
     ("égal à", "equal to"),
     ("égale à (=)", "equal to (=)"),

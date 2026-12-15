@@ -120,6 +120,22 @@ fn civil_depuis_jours(z: i64) -> (i64, u32, u32) {
     (yoe + ere * 400 + i64::from(m <= 2), m, d)
 }
 
+/// Nombre de règlements partiels gardés par facture (au-delà, les deux plus anciens
+/// sont fondus en un seul : le total reçu reste exact).
+const MAX_PAIEMENTS: usize = 24;
+
+/// Un règlement reçu pour une facture : acompte, règlement partiel, ou dernier
+/// virement d'une facture soldée avec un écart accepté (« Le virement qui ne tombe
+/// pas juste »).
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Paiement {
+    /// Date de réception (ISO).
+    pub le: String,
+    /// Montant reçu.
+    pub montant: f64,
+}
+
 /// Ce qu'on relance.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -165,6 +181,9 @@ pub struct Envoi {
     /// Date du règlement (ou de la réponse au devis), ISO ; vide si l'affaire n'est
     /// pas close ou l'a été avant « Le bon moment pour relancer ».
     pub regle_le: String,
+    /// Les règlements reçus, du plus ancien au plus récent ; vide pour une facture
+    /// réglée d'un coup (ou suivie avant « Le virement qui ne tombe pas juste »).
+    pub paiements: Vec<Paiement>,
 }
 
 impl Envoi {
@@ -191,8 +210,23 @@ impl Envoi {
     /// La facture est réglée (le devis a reçu sa réponse) aujourd'hui : plus de rappel,
     /// et la date sert à apprendre les habitudes du client.
     pub fn regler(&mut self, aujourdhui: Jour) {
+        // Après des règlements partiels, le dernier virement est celui du reste dû.
+        if !self.clos
+            && !self.paiements.is_empty()
+            && let Some(r) = self.reste_du().filter(|r| *r >= 0.005)
+        {
+            self.paiements.push(Paiement {
+                le: aujourdhui.iso(),
+                montant: r,
+            });
+        }
+        self.fermer(aujourdhui);
+    }
+
+    /// Close l'affaire le `jour`, sans toucher aux règlements.
+    fn fermer(&mut self, jour: Jour) {
         self.clos = true;
-        self.regle_le = aujourdhui.iso();
+        self.regle_le = jour.iso();
     }
 
     /// La facture a été réglée le `jour` (« Réglée quand ? » : hier, la semaine
@@ -205,10 +239,75 @@ impl Envoi {
         self.regler(j);
     }
 
+    /// Montant de la facture, s'il est connu.
+    pub fn montant_connu(&self) -> Option<f64> {
+        crate::filters::parse_number(&self.montant).filter(|m| m.is_finite())
+    }
+
+    /// Total déjà reçu en règlements partiels.
+    pub fn deja_recu(&self) -> f64 {
+        centime(
+            self.paiements
+                .iter()
+                .map(|p| p.montant)
+                .filter(|m| m.is_finite())
+                .sum(),
+        )
+    }
+
+    /// Ce qui reste à payer sur la facture (montant moins les règlements partiels,
+    /// jamais négatif) ; `None` si le montant n'est pas connu.
+    pub fn reste_du(&self) -> Option<f64> {
+        self.montant_connu()
+            .map(|m| centime((m - self.deja_recu()).max(0.0)))
+    }
+
+    /// L'écart accepté à la clôture (frais bancaires, escompte) : ce qui manquait
+    /// quand la facture a été marquée réglée après des règlements partiels.
+    pub fn ecart_accepte(&self) -> Option<f64> {
+        if !self.clos || self.paiements.is_empty() {
+            return None;
+        }
+        self.reste_du().filter(|r| *r >= 0.005)
+    }
+
+    /// « Le virement qui ne tombe pas juste » : `montant` reçu le `jour` (ramené entre
+    /// l'envoi et aujourd'hui). Si la facture est soldée — ou si l'on accepte l'écart
+    /// (`solder`) —, elle est marquée réglée à cette date ; sinon elle reste suivie
+    /// pour le reste dû, avec un rappel dans `DELAI` jours. Un montant nul ou invalide
+    /// ne change rien.
+    pub fn encaisser(&mut self, montant: f64, jour: Jour, aujourdhui: Jour, solder: bool) {
+        if !montant.is_finite() || montant <= 0.0 {
+            return;
+        }
+        let mut j = jour.min(aujourdhui);
+        if let Some(envoi) = Jour::depuis_iso(&self.envoye_le) {
+            j = j.max(envoi.min(aujourdhui));
+        }
+        self.paiements.push(Paiement {
+            le: j.iso(),
+            montant: centime(montant),
+        });
+        while self.paiements.len() > MAX_PAIEMENTS {
+            let premier = self.paiements.remove(0);
+            self.paiements[0].montant = centime(self.paiements[0].montant + premier.montant);
+        }
+        if solder || self.reste_du().is_none_or(|r| r < 0.005) {
+            self.fermer(j);
+        } else {
+            self.reporter(aujourdhui, DELAI);
+        }
+    }
+
     /// Suivre à nouveau une affaire close : prochain rappel dans `DELAI` jours.
     pub fn rouvrir(&mut self, aujourdhui: Jour) {
         self.clos = false;
         self.regle_le.clear();
+        // Le virement qui avait soldé la facture n'a pas suffi : on le retire, les
+        // acomptes d'avant restent comptés.
+        if !self.paiements.is_empty() && self.reste_du().is_some_and(|r| r < 0.005) {
+            self.paiements.pop();
+        }
         self.reporter(aujourdhui, DELAI);
     }
 
@@ -250,10 +349,21 @@ impl Envoi {
     }
 }
 
+/// Arrondi au centime.
+pub(crate) fn centime(n: f64) -> f64 {
+    (n * 100.0).round() / 100.0
+}
+
 /// Ajoute un envoi au suivi : un renvoi de la même facture (même destinataire, même
 /// numéro) remplace l'ancien et repart pour quinze jours — ou pour le délai habituel
 /// du client, s'il est connu (« Le bon moment pour relancer ») ; la liste reste bornée.
 pub fn ajouter(envois: &mut Vec<Envoi>, mut e: Envoi) {
+    // Un renvoi de la facture garde les règlements partiels déjà reçus.
+    if e.paiements.is_empty()
+        && let Some(ancien) = envois.iter().find(|x| !x.clos && x.meme_affaire(&e))
+    {
+        e.paiements = ancien.paiements.clone();
+    }
     envois.retain(|x| !x.meme_affaire(&e));
     if !e.clos
         && e.relances == 0
@@ -927,6 +1037,7 @@ pub fn suivre(
         relances_le: Vec::new(),
         clos: false,
         regle_le: String::new(),
+        paiements: Vec::new(),
         a,
     })
 }
@@ -988,11 +1099,20 @@ pub fn courriel(e: &Envoi, ton: Ton, signataire: &str, aujourdhui: Jour) -> Cour
         derniere: dates.last().map(String::as_str).unwrap_or(""),
         toutes: &dates.join(", "),
     };
-    let (objet, corps) = match ton {
+    let (objet, mut corps) = match ton {
         Ton::Ferme => t.ferme(),
         Ton::DernierAvis => t.dernier_avis(),
         Ton::Courtois => t.courtois(),
     };
+    // Le virement qui ne tombe pas juste : le reste exact, juste après le rappel de la
+    // facture.
+    if let Some(phrase) = phrase_partielle(e) {
+        let morceaux: Vec<&str> = corps.splitn(3, "\n\n").collect();
+        corps = match morceaux.as_slice() {
+            [a, b, c] => format!("{a}\n\n{b}\n\n{phrase}\n\n{c}"),
+            _ => format!("{corps}\n\n{phrase}"),
+        };
+    }
     let salut = salut(e.langue);
     let mut corps = format!("{corps}\n\n{salut}\n");
     let signataire = signataire.trim();
@@ -1005,6 +1125,46 @@ pub fn courriel(e: &Envoi, ton: Ton, signataire: &str, aujourdhui: Jour) -> Cour
         objet,
         corps,
     }
+}
+
+/// « Je vous remercie pour votre règlement partiel (500,00 € reçus au 3 décembre
+/// 2026) : il reste 700,00 € à régler sur cette facture. » — dans la langue du
+/// document, pour une facture en attente qui a déjà reçu des règlements partiels.
+pub fn phrase_partielle(e: &Envoi) -> Option<String> {
+    if e.genre != Genre::Facture || e.clos || e.paiements.is_empty() {
+        return None;
+    }
+    let reste = e.reste_du().filter(|r| *r >= 0.005)?;
+    let l = e.langue;
+    let argent = |n: f64| crate::lang::with_lang(l, || crate::filters::format_money(n, "EUR"));
+    let (recu, reste) = (argent(e.deja_recu()), argent(reste));
+    let date = e
+        .paiements
+        .iter()
+        .filter_map(|p| Jour::depuis_iso(&p.le))
+        .max()
+        .map(|j| j.en_lettres(l))
+        .unwrap_or_default();
+    Some(match l {
+        Lang::Fr => format!(
+            "Je vous remercie pour votre règlement partiel ({recu} reçus au {date}) : il reste {reste} à régler sur cette facture."
+        ),
+        Lang::En => format!(
+            "Thank you for your partial payment ({recu} received as of {date}): {reste} remains due on this invoice."
+        ),
+        Lang::Es => format!(
+            "Le agradezco su pago parcial ({recu} recibidos a fecha de {date}): quedan {reste} pendientes de pago en esta factura."
+        ),
+        Lang::De => format!(
+            "Vielen Dank für Ihre Teilzahlung ({recu} erhalten, Stand {date}): Auf diese Rechnung sind noch {reste} offen."
+        ),
+        Lang::It => format!(
+            "La ringrazio per il pagamento parziale ({recu} ricevuti al {date}): su questa fattura restano da saldare {reste}."
+        ),
+        Lang::Pt => format!(
+            "Agradeço o seu pagamento parcial ({recu} recebidos até {date}): falta pagar {reste} desta fatura."
+        ),
+    })
 }
 
 /// La formule de politesse des courriels de relance, dans la langue du document.
@@ -1450,7 +1610,12 @@ pub fn lettre(
     };
     mettre("facture", e.numero.clone());
     mettre("date_facture", e.date_document.clone());
-    mettre("montant", e.montant.clone());
+    // Après un règlement partiel, la lettre réclame le reste exact.
+    let montant = match e.reste_du() {
+        Some(r) if !e.paiements.is_empty() => format!("{r:.2}"),
+        _ => e.montant.clone(),
+    };
+    mettre("montant", montant);
     mettre("destinataire", e.client.clone());
     mettre("date", aujourdhui.iso());
     mettre("echeance", aujourdhui.plus(DELAI_REGLEMENT).iso());
@@ -2151,5 +2316,89 @@ mod tests {
             reglee("3", a, "2026-11-01", "2026-11-13"),
         ];
         assert_eq!(ralentit(&stable, &e), None);
+    }
+
+    #[test]
+    fn reglements_partiels() {
+        let j = jour("2026-12-14");
+        let mut e = reglee("3", "marc@exemple.fr", "2026-11-01", "");
+        e.montant = "1200".into();
+        e.langue = Lang::Fr;
+        // Un virement d'avant l'envoi est ramené à la date d'envoi ; rien d'invalide.
+        e.encaisser(f64::NAN, j, j, false);
+        e.encaisser(0.0, j, j, false);
+        assert!(e.paiements.is_empty());
+        e.encaisser(500.0, jour("2026-10-01"), j, false);
+        assert_eq!(e.paiements[0].le, "2026-11-01");
+        assert_eq!(e.reste_du(), Some(700.0));
+        assert_eq!(e.ecart_accepte(), None);
+        // La relance mentionne le reste exact, juste après le rappel de la facture.
+        let c = courriel(&e, Ton::Courtois, "Max", j);
+        let p = phrase_partielle(&e).unwrap();
+        assert!(
+            p.starts_with("Je vous remercie pour votre règlement partiel (500,00"),
+            "{p}"
+        );
+        assert!(
+            p.contains("novembre 2026) : il reste 700,00")
+                && p.ends_with("à régler sur cette facture."),
+            "{p}"
+        );
+        assert!(c.corps.contains(&p), "{}", c.corps);
+        let i = c.corps.find("règlement partiel").unwrap();
+        assert!(i > c.corps.find("reste à ce jour impayée").unwrap());
+        assert!(i < c.corps.find("Bien cordialement").unwrap());
+        for l in [Lang::En, Lang::Es, Lang::De, Lang::It, Lang::Pt] {
+            let mut x = e.clone();
+            x.langue = l;
+            let p = phrase_partielle(&x).unwrap();
+            assert!(p.contains("700") && p.contains("500"), "{l:?} : {p}");
+            assert!(courriel(&x, Ton::Ferme, "", j).corps.contains(&p));
+        }
+        // La lettre réclame le reste.
+        let (_, r) = lettre(&e, Ton::Courtois, j).unwrap();
+        assert!(r.values().any(|v| v == "700.00"), "{r:?}");
+        // Un renvoi de la facture garde l'acompte.
+        let mut liste = vec![e.clone()];
+        let mut renvoi = e.clone();
+        renvoi.paiements.clear();
+        ajouter(&mut liste, renvoi);
+        assert_eq!(liste.len(), 1);
+        assert_eq!(liste[0].reste_du(), Some(700.0));
+        // Le reste arrive : réglée, sans écart ; « Suivre à nouveau » retire ce
+        // dernier virement mais garde l'acompte.
+        e.encaisser(700.0, j, j, false);
+        assert!(e.clos && e.ecart_accepte().is_none());
+        assert_eq!(phrase_partielle(&e), None);
+        e.rouvrir(j);
+        assert!(!e.clos);
+        assert_eq!(e.reste_du(), Some(700.0));
+        // « Facture réglée » sans montant après un acompte : le reste est compté,
+        // pas pris pour un écart.
+        let mut f = e.clone();
+        f.regler_le(j, j);
+        assert!(f.clos && f.ecart_accepte().is_none());
+        assert_eq!(f.deja_recu(), 1200.0);
+        // Les règlements restent bornés, total exact.
+        for _ in 0..40 {
+            e.encaisser(1.0, j, j, false);
+        }
+        assert!(e.paiements.len() <= MAX_PAIEMENTS);
+        assert_eq!(e.deja_recu(), 540.0);
+    }
+
+    #[test]
+    fn anciens_envois_sans_paiements() {
+        // Un suivi enregistré avant « Le virement qui ne tombe pas juste ».
+        let e: Envoi = serde_json::from_str(
+            r#"{"genre":"facture","numero":"3","montant":"1200","clos":true,"regle_le":"2026-12-01","envoye_le":"2026-11-01"}"#,
+        )
+        .unwrap();
+        assert!(e.paiements.is_empty());
+        assert_eq!(e.reste_du(), Some(1200.0));
+        assert_eq!(e.ecart_accepte(), None);
+        assert_eq!(phrase_partielle(&e), None);
+        let rond: Envoi = serde_json::from_str(&serde_json::to_string(&e).unwrap()).unwrap();
+        assert_eq!(rond, e);
     }
 }
